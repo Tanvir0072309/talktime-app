@@ -49,7 +49,11 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
 
   const handleInputChange = (key: keyof DiscountRequestFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateForm = () => {

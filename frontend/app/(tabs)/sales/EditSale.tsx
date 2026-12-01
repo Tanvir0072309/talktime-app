@@ -132,7 +132,11 @@ export default function EditSaleScreen() {
 
   const handleInputChange = (key: keyof SaleFormData, value: string | CardDetails) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const handleCardDetailsChange = (field: keyof CardDetails, value: string) => {
@@ -150,7 +154,11 @@ export default function EditSaleScreen() {
             [field]: value,
           },
     }));
-    setErrors(prev => ({ ...prev, [field]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   };
 
   const handleInventorySelect = (type: InventoryType | '', inventoryId: string, phoneVariantId?: string) => {
@@ -162,7 +170,13 @@ export default function EditSaleScreen() {
       phoneVariantId: phoneVariantId || '',
     }));
     setSelectedDiscount(undefined);
-    setErrors(prev => ({ ...prev, inventoryId: '', inventoryType: '', phoneVariantId: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.inventoryId;
+      delete next.inventoryType;
+      delete next.phoneVariantId;
+      return next;
+    });
   };
 
   const validateForm = () => {

@@ -255,7 +255,11 @@ export default function EditNewPhone() {
     const nextValue =
       typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
     setFormData(prev => ({ ...prev, [key]: nextValue }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const handleSpecChange = (key: keyof FormData['spec'], value: string | number | boolean | string[]) => {
@@ -263,7 +267,11 @@ export default function EditNewPhone() {
       ...prev,
       spec: { ...prev.spec, [key]: value },
     }));
-    setErrors(prev => ({ ...prev, spec: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.spec;
+      return next;
+    });
   };
 
   const handleVariantChange = (key: keyof Variant, value: string | boolean) => {

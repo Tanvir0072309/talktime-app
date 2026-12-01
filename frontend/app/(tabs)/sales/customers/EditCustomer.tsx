@@ -95,7 +95,11 @@ export default function EditCustomer() {
 
   const handleInputChange = (key: keyof CustomerFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
   const validateForm = () => {
     const newErrors: Partial<Record<keyof CustomerFormData, string>> = {};

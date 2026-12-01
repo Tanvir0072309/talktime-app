@@ -56,11 +56,22 @@ export const mapApiError = (error: unknown, context?: ErrorContext): AppError =>
       };
     }
 
+    const validationDetails = Array.isArray(error.response?.data?.errors)
+      ? (error.response.data.errors as { message?: string; path?: string }[])
+          .map(e => (e.path ? `${e.path}: ${e.message || 'Invalid value'}` : e.message))
+          .filter(Boolean)
+          .join(', ')
+      : '';
+
     const mapped = status ? byStatus[status] : undefined;
     if (mapped) {
+      const resolvedMessage =
+        (status === 400 || status === 422) && (validationDetails || rawMessage)
+          ? validationDetails || rawMessage || mapped.message
+          : mapped.message;
       return {
         code: mapped.code,
-        message: withActionPrefix(mapped.message, context),
+        message: withActionPrefix(resolvedMessage, context),
         status,
         rawMessage,
         endpoint,

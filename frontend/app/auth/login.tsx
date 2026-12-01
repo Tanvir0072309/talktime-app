@@ -22,10 +22,11 @@ const Login = () => {
 
   const handleLogin = async () => {
     try {
-      loginSchema.parse({ identifier, password });
+      const trimmedIdentifier = identifier.trim();
+      loginSchema.parse({ identifier: trimmedIdentifier, password });
 
       setLoading(true);
-      const response = await api.login({ identifier, password });
+      const response = await api.login({ identifier: trimmedIdentifier, password });
 
       const { accessToken, refreshToken, user } = response.data.data;
       const userId = String(user.id);

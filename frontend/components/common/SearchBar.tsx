@@ -25,7 +25,7 @@ export function SearchBar({ isDark, onSearchChange, placeholder, search }: Searc
           color={isDark ? '#9CA3AF' : '#6B7280'}
           style={{ left: 12, position: 'absolute', top: 14 }}
         />
-        {search && (
+        {Boolean(search) && (
           <Pressable onPress={() => onSearchChange('')} className="absolute right-3 top-3">
             <FontAwesome name="times" size={18} color="#6B7280" />
           </Pressable>

@@ -201,7 +201,7 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
         ) : null}
       </View>
 
-      {pricingMin && pricingMax && !errors.pricingMin && !errors.pricingMax && (
+      {Boolean(pricingMin && pricingMax) && !errors.pricingMin && !errors.pricingMax && (
         <View className="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-4 mb-6">
           <View className="flex-row items-center mb-2">
             <FontAwesome name="info-circle" size={16} color="#8b5cf6" />

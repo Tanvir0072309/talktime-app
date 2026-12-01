@@ -62,7 +62,11 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
 
   const handleInputChange = (key: keyof CustomerFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateForm = () => {
@@ -193,7 +197,7 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
                 required
                 ref={nameRef}
               />
-              {errors.name && <Text className="text-red-500 text-xs mt-1">{errors.name}</Text>}
+              {Boolean(errors.name) && <Text className="text-red-500 text-xs mt-1">{errors.name}</Text>}
 
               <InputField
                 placeholder="Email Address"
@@ -203,7 +207,7 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
                 ref={emailRef}
                 className="mt-4"
               />
-              {errors.email && <Text className="text-red-500 text-xs mt-1">{errors.email}</Text>}
+              {Boolean(errors.email) && <Text className="text-red-500 text-xs mt-1">{errors.email}</Text>}
 
               <InputField
                 placeholder="Phone Number"
@@ -214,7 +218,7 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
                 ref={phoneNumberRef}
                 className="mt-4"
               />
-              {errors.phoneNumber && <Text className="text-red-500 text-xs mt-1">{errors.phoneNumber}</Text>}
+              {Boolean(errors.phoneNumber) && <Text className="text-red-500 text-xs mt-1">{errors.phoneNumber}</Text>}
 
               <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-4 mt-6">Role</Text>
               <View className="flex-row gap-4 space-x-4 mb-5">
@@ -300,7 +304,7 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
                     ref={cityRef}
                     required
                   />
-                  {errors.city && <Text className="text-red-500 text-xs mt-1">{errors.city}</Text>}
+                  {Boolean(errors.city) && <Text className="text-red-500 text-xs mt-1">{errors.city}</Text>}
                 </View>
                 <View className="flex-1 ml-3">
                   <InputField
@@ -340,7 +344,7 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
                 ref={pinCodeRef}
                 className="mt-4"
               />
-              {errors.pinCode && <Text className="text-red-500 text-xs mt-1">{errors.pinCode}</Text>}
+              {Boolean(errors.pinCode) && <Text className="text-red-500 text-xs mt-1">{errors.pinCode}</Text>}
 
               <Button
                 title="Add Customer"

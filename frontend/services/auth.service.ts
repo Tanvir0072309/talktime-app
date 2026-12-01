@@ -37,9 +37,9 @@ const authService = {
       context: { action: 'Forgot password failed', endpoint: '/auth/forgot-password' },
     }),
   verifySignupOtp: (email: string, otp: string, options?: RequestOptions) =>
-    crud.post('/auth/verify-otp', { email, otp }, undefined, {
+    crud.post('/auth/confirm-registration', { email, otp }, undefined, {
       ...(options || {}),
-      context: { action: 'OTP verification failed', endpoint: '/auth/verify-otp' },
+      context: { action: 'OTP verification failed', endpoint: '/auth/confirm-registration' },
     }),
   resendSignupOtp: (email: string, options?: RequestOptions) =>
     crud.post('/auth/resend-signup-otp', { email }, undefined, {

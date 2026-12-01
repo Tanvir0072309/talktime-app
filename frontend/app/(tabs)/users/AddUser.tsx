@@ -120,24 +120,24 @@ const AddUser = () => {
           .map(s => s.trim())
           .filter(Boolean)
           .slice(0, 2),
-        aadharNumber: form.aadharNumber,
-        address: form.address,
-        city: form.city,
+        aadharNumber: form.aadharNumber?.replace(/\s+/g, ''),
+        address: form.address?.trim(),
+        city: form.city?.trim(),
         dateOfBirth: formatDate(form.dateOfBirth),
 
-        email: form.email,
+        email: form.email.trim(),
         isActive: form.isActive,
-        name: form.name,
-        panCardImage: form.panCardImage,
+        name: form.name.trim(),
+        panCardImage: form.panCardImage?.trim(),
 
-        panCardNumber: form.panCardNumber,
+        panCardNumber: form.panCardNumber?.trim().toUpperCase(),
 
-        phoneNumber: form.phoneNumber,
-        pinCode: form.pinCode,
-        profilePicture: form.profilePicture,
+        phoneNumber: form.phoneNumber.trim(),
+        pinCode: form.pinCode?.trim(),
+        profilePicture: form.profilePicture?.trim(),
         role: isStoreManager ? 'EMPLOYEE' : form.role,
 
-        state: form.state,
+        state: form.state?.trim(),
 
         storeId: isStoreManager ? (storeId ?? undefined) : form.storeId ? Number(form.storeId) : undefined,
       };
@@ -151,8 +151,15 @@ const AddUser = () => {
       notifySuccess('Success', response.data.message);
       router.replace('/(tabs)/users');
     } catch (err: any) {
-      setError('Failed to add user');
-      notifyError(err, { title: 'Error' });
+      const apiErrors = err?.response?.data?.errors;
+      const detailedMessage =
+        Array.isArray(apiErrors) && apiErrors.length > 0
+          ? apiErrors
+              .map((e: { message?: string; path?: string }) => (e.path ? `${e.path}: ${e.message}` : e.message))
+              .join(', ')
+          : err?.response?.data?.message || 'Failed to add user';
+      setError(detailedMessage);
+      notifyError(detailedMessage, { title: 'Error' });
     } finally {
       setLoading(false);
     }
