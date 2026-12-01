@@ -68,7 +68,7 @@ const UserProfile = () => {
           panCardNumber: user?.panCardNumber || '',
         });
       } catch (err) {
-        notifyError('Failed to fetch user', { title: 'Error' });
+        notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch user" });
       } finally {
         setLoading(false);
       }

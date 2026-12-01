@@ -91,7 +91,7 @@ const LowStockAlerts = () => {
         });
         setLowStockData(response.data);
       } catch (error: any) {
-        notifyError('Failed to load low stock data', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load low stock data" });
         setLowStockData(null);
       } finally {
         setLoading(false);

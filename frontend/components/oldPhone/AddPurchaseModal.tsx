@@ -178,7 +178,10 @@ export function AddPurchaseModal({
         status: error?.response?.status,
         data: error?.response?.data,
       });
-      notifyError('Failed to finalize purchase', { title: 'Error' });
+      notifyError(error, {
+        title: 'Finalize Purchase Failed',
+        fallbackMessage: 'Failed to finalize purchase',
+      });
     } finally {
       setLoading(false);
     }

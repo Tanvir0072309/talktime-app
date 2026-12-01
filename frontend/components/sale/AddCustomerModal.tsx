@@ -137,7 +137,10 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
       setErrors({});
       if (typeof onClose === 'function') onClose();
     } catch (error: any) {
-      notifyError('Failed to add customer. Please try again.', { title: 'Error' });
+      notifyError(error, {
+        title: 'Add Customer Failed',
+        fallbackMessage: 'Failed to add customer. Please try again.',
+      });
     } finally {
       setLoading(false);
     }

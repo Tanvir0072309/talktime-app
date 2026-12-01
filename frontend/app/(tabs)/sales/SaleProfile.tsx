@@ -194,7 +194,7 @@ export default function SaleProfileScreen() {
           }
         }
       } catch (error: any) {
-        notifyError('Failed to load sale details', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sale details" });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -225,7 +225,7 @@ export default function SaleProfileScreen() {
       setDeleteModalVisible(false);
       router.push('/(tabs)/sales');
     } catch (error: any) {
-      notifyError('Failed to delete sale', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete sale" });
     } finally {
       setDeleteLoading(false);
     }

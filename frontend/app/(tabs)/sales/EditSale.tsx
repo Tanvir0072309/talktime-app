@@ -114,7 +114,7 @@ export default function EditSaleScreen() {
         setSelectedDiscount(saleData.discount || undefined);
         setStatus(saleData.status);
       } catch (error: any) {
-        notifyError('Failed to load sale details', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sale details" });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -239,7 +239,7 @@ export default function EditSaleScreen() {
       notifySuccess('Sale Updated', response.data.message || 'Sale updated successfully');
       router.push(`/(tabs)/sales/SaleProfile?id=${id}`);
     } catch (error: any) {
-      notifyError('Failed to update sale', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to update sale" });
     } finally {
       setLoading(false);
     }
@@ -253,7 +253,7 @@ export default function EditSaleScreen() {
       notifySuccess('Sale Deleted', 'Sale deleted successfully');
       router.push('/(tabs)/sales');
     } catch (error: any) {
-      notifyError('Failed to delete sale', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete sale" });
     }
   };
 

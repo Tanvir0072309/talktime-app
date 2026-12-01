@@ -85,7 +85,7 @@ export const SalesByStore = () => {
       setSalesData(result.stores || []);
       setLastUpdatedAt(new Date());
     } catch (error: any) {
-      notifyError('Failed to load sales data', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sales data" });
       setSalesData([]);
     } finally {
       setLoading(false);

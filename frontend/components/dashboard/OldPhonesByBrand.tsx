@@ -105,7 +105,7 @@ export const OldPhonesByBrand = () => {
 
       setData(res.data);
     } catch (err: any) {
-      notifyError('Failed to load old phones', { title: 'Error' });
+      notifyError(err, { title: 'Error', fallbackMessage: "Failed to load old phones" });
       setData(null);
     } finally {
       chartOpacity.value = withTiming(1, { duration: 250 });

@@ -97,7 +97,7 @@ export const SalesByEmployee = () => {
           setSalesData(null);
         }
       } catch (error: any) {
-        notifyError('Failed to load sales data', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sales data" });
         setSalesData(null);
         setAllEmployees([]);
       } finally {

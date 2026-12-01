@@ -232,7 +232,7 @@ export default function EditNewPhone() {
           response: error.response?.data,
           status: error.response?.status,
         });
-        notifyError('Failed to load phone details.', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load phone details." });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -434,7 +434,7 @@ export default function EditNewPhone() {
       router.push(`/(tabs)/newPhone/NewPhoneProfile?id=${id}`);
     } catch (error: any) {
       console.error('Update Error:', error.response?.data);
-      notifyError('Failed to update phone.', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to update phone." });
     } finally {
       setLoading(false);
     }
@@ -449,7 +449,7 @@ export default function EditNewPhone() {
       setDeleteModalVisible(false);
       router.push('/(tabs)/newPhone');
     } catch (error: any) {
-      notifyError('Failed to delete phone.', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete phone." });
     }
   };
 

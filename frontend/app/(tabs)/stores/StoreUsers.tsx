@@ -55,7 +55,7 @@ const StoreUsers = () => {
       });
       setStore(res.data.data);
     } catch (err) {
-      notifyError('Failed to fetch store details', { title: 'Error' });
+      notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch store details" });
     }
   };
 
@@ -69,7 +69,7 @@ const StoreUsers = () => {
       setUsers(res.data.users);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
     } catch (err) {
-      notifyError('Failed to fetch store users', { title: 'Error' });
+      notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch store users" });
       setUsers([]);
     } finally {
       setLoading(false);

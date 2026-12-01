@@ -48,11 +48,20 @@ const Login = () => {
       if (error.name === 'ZodError') {
         notifyError(error.errors[0].message, { title: 'Validation Error' });
       } else if (error.response?.status === 401) {
-        notifyError('Please check your email or password.', { title: 'Invalid Credentials' });
+        notifyError(error, {
+          title: 'Invalid Credentials',
+          fallbackMessage: 'Please check your email or password.',
+        });
       } else if (error.response?.status === 429) {
-        notifyError('Please try again after some time.', { title: 'Too Many Requests' });
+        notifyError(error, {
+          title: 'Too Many Requests',
+          fallbackMessage: 'Please try again after some time.',
+        });
       } else {
-        notifyError('Please try again later.', { title: 'Something went wrong' });
+        notifyError(error, {
+          title: 'Login Failed',
+          fallbackMessage: 'Unable to log in. Please try again.',
+        });
       }
     } finally {
       setLoading(false);

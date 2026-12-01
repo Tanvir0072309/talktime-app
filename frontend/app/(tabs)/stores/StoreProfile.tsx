@@ -50,7 +50,7 @@ const StoreProfile = () => {
           whatsappLink: store.whatsappLink || '',
         });
       } catch (err) {
-        notifyError('Failed to fetch store', { title: 'Error' });
+        notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch store" });
       } finally {
         setLoading(false);
       }

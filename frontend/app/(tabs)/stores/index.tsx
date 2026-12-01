@@ -86,7 +86,7 @@ export default function StoresIndex() {
       setStores(res.data.data ?? []);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
     } catch (err) {
-      notifyError('Failed to load stores', { title: 'Error' });
+      notifyError(err, { title: 'Error', fallbackMessage: "Failed to load stores" });
       setStores([]);
     } finally {
       setLoading(false);

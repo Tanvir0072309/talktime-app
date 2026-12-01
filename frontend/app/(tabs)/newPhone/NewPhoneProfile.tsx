@@ -92,7 +92,7 @@ export default function NewPhoneProfile() {
           response: error.response?.data,
           status: error.response?.status,
         });
-        notifyError('Failed to load phone details.', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load phone details." });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {

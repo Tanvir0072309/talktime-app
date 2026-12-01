@@ -117,7 +117,7 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
       );
       chartOpacity.value = withTiming(1, { duration: 250 });
     } catch (error: any) {
-      notifyError('Could not fetch analytics', { title: 'Error loading trends' });
+      notifyError(error, { title: 'Error loading trends', fallbackMessage: "Could not fetch analytics" });
       setTrends({
         interval,
         totalSummary: {

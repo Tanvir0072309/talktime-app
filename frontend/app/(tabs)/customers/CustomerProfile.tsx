@@ -34,7 +34,7 @@ export default function CustomerProfile() {
         });
         setCustomer(response.data?.data || response.data?.customer || null);
       } catch (error: any) {
-        notifyError('Failed to load customer details', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load customer details" });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
