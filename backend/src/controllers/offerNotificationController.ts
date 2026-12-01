@@ -16,6 +16,7 @@ import {
   badRequestResponse,
   unauthorizedResponse,
 } from '../utils/apiResponse';
+import { checkWhatsAppConnectionForStore } from '../utils/whatsappConnection';
 
 /**
  * Send immediate offer notification via WhatsApp
@@ -54,6 +55,17 @@ export const sendOfferNotification = async (req: Request, res: Response): Promis
     const effectiveStoreId = req.body.storeId ?? storeId;
     if (!effectiveStoreId) {
       badRequestResponse(res, 'storeId is required');
+      return;
+    }
+
+    const waStatus = await checkWhatsAppConnectionForStore(Number(effectiveStoreId));
+    if (!waStatus.connected) {
+      errorResponse(
+        res,
+        waStatus.reason || 'WhatsApp is not connected for this store',
+        503,
+        waStatus.code || 'WHATSAPP_NOT_CONNECTED'
+      );
       return;
     }
 

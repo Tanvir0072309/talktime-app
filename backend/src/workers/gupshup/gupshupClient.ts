@@ -42,6 +42,12 @@ export class GupShupClient {
     mediaUrl?: string,
     mediaType?: 'image' | 'video' | 'document'
   ): Promise<GupShupSendResult> {
+    if (!this.config.apiKey?.trim() || !this.config.sourceNumber?.trim()) {
+      return {
+        success: false,
+        error: 'WhatsApp (GupShup) is not connected: missing API key or source number',
+      };
+    }
     const formattedPhone = this.formatPhoneNumber(to);
     
     // Construct the message body for GupShup
@@ -97,7 +103,7 @@ export class GupShupClient {
     } catch (err) {
       return {
         success: false,
-        error: (err as Error).message
+        error: `WhatsApp (GupShup) is not connected: ${(err as Error).message}`
       };
     }
   }
@@ -106,6 +112,12 @@ export class GupShupClient {
    * Send a session/text message
    */
   async sendText(to: string, message: string): Promise<GupShupSendResult> {
+    if (!this.config.apiKey?.trim() || !this.config.sourceNumber?.trim()) {
+      return {
+        success: false,
+        error: 'WhatsApp (GupShup) is not connected: missing API key or source number',
+      };
+    }
     const formattedPhone = this.formatPhoneNumber(to);
     
     const formData = new URLSearchParams();
@@ -149,7 +161,7 @@ export class GupShupClient {
     } catch (err) {
       return {
         success: false,
-        error: (err as Error).message
+        error: `WhatsApp (GupShup) is not connected: ${(err as Error).message}`
       };
     }
   }

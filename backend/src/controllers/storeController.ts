@@ -563,7 +563,12 @@ export const testWhatsAppConnection = async (req: Request, res: Response): Promi
     }
 
     if (!store.whatsappPhoneNumberId || !store.whatsappBusinessAccId || !store.whatsappAccessToken) {
-      badRequestResponse(res, 'WhatsApp is not configured for this store');
+      errorResponse(
+        res,
+        'WhatsApp is not connected for this store. Configure Phone Number ID, Business Account ID, and Access Token first.',
+        400,
+        'WHATSAPP_NOT_CONNECTED'
+      );
       return;
     }
 
@@ -616,9 +621,10 @@ export const testWhatsAppConnection = async (req: Request, res: Response): Promi
     } catch (fetchError) {
       errorResponse(
         res,
-        `Failed to connect to WhatsApp API: ${(fetchError as Error).message}`,
-        500,
-        'CONNECTION_ERROR'
+        `WhatsApp is not connected: unable to reach WhatsApp API (${(fetchError as Error).message})`,
+        503,
+        'WHATSAPP_NOT_CONNECTED',
+        fetchError
       );
     }
   } catch (error) {
