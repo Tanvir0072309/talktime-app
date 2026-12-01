@@ -276,7 +276,8 @@ export default function AddNewPhone() {
       notifySuccess('Phone Added', response.data.message || 'Phone added successfully');
       router.push('/(tabs)/newPhone');
     } catch (error: any) {
-      notifyError('Failed to add phone.', { title: 'Error' });
+      const msg = error?.response?.data?.message || error?.message || 'Failed to add phone.';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }

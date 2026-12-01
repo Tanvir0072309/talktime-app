@@ -13,7 +13,6 @@ import {
   Platform,
   TouchableOpacity,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';

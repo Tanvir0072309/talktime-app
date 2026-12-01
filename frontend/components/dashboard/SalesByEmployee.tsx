@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { PieChart } from 'react-native-chart-kit';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 import { EmployeeSelector } from '@/components/common/EmployeeSelector';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { useAuth } from '@/context/AuthContext';
@@ -216,9 +216,8 @@ export const SalesByEmployee = () => {
                   <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempStart)}</Text>
                 </Pressable>
                 {showStartPicker && (
-                  <DateTimePicker
+                  <CrossPlatformDatePicker
                     value={tempStart}
-                    mode="date"
                     display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                     onChange={(e, date) => {
                       setShowStartPicker(Platform.OS === 'ios');
@@ -237,9 +236,8 @@ export const SalesByEmployee = () => {
                   <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempEnd)}</Text>
                 </Pressable>
                 {showEndPicker && (
-                  <DateTimePicker
+                  <CrossPlatformDatePicker
                     value={tempEnd}
-                    mode="date"
                     display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                     onChange={(e, date) => {
                       setShowEndPicker(Platform.OS === 'ios');

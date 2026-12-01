@@ -75,7 +75,7 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
     try {
       setLoading(true);
       await api.patch(
-        `/oldPhones/assign-Price/${phoneId}`,
+        `/oldPhones/assign-price/${phoneId}`,
         {
           pricingMin: parseFloat(pricingMin),
           pricingMax: parseFloat(pricingMax),
@@ -97,7 +97,8 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
       onClose();
     } catch (error: any) {
       console.error('Error assigning price:', error);
-      notifyError('Failed to assign pricing', { title: 'Error' });
+      const msg = error?.response?.data?.message || error?.message || 'Failed to assign pricing';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }

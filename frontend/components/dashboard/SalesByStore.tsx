@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   Platform,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
 import { StoreSelector } from '@/components/common/StoreSelector';
@@ -236,9 +236,8 @@ export const SalesByStore = () => {
               </Text>
             </Pressable>
             {showStartPicker && (
-              <DateTimePicker
+              <CrossPlatformDatePicker
                 value={startDate || new Date()}
-                mode="date"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={(e, date) => {
                   setShowStartPicker(false);
@@ -257,9 +256,8 @@ export const SalesByStore = () => {
               </Text>
             </Pressable>
             {showEndPicker && (
-              <DateTimePicker
+              <CrossPlatformDatePicker
                 value={endDate || new Date()}
-                mode="date"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={(e, date) => {
                   setShowEndPicker(false);

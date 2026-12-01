@@ -298,7 +298,7 @@ export default function SaleProfileScreen() {
 
           <View className="flex-row gap-3 mb-3">
             <PriceCard label="Sale Price" amount={sale.totalPrice} />
-            {sale.inventory?.finalPurchasePrice && (
+            {sale.inventory?.finalPurchasePrice != null && (
               <PriceCard label="Purchase Price" amount={Number(sale.inventory.finalPurchasePrice)} />
             )}
           </View>
@@ -331,7 +331,7 @@ export default function SaleProfileScreen() {
             </View>
           )}
 
-          {sale.discount && (
+          {sale.discount ? (
             <View className="mt-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl p-3 border border-amber-200 dark:border-amber-800">
               <View className="flex-row items-center">
                 <MaterialIcons name="local-offer" size={18} color="#f59e0b" />
@@ -341,7 +341,7 @@ export default function SaleProfileScreen() {
                 </Text>
               </View>
             </View>
-          )}
+          ) : null}
 
           {!sale.discount && appliedDiscountRequest && (
             <View className="mt-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 border border-blue-200 dark:border-blue-800">

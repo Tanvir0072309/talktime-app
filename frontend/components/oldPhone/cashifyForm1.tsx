@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert } from 'react-native';
+import { View, Text, TextInput, Pressable } from 'react-native';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { Card } from '@/components/ui/Kit';
 import { PickerField, PickerModal, PickerItem } from '@/components/ui/PickerModal';
 import type { OldPhoneFormData, CashifyForm1Data } from '@/types/oldPhone.types';
@@ -626,10 +627,9 @@ export default function Form1Step({
   const handleNext = () => {
     const errs = validateForm1(value);
     if (errs.length > 0) {
-      Alert.alert('Validation Errors', errs.join('\n'));
+      notifyError(errs.join('\n'), { title: 'Validation Errors' });
     } else {
-      // Proceed to next step or handle as needed; for now, just alert success
-      Alert.alert('Success', 'Form is valid!');
+      notifySuccess('Success', 'Form is valid!');
     }
   };
 
