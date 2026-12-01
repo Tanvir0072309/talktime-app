@@ -1,4 +1,4 @@
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 
 interface CustomError extends Error {
   status?: number;
@@ -7,7 +7,12 @@ interface CustomError extends Error {
   details?: unknown;
 }
 
-export const errorHandler = (err: CustomError, _req: Request, res: Response): void => {
+export const errorHandler = (
+  err: CustomError,
+  _req: Request,
+  res: Response,
+  _next: NextFunction
+): void => {
   console.error('❌ Error:', err.stack || err);
 
   const statusCode = err.status || err.statusCode || 500;

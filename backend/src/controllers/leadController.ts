@@ -355,7 +355,7 @@ const normalizeImportedLeadSource = (value?: string | null): string | undefined 
 
 const deriveLeadSourceByProvider = (provider: LeadImportProvider, row: LeadImportRecord): string => {
   const explicitSource = normalizeImportedLeadSource(
-    getRowValue(row, ['leadSource', 'lead source', 'source', 'platform'])
+    toOptionalString(getRowValue(row, ['leadSource', 'lead source', 'source', 'platform']))
   );
 
   if (explicitSource) {

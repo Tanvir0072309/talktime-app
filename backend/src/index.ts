@@ -14,10 +14,12 @@ import whatsappWebhookRoute from './routes/whatsappWebhookRoute';
 
 const app: Express = express();
 
+app.set('trust proxy', 3);
+
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
-app.set('trust proxy', 3);
+applyMiddleware(app);
 
 let server: Server;
 
@@ -26,8 +28,6 @@ const initializeApp = async () => {
     const PORT = envConfig.PORT || 8000;
 
     await connectToDatabase();
-
-    applyMiddleware(app);
 
     server = app.listen(PORT, () => {
       // eslint-disable-next-line no-console

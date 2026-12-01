@@ -9,7 +9,7 @@ const sendEmail = async (email: string, subject: string, htmlContent: string): P
     const transporter = nodemailer.createTransport({
       host: EMAIL_HOST,
       port: EMAIL_PORT,
-      secure: true,
+      secure: Number(EMAIL_PORT) === 465,
       auth: {
         user: EMAIL_USERNAME,
         pass: EMAIL_PASSWORD,

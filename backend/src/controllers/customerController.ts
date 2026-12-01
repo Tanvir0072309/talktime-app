@@ -11,6 +11,7 @@ import {
   resolveMediaReferenceArray,
 } from '../services/supabaseMediaService';
 import {
+  conflictResponse,
   successResponse,
   createdResponse,
   notFoundResponse,
@@ -179,6 +180,10 @@ export const createCustomer = async (req: Request, res: Response): Promise<void>
 
     createdResponse(res, signedCustomer, 'Customer created successfully');
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      conflictResponse(res, 'Customer with this phone number already exists');
+      return;
+    }
     errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
@@ -429,6 +434,10 @@ export const updateCustomer = async (req: Request, res: Response): Promise<void>
       await recomputeScoresForCustomer(Number(id)).catch(() => null);
     }
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      conflictResponse(res, 'Customer with this phone number already exists');
+      return;
+    }
     errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
