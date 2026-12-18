@@ -40,7 +40,7 @@ export const getMyStoreTasks = async (req: Request, res: Response): Promise<void
     }
 
     const includeResolvedTasks =
-      includeResolved === 'true' || includeResolved === '1' || includeResolved === true;
+      includeResolved === 'true' || includeResolved === '1';
 
     const tasks = await getAdminTasks(storeId, statusFilter, includeResolvedTasks);
     successResponse(res, tasks, 'Tasks retrieved successfully');

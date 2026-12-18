@@ -31,6 +31,7 @@ export const crmService = {
     // 2. Create lead
     const lead = await createLeadService({
       customerId: customer.id,
+      leadSource: 'WALK_IN_ENTRY',
       inventoryType: input.inventoryType,
       inventoryId: input.inventoryId,
       phoneVariantId: input.phoneVariantId,

@@ -33,11 +33,20 @@ export const errorResponse = (
   code?: string,
   errors?: unknown
 ): Response => {
+  const serializedErrors =
+    errors instanceof Error ? { message: errors.message } : (errors ?? null);
+  const resolvedMessage =
+    errors instanceof Error &&
+    errors.message &&
+    /^internal server error$/i.test(message.trim())
+      ? errors.message
+      : message;
+
   return res.status(statusCode).json({
     success: false,
-    message,
+    message: resolvedMessage,
     code: code || 'ERROR',
-    errors: errors || null,
+    errors: serializedErrors,
   });
 };
 
