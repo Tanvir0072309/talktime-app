@@ -49,7 +49,7 @@ export const CustomerSelector = ({ isDark, onSelect, selectedCustomerId }: Custo
       });
       setCustomers(response.data?.data || response.data?.customers || response?.data?.customers || []);
     } catch (error: any) {
-      notifyError('Failed to load customers', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load customers" });
     } finally {
       setLoading(false);
     }

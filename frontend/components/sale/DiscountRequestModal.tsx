@@ -66,7 +66,11 @@ export const DiscountRequestModal = ({
 
   const handleInputChange = (key: keyof typeof formData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validate = () => {
@@ -116,7 +120,8 @@ export const DiscountRequestModal = ({
       onSuccess?.();
       onClose();
     } catch (error: any) {
-      notifyError('Failed to add discount request.', { title: 'Error' });
+      const msg = error?.response?.data?.message || error?.message || 'Failed to add discount request.';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }
@@ -192,7 +197,7 @@ export const DiscountRequestModal = ({
             </View>
 
             {/* Discount Calculator Card */}
-            {discountPercentage && (
+            {Boolean(discountPercentage) && (
               <View className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl p-4 mb-6 border border-green-200 dark:border-green-800">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center">

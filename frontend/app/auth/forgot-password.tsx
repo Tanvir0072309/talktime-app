@@ -19,25 +19,30 @@ const ForgotPassword = () => {
 
   const handleForgotPassword = async () => {
     try {
-      forgotPasswordSchema.parse({ email });
+      const trimmedEmail = email.trim();
+      forgotPasswordSchema.parse({ email: trimmedEmail });
       setLoading(true);
 
-      await api.forgotPassword(email);
+      await api.forgotPassword(trimmedEmail);
 
       notifySuccess('Email Sent', 'Please check your email for the OTP to reset your password.');
 
-      set('forgotPasswordEmail', email);
+      await set('forgotPasswordEmail', trimmedEmail);
       router.push('/auth/verify-forgot-password-otp');
     } catch (error: any) {
-      console.error('Forgot Password Error (Full):', JSON.stringify(error, null, 2));
       if (error.name === 'ZodError') {
-        notifyError(error.message, { title: 'Validation Error' });
+        notifyError(error.errors?.[0]?.message || 'Enter a valid email address.', {
+          title: 'Validation Error',
+        });
       } else if (error.response?.status === 404) {
         notifyError('No account found with this email address.', { title: 'Email Not Found' });
       } else if (error.response?.status === 429) {
         notifyError('Please try again later.', { title: 'Too Many Requests' });
       } else {
-        notifyError('An unexpected error occurred. Please try again.', { title: 'Error' });
+        notifyError(error, {
+          fallbackMessage: 'Unable to send reset email. Please check email configuration.',
+          title: 'Error',
+        });
       }
     } finally {
       setLoading(false);

@@ -28,6 +28,11 @@ const VerifyForgotPasswordOtp = () => {
   }, []);
 
   const handleVerify = async () => {
+    if (!email) {
+      notifyError('Missing email address. Please start from Forgot Password.', { title: 'Missing Email' });
+      return;
+    }
+
     try {
       setLoading(true);
       const otpCode = otp.join('');
@@ -40,15 +45,16 @@ const VerifyForgotPasswordOtp = () => {
       await set('forgotPasswordOtp', otpCode);
       router.push('/auth/reset-new-password');
     } catch (error: any) {
-      console.error('OTP Verification Error:', error.response, error);
       if (error.name === 'ZodError') {
         notifyError(error.errors?.[0]?.message || 'Invalid input.', { title: 'Validation Error' });
       } else if (error.response?.status === 400) {
-        notifyError('Please check the OTP and try again.', { title: 'Invalid OTP' });
+        notifyError(error.response?.data?.message || 'Please check the OTP and try again.', {
+          title: 'Invalid OTP',
+        });
       } else if (error.response?.status === 429) {
         notifyError('Please try again later.', { title: 'Too Many Requests' });
       } else {
-        notifyError('Something went wrong. Please try again.', { title: 'Unexpected Error' });
+        notifyError(error, { fallbackMessage: 'Something went wrong. Please try again.', title: 'Unexpected Error' });
       }
     } finally {
       setLoading(false);
@@ -56,6 +62,11 @@ const VerifyForgotPasswordOtp = () => {
   };
 
   const handleResendOTP = async () => {
+    if (!email) {
+      notifyError('Missing email address. Please start from Forgot Password.', { title: 'Missing Email' });
+      return;
+    }
+
     try {
       setLoading(true);
       await api.resendForgotPasswordOtp(email);
@@ -63,8 +74,7 @@ const VerifyForgotPasswordOtp = () => {
       setOtp(['', '', '', '', '', '']);
       inputs.current[0]?.focus();
     } catch (error) {
-      console.error('Resend OTP Error:', error);
-      notifyError('Please try again later.', { title: 'Failed to Resend' });
+      notifyError(error, { fallbackMessage: 'Please try again later.', title: 'Failed to Resend' });
     } finally {
       setLoading(false);
     }
@@ -104,10 +114,11 @@ const VerifyForgotPasswordOtp = () => {
               className="w-12 h-12 border border-gray-200 dark:border-gray-700 text-center text-lg rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white"
               value={digit}
               onChangeText={text => {
+                const digit = text.replace(/\D/g, '').slice(-1);
                 const updatedOtp = [...otp];
-                updatedOtp[index] = text[0] || '';
+                updatedOtp[index] = digit;
                 setOtp(updatedOtp);
-                if (text && index < 5) {
+                if (digit && index < 5) {
                   inputs.current[index + 1]?.focus();
                 }
               }}

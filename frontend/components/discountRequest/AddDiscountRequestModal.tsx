@@ -49,7 +49,11 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
 
   const handleInputChange = (key: keyof DiscountRequestFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateForm = () => {
@@ -83,11 +87,14 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
         storeId: Number(formData.storeId),
         discountId: formData.discountId ? Number(formData.discountId) : undefined,
       };
-      const response = await api.post('/discount-requests/add', payload, {
+      const response = await api.post('/discountRequests/add', payload, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       notifySuccess('Discount Request Added', 'Discount request created successfully');
-      onDiscountRequestAdded(response.data.discountRequest.id.toString());
+      const createdId = response.data?.discountRequest?.id ?? response.data?.data?.id;
+      if (createdId != null) {
+        onDiscountRequestAdded(String(createdId));
+      }
       setFormData({
         inventoryType: InventoryType.NEW_PHONE,
         inventoryId: '',
@@ -101,7 +108,8 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
       setErrors({});
       onClose();
     } catch (error: any) {
-      notifyError('Failed to add discount request.', { title: 'Error' });
+      const msg = error?.response?.data?.message || error?.message || 'Failed to add discount request.';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }

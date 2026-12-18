@@ -3,7 +3,7 @@ import { View, Text, Pressable, Dimensions, Modal, ScrollView, Platform } from '
 import { useColorScheme } from 'nativewind';
 import { LineChart } from 'react-native-chart-kit';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import api from '@/services/dashboard.service';
 import { useAuth } from '@/context/AuthContext';
@@ -117,7 +117,7 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
       );
       chartOpacity.value = withTiming(1, { duration: 250 });
     } catch (error: any) {
-      notifyError('Could not fetch analytics', { title: 'Error loading trends' });
+      notifyError(error, { title: 'Error loading trends', fallbackMessage: "Could not fetch analytics" });
       setTrends({
         interval,
         totalSummary: {
@@ -272,9 +272,8 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
           </Pressable>
         </View>
         {showStartPicker && (
-          <DateTimePicker
+          <CrossPlatformDatePicker
             value={startDate || new Date()}
-            mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             onChange={(event, date) => {
               setShowStartPicker(false);
@@ -283,9 +282,8 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
           />
         )}
         {showEndPicker && (
-          <DateTimePicker
+          <CrossPlatformDatePicker
             value={endDate || new Date()}
-            mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             onChange={(event, date) => {
               setShowEndPicker(false);

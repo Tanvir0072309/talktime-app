@@ -55,7 +55,7 @@ const EmployeeSelector = ({ selectedEmployee, onSelectEmployee }: EmployeeSelect
       setEmployees(users);
       setTotalPages(pages);
     } catch (error: any) {
-      notifyError('Failed to fetch employees', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to fetch employees" });
       setEmployees([]);
     } finally {
       setLoading(false);

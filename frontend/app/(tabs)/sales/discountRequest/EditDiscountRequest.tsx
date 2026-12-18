@@ -68,7 +68,7 @@ export default function EditDiscountRequest() {
           discountId: request.discountId?.toString() || '',
         });
       } catch (error: any) {
-        notifyError('Failed to load discount request.', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load discount request." });
         router.push(baseHref as any);
       } finally {
         setLoading(false);
@@ -82,7 +82,11 @@ export default function EditDiscountRequest() {
 
   const handleInputChange = (key: keyof DiscountRequestFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateForm = () => {
@@ -122,7 +126,7 @@ export default function EditDiscountRequest() {
       notifySuccess('Discount Request Updated', 'Discount request updated successfully');
       router.push(`${baseHref}/DiscountRequestProfile?id=${id}` as any);
     } catch (error: any) {
-      notifyError('Failed to update discount request.', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to update discount request." });
     } finally {
       setSubmitLoading(false);
     }

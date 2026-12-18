@@ -54,15 +54,23 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
 
   const handleInputChange = (key: keyof CustomerFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' as any }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateForm = () => {
     const newErrors: Partial<Record<keyof CustomerFormData, string>> = {};
-    if (!formData.name) newErrors.name = 'Name is required';
-    if (!formData.phoneNumber) newErrors.phoneNumber = 'Phone number is required';
-    if (!formData.city) newErrors.city = 'City is required';
-    if (!formData.pinCode) newErrors.pinCode = 'Pin code is required';
+    const trimmedPhone = formData.phoneNumber.trim();
+    const trimmedPin = formData.pinCode.trim();
+    const trimmedEmail = formData.email.trim();
+    if (!formData.name.trim()) newErrors.name = 'Name is required';
+    if (!/^\d{10}$/.test(trimmedPhone)) newErrors.phoneNumber = 'Phone number must be 10 digits';
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) newErrors.email = 'Invalid email address';
+    if (!formData.city.trim()) newErrors.city = 'City is required';
+    if (!/^\d{6}$/.test(trimmedPin)) newErrors.pinCode = 'Pin code must be 6 digits';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -130,20 +138,20 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
       setLoading(true);
 
       const payload = {
-        address: formData.address || undefined,
+        address: formData.address.trim() || undefined,
         aadharCardImageUrl: formData.aadharCardImageUris.length ? formData.aadharCardImageUris : undefined,
-        aadharCardNumber: formData.aadharCardNumber || undefined,
-        city: formData.city,
-        country: formData.country || undefined,
-        district: formData.district || undefined,
-        email: formData.email || undefined,
-        name: formData.name,
+        aadharCardNumber: formData.aadharCardNumber?.trim() || undefined,
+        city: formData.city.trim(),
+        country: formData.country.trim() || undefined,
+        district: formData.district.trim() || undefined,
+        email: formData.email.trim() || undefined,
+        name: formData.name.trim(),
         panCardImageUrl: formData.panCardImageUris.length ? formData.panCardImageUris : undefined,
-        panCardNumber: formData.panCardNumber || undefined,
-        phoneNumber: formData.phoneNumber,
-        pinCode: formData.pinCode,
+        panCardNumber: formData.panCardNumber?.trim().toUpperCase() || undefined,
+        phoneNumber: formData.phoneNumber.trim(),
+        pinCode: formData.pinCode.trim(),
         role: formData.role || CustomerRole.CUSTOMER,
-        state: formData.state || undefined,
+        state: formData.state.trim() || undefined,
       };
 
       const response = await api.post('/customers/add', payload, {
@@ -158,7 +166,9 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
       if (!createdCustomerId) {
         throw new Error('Customer ID missing in response');
       }
-      onCustomerAdded(String(createdCustomerId));
+      if (typeof onCustomerAdded === 'function') {
+        onCustomerAdded(String(createdCustomerId));
+      }
 
       setFormData({
         address: '',
@@ -177,9 +187,17 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
         panCardImageUris: [],
       });
       setErrors({});
-      if (typeof onClose === 'function') onClose();
+      if (typeof onClose === 'function') {
+        onClose();
+      } else if (typeof onCustomerAdded !== 'function') {
+        router.back();
+      }
     } catch (error: any) {
-      notifyError('Failed to add customer. Please try again.', { title: 'Error' });
+      const apiMsg = error?.response?.data?.message;
+      notifyError(apiMsg || error, {
+        fallbackMessage: 'Failed to add customer. Please try again.',
+        title: error?.response?.status === 409 ? 'Already Exists' : 'Error',
+      });
     } finally {
       setLoading(false);
     }
@@ -320,7 +338,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
               required
               ref={nameRef}
             />
-            {errors.name && <Text className="text-red-500 mb-2">{errors.name}</Text>}
+            {Boolean(errors.name) && <Text className="text-red-500 mb-2">{errors.name}</Text>}
 
             <InputField
               placeholder="Email Address"
@@ -329,7 +347,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
               keyboardType="email-address"
               ref={emailRef}
             />
-            {errors.email && <Text className="text-red-500 mb-2">{errors.email}</Text>}
+            {Boolean(errors.email) && <Text className="text-red-500 mb-2">{errors.email}</Text>}
 
             <InputField
               placeholder="Phone Number"
@@ -339,7 +357,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
               required
               ref={phoneNumberRef}
             />
-            {errors.phoneNumber && <Text className="text-red-500 mb-2">{errors.phoneNumber}</Text>}
+            {Boolean(errors.phoneNumber) && <Text className="text-red-500 mb-2">{errors.phoneNumber}</Text>}
 
             <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-4 mt-6">Role</Text>
             <View className="flex-row space-x-6 mb-5">
@@ -381,7 +399,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
                   ref={cityRef}
                   required
                 />
-                {errors.city && <Text className="text-red-500 mb-2">{errors.city}</Text>}
+                {Boolean(errors.city) && <Text className="text-red-500 mb-2">{errors.city}</Text>}
               </View>
               <View className="flex-1 mx-3">
                 <InputField
@@ -420,7 +438,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
               required
               ref={pinCodeRef}
             />
-            {errors.pinCode && <Text className="text-red-500 mb-2">{errors.pinCode}</Text>}
+            {Boolean(errors.pinCode) && <Text className="text-red-500 mb-2">{errors.pinCode}</Text>}
 
             {/* NEW: Identity Section */}
             <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-4 mt-8">Identity (Optional)</Text>

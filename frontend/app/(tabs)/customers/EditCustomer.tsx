@@ -77,7 +77,7 @@ export default function EditCustomer() {
           panCardImageUris: [],
         });
       } catch (error: any) {
-        notifyError('Failed to load customer details', { title: 'Error' });
+        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load customer details" });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -95,7 +95,11 @@ export default function EditCustomer() {
 
   const handleInputChange = (key: keyof CustomerFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
   const validateForm = () => {
     const newErrors: Partial<Record<keyof CustomerFormData, string>> = {};
@@ -122,7 +126,7 @@ export default function EditCustomer() {
       notifySuccess('Customer Updated', response.data.message || 'Customer updated successfully');
       router.push(`/(tabs)/customers/CustomerProfile?id=${id}`);
     } catch (error: any) {
-      notifyError('Failed to update customer', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to update customer" });
     } finally {
       setLoading(false);
     }
@@ -136,7 +140,7 @@ export default function EditCustomer() {
       notifySuccess('Customer Deleted', 'Customer deleted successfully');
       router.push('/(tabs)/customers' as any);
     } catch (error: any) {
-      notifyError('Failed to delete customer', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete customer" });
     }
   };
 

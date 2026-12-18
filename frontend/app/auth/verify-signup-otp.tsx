@@ -27,18 +27,24 @@ const VerifySignupOtp = () => {
   }, []);
 
   const handleOtpChange = (text: string, index: number) => {
+    const digit = text.replace(/\D/g, '').slice(-1);
     const newOtp = [...otp];
-    newOtp[index] = text[0] || '';
+    newOtp[index] = digit;
     setOtp(newOtp);
 
-    if (text && index < 5) {
+    if (digit && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
 
   const handleVerify = async () => {
+    if (!email) {
+      notifyError('Missing signup email. Please sign up again.', { title: 'Missing Email' });
+      return;
+    }
+
     const otpCode = otp.join('');
-    if (otpCode.length !== 6) {
+    if (!/^\d{6}$/.test(otpCode)) {
       notifyError('Please enter a valid 6-digit OTP.', { title: 'Invalid OTP' });
       return;
     }
@@ -49,22 +55,33 @@ const VerifySignupOtp = () => {
       notifySuccess('OTP Verified', 'Signup complete!');
       router.push('/auth/signup-success');
     } catch (error: any) {
-      console.error('OTP Verification Error:', error);
-      notifyError('Invalid OTP or server error.', { title: 'Verification Failed' });
+      const apiMsg = error?.response?.data?.message;
+      notifyError(apiMsg || error, {
+        fallbackMessage: 'Invalid OTP or server error.',
+        title: 'Verification Failed',
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleResendOTP = async () => {
+    if (!email) {
+      notifyError('Missing signup email. Please sign up again.', { title: 'Missing Email' });
+      return;
+    }
+
     try {
       setLoading(true);
       await api.resendSignupOtp(email);
       setOtp(['', '', '', '', '', '']);
       notifySuccess('OTP Resent', 'A new OTP was sent to your email.');
     } catch (error: any) {
-      console.error('Resend OTP Error:', error);
-      notifyError('Failed to resend OTP.', { title: 'Resend Failed' });
+      const apiMsg = error?.response?.data?.message;
+      notifyError(apiMsg || error, {
+        fallbackMessage: 'Failed to resend OTP.',
+        title: 'Resend Failed',
+      });
     } finally {
       setLoading(false);
     }

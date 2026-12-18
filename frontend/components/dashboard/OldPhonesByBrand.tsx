@@ -13,7 +13,6 @@ import {
   Platform,
   TouchableOpacity,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
@@ -106,7 +105,7 @@ export const OldPhonesByBrand = () => {
 
       setData(res.data);
     } catch (err: any) {
-      notifyError('Failed to load old phones', { title: 'Error' });
+      notifyError(err, { title: 'Error', fallbackMessage: "Failed to load old phones" });
       setData(null);
     } finally {
       chartOpacity.value = withTiming(1, { duration: 250 });

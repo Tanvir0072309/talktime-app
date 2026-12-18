@@ -61,7 +61,7 @@ export const SaleItem = ({ isDark, item }: SaleItemProps) => {
           />
           <Text className="text-base text-gray-500 dark:text-gray-400 ml-1">{item.paymentMethod}</Text>
         </View>
-        {item.store.name && (
+        {Boolean(item.store?.name) && (
           <View className="flex-row items-center mt-1">
             <FontAwesome name="building" size={10} color="#6B7280" />
             <Text className="text-sm text-gray-500 dark:text-gray-400 ml-1">

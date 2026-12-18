@@ -97,7 +97,7 @@ export default function EditProfileScreen() {
           state: u.state || '',
         });
       } catch (err: any) {
-        notifyError('Failed to load profile', { title: 'Error' });
+        notifyError(err, { title: 'Error', fallbackMessage: "Failed to load profile" });
       } finally {
         setLoading(false);
       }

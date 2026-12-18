@@ -51,7 +51,10 @@ export default function DiscountRequestReviewModal({
         });
         setDiscountRequest(response.data.discountRequest);
       } catch (error: any) {
-        notifyError('Failed to load discount request details', { title: 'Error' });
+        notifyError(error, {
+          title: 'Load Failed',
+          fallbackMessage: 'Failed to load discount request details',
+        });
         onClose();
       } finally {
         setLoading(false);
@@ -83,7 +86,10 @@ export default function DiscountRequestReviewModal({
       onReviewSuccess();
       onClose();
     } catch (error: any) {
-      notifyError('Failed to review discount request', { title: 'Error' });
+      notifyError(error, {
+        title: 'Review Failed',
+        fallbackMessage: 'Failed to review discount request',
+      });
     } finally {
       setLoading(false);
     }

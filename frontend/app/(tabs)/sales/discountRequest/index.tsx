@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
-import { Alert, View, Text } from 'react-native';
+import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '@/services/discountRequest.service';
 import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
@@ -91,9 +91,10 @@ export default function DiscountRequestIndex() {
       setTotalPages(response.data.totalPages);
     } catch (error: any) {
       if (error.response?.status === 404) {
-        Alert.alert('Error', 'No discount requests found with the given filters', [{ text: 'OK' }]);
+        notifyError('No discount requests found with the given filters', { title: 'Not Found' });
+      } else {
+        notifyError(error, { title: 'Failed to load discount requests' });
       }
-      notifyError('Failed to load discount requests', { title: 'Error' });
     } finally {
       setLoading(false);
     }

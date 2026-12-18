@@ -121,7 +121,7 @@ export default function DiscountRequestProfile() {
         setInventoryItem(invResponse.data[dataKey] || invResponse.data);
       }
     } catch (error: any) {
-      notifyError('Failed to load discount request details', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load discount request details" });
       if (error.response?.status === 401) {
         router.push('/auth/login');
       } else {
@@ -148,7 +148,7 @@ export default function DiscountRequestProfile() {
       setDeleteModalVisible(false);
       router.push(baseHref as any);
     } catch (error: any) {
-      notifyError('Failed to delete discount request', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete discount request" });
     } finally {
       setDeleteLoading(false);
     }
@@ -266,7 +266,7 @@ export default function DiscountRequestProfile() {
                 </Text>
               </View>
             </View>
-            {discountRequest.modifiedPrice && (
+            {discountRequest.modifiedPrice != null && (
               <View className="bg-gray-900 dark:bg-white/70 rounded-2xl p-3 mb-4">
                 <Text className="dark:text-white text-gray-900 text-xs mb-1">Modified Price (Final)</Text>
                 <Text className="dark:text-white text-gray-900 text-xl font-bold">

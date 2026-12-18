@@ -7,6 +7,8 @@ export type AppErrorCode =
   | 'CONFLICT'
   | 'VALIDATION'
   | 'RATE_LIMIT'
+  | 'WHATSAPP_NOT_CONNECTED'
+  | 'SERVICE_UNAVAILABLE'
   | 'SERVER'
   | 'UNKNOWN';
 

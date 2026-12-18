@@ -43,7 +43,7 @@ export default function ProfileScreen() {
       setUser(response.data.user);
     } catch (error: any) {
       console.error('Profile Fetch Error:', error);
-      notifyError('Could not fetch user data', { title: 'Error loading profile' });
+      notifyError(error, { title: 'Error loading profile', fallbackMessage: "Could not fetch user data" });
       if (error.response?.status === 401) {
         logout();
         router.replace('/auth/login');

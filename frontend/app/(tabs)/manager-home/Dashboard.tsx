@@ -40,7 +40,7 @@ export default function Dashboard() {
       );
       setAnalytics(payload.analytics || null);
     } catch (error) {
-      notifyError('Failed to load dashboard analytics');
+      notifyError(error, { fallbackMessage: "Failed to load dashboard analytics" });
     } finally {
       setLoading(false);
     }

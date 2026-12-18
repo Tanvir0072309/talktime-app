@@ -78,7 +78,7 @@ export const SalesSummary = ({ initialSummary = null, loading: externalLoading =
       setSummary(response.data);
       setLastUpdatedAt(new Date());
     } catch (error: any) {
-      notifyError('Failed to load sales summary', { title: 'Error' });
+      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sales summary" });
     } finally {
       setLoading(false);
     }

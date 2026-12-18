@@ -90,11 +90,11 @@ export default function ActionCenterScreen() {
         router.push(`/(tabs)/customers/CustomerProfile?id=${item.meta.customerId}` as any);
       } else if (item.type === 'TASK') {
         router.push(
-          role === 'STORE_MANAGER'
-            ? '/manager-home/Tasks'
+          (role === 'STORE_MANAGER'
+            ? '/(tabs)/manager-home/Tasks'
             : role === 'ADMIN'
-              ? '/admin-home/Tasks'
-              : '/settings/action-center' as any,
+              ? '/(tabs)/admin-home/Tasks'
+              : '/(tabs)/settings/action-center') as any,
         );
       }
 

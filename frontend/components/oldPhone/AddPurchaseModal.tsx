@@ -178,7 +178,10 @@ export function AddPurchaseModal({
         status: error?.response?.status,
         data: error?.response?.data,
       });
-      notifyError('Failed to finalize purchase', { title: 'Error' });
+      notifyError(error, {
+        title: 'Finalize Purchase Failed',
+        fallbackMessage: 'Failed to finalize purchase',
+      });
     } finally {
       setLoading(false);
     }
@@ -244,7 +247,7 @@ export function AddPurchaseModal({
         isDark={isDark}
       />
 
-      {errors.customer && (
+      {Boolean(errors.customer) && (
         <View className="flex-row items-center mt-2">
           <FontAwesome name="exclamation-circle" size={14} color="#ef4444" />
           <Text className="text-sm text-red-500 ml-2">{errors.customer}</Text>
@@ -317,7 +320,7 @@ export function AddPurchaseModal({
             maxLength={10}
           />
         </View>
-        {errors.price && (
+        {Boolean(errors.price) && (
           <View className="flex-row items-center mt-2">
             <FontAwesome name="exclamation-circle" size={14} color="#ef4444" />
             <Text className="text-sm text-red-500 ml-2">{errors.price}</Text>
@@ -326,7 +329,7 @@ export function AddPurchaseModal({
       </View>
 
       {/* Price Preview */}
-      {finalPrice && !errors.price && (
+      {Boolean(finalPrice) && !errors.price && (
         <View className="bg-green-50 dark:bg-green-900/20 rounded-xl p-4 mb-4">
           <Text className="text-sm font-semibold text-green-700 dark:text-green-300 mb-1">Final Price</Text>
           <Text className="text-2xl font-bold text-green-600 dark:text-green-400">
@@ -452,7 +455,7 @@ export function AddPurchaseModal({
             textAlignVertical="top"
             editable={!loading}
           />
-          {errors.reason && (
+          {Boolean(errors.reason) && (
             <View className="flex-row items-center mt-2">
               <FontAwesome name="exclamation-circle" size={14} color="#ef4444" />
               <Text className="text-sm text-red-500 ml-2">{errors.reason}</Text>
