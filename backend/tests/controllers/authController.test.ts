@@ -4,11 +4,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import * as authController from '../../src/controllers/authController.js';
 import { prismaMock } from '../setup.js';
-import {
-  createMockRequest,
-  createMockResponse,
-  sampleUser,
-} from '../utils/testHelpers.js';
+import { createMockRequest, createMockResponse, sampleUser } from '../utils/testHelpers.js';
 
 // Mock email service
 jest.mock('../../src/services/emailService', () => ({
@@ -97,7 +93,10 @@ describe('AuthController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          accessToken: expect.any(String),
+          success: true,
+          data: expect.objectContaining({
+            accessToken: expect.any(String),
+          }),
         })
       );
     });

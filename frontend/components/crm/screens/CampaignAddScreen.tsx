@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -11,9 +11,10 @@ import { useAuth } from '@/context/AuthContext';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { FilterBuilder } from '@/components/crm/FilterBuilder';
-import { uploadFileToSupabaseStorage } from '@/lib/supabaseStorage';
 import campaignsService from '@/services/crm/campaigns.service';
 import templatesService from '@/services/crm/templates.service';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { uploadFileToSupabaseStorage } from '@/lib/supabaseStorage';
 import crmIntelligenceService from '@/services/crm/intelligence.service';
 import { useCrmRouteBase } from '@/components/crm/screens/useCrmRouteBase';
 
@@ -92,14 +93,16 @@ export default function CampaignAddScreen() {
   }, [accessToken]);
 
   useEffect(() => {
-    if (!selectedTemplateId) return;
-    const selectedTemplate = templates.find(template => template.id === selectedTemplateId);
-    if (!selectedTemplate) return;
+    return scheduleAfterRender(() => {
+      if (!selectedTemplateId) return;
+      const selectedTemplate = templates.find(template => template.id === selectedTemplateId);
+      if (!selectedTemplate) return;
 
-    setTitle(selectedTemplate.displayName || selectedTemplate.name || '');
-    setMessage(selectedTemplate.bodyContent || '');
-    setImageUrl(selectedTemplate.mediaUrl || '');
-    setErrors(prev => ({ ...prev, imageUrl: undefined, message: undefined, title: undefined }));
+      setTitle(selectedTemplate.displayName || selectedTemplate.name || '');
+      setMessage(selectedTemplate.bodyContent || '');
+      setImageUrl(selectedTemplate.mediaUrl || '');
+      setErrors(prev => ({ ...prev, imageUrl: undefined, message: undefined, title: undefined }));
+    });
   }, [selectedTemplateId, templates]);
 
   const validate = () => {

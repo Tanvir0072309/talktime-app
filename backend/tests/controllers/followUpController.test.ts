@@ -125,14 +125,15 @@ describe('FollowUpController', () => {
       const req = createAuthenticatedRequest(1, 'STAFF', 1);
       const res = createMockResponse();
 
-      prismaMock.followUp.findMany.mockResolvedValue([
-        { id: 1, status: 'PENDING' },
-      ] as any);
+      prismaMock.followUp.findMany.mockResolvedValue([{ id: 1, status: 'PENDING' }] as any);
 
       await followUpController.getTodayFollowUps(req as any, res as any);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ followUps: expect.any(Array) })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ followUps: expect.any(Array) }),
+        })
       );
     });
 
@@ -151,14 +152,15 @@ describe('FollowUpController', () => {
       const req = createAuthenticatedRequest(1, 'STAFF', 1);
       const res = createMockResponse();
 
-      prismaMock.followUp.findMany.mockResolvedValue([
-        { id: 1, status: 'PENDING' },
-      ] as any);
+      prismaMock.followUp.findMany.mockResolvedValue([{ id: 1, status: 'PENDING' }] as any);
 
       await followUpController.getOverdueFollowUps(req as any, res as any);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ followUps: expect.any(Array) })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ followUps: expect.any(Array) }),
+        })
       );
     });
   });
@@ -177,9 +179,12 @@ describe('FollowUpController', () => {
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          pending: 10,
-          missed: 5,
-          completed: 20,
+          success: true,
+          data: expect.objectContaining({
+            pending: 10,
+            missed: 5,
+            completed: 20,
+          }),
         })
       );
     });

@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
+import { View, Text } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
-import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { Button } from '@/components/ui/Button';
 import { useSaleForm } from '@/context/SaleFormContext';
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
@@ -89,7 +89,7 @@ export default function TemplateAddScreen() {
     }
     setSaving(true);
     try {
-      const uniqueName = `${preset.name}_${Date.now().toString().slice(-6)}`;
+      const uniqueName = `${preset.name}_${new Date().getTime().toString().slice(-6)}`;
       const res = await templatesService.create<any>(
         {
           ...preset,

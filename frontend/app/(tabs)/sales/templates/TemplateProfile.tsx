@@ -1,16 +1,19 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { MessageTemplate } from '@/types/crm/template.types';
 
 import { useAuth } from '@/context/AuthContext';
-import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { Button } from '@/components/ui/Button';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import templatesService from '@/services/crm/templates.service';
-import { Button } from '@/components/ui/Button';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 export default function TemplateProfileScreen() {
   const router = useRouter();
@@ -44,9 +47,12 @@ export default function TemplateProfileScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    void load();
-  }, [id, accessToken]);
+    return scheduleAfterRender(() => {
+      void loadEvent();
+    });
+  }, [id, accessToken, loadEvent]);
 
   useEffect(() => {
     if (template?.whatsappStatus !== 'PENDING_APPROVAL') {
@@ -54,11 +60,11 @@ export default function TemplateProfileScreen() {
     }
 
     const timer = setInterval(() => {
-      void load();
+      void loadEvent();
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [template?.whatsappStatus, id, accessToken]);
+  }, [template?.whatsappStatus, id, accessToken, loadEvent]);
 
   const save = async () => {
     if (!accessToken || !id) return;
@@ -220,7 +226,13 @@ export default function TemplateProfileScreen() {
 
             <View className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-200 dark:border-gray-800">
               <Text className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Preview</Text>
-              <Button title="Generate Preview" variant="success" size="small" onPress={preview} style={{ marginBottom: 12 }} />
+              <Button
+                title="Generate Preview"
+                variant="success"
+                size="small"
+                onPress={preview}
+                style={{ marginBottom: 12 }}
+              />
 
               {!!previewText && (
                 <View className="bg-gray-100 dark:bg-gray-800 rounded-xl p-3 border border-gray-200 dark:border-gray-700">

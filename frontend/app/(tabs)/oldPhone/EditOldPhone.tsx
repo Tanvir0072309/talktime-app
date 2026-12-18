@@ -1,11 +1,11 @@
+import * as z from 'zod';
 import { useState, useEffect } from 'react';
-import { useColorScheme } from 'nativewind';
+import * as ImagePicker from 'expo-image-picker';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { View, Text, ScrollView, Pressable, TextInput, Modal, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
-import * as z from 'zod';
+import { View, Text, ScrollView, Pressable, TextInput, Modal, Image } from 'react-native';
+
 import api from '@/services/oldPhone.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
@@ -15,34 +15,34 @@ import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import OldPhoneImageField from '@/components/oldPhone/OldPhoneImageField';
 
 export const updateOldPhoneBodySchema = z.object({
-  imei: z.string().max(15, 'IMEI is too long').optional(),
+  accessories: z.record(z.any()).optional(),
+  basePrice: z.number().positive('Base price must be positive').optional(),
   brand: z.string().min(1, 'Brand is required').max(50, 'Brand is too long').optional(),
-  model: z.string().min(1, 'Model is required').max(50, 'Model is too long').optional(),
-  color: z.string().min(1, 'Color is required').max(50, 'Color is too long').optional(),
-  storage: z.string().min(1, 'Storage is required').max(20, 'Storage is too long').optional(),
-  ram: z.string().min(1, 'RAM is required').max(20, 'RAM is too long').optional(),
-  condition: z.string().max(50, 'Condition is too long').optional(),
-  photos: z.array(z.string().url('Invalid URL')).optional(),
   cashifyForm1: z.record(z.any()).optional(),
   cashifyForm2: z.record(z.any()).optional(),
   cashifyForm3: z.record(z.any()).optional(),
   cashifyForm4: z.record(z.any()).optional(),
   cashifyPrice: z.number().nonnegative('Cashify price must be non-negative').optional(),
-  customerId: z.number().int().positive('Valid customer ID is required').nullable().optional(),
-  accessories: z.record(z.any()).optional(),
-  basePrice: z.number().positive('Base price must be positive').optional(),
-  purchaseReceipt: z.string().url('Invalid URL').optional(),
-  paymentProof: z.string().url('Invalid URL').optional(),
-  storeId: z.number().int().positive('Valid store ID is required').optional(),
+  color: z.string().min(1, 'Color is required').max(50, 'Color is too long').optional(),
   comment: z.string().max(500, 'Comment is too long').optional(),
+  condition: z.string().max(50, 'Condition is too long').optional(),
+  customerId: z.number().int().positive('Valid customer ID is required').nullable().optional(),
+  imei: z.string().max(15, 'IMEI is too long').optional(),
+  model: z.string().min(1, 'Model is required').max(50, 'Model is too long').optional(),
+  paymentProof: z.string().url('Invalid URL').optional(),
+  photos: z.array(z.string().url('Invalid URL')).optional(),
+  purchaseReceipt: z.string().url('Invalid URL').optional(),
+  ram: z.string().min(1, 'RAM is required').max(20, 'RAM is too long').optional(),
+  storage: z.string().min(1, 'Storage is required').max(20, 'Storage is too long').optional(),
+  storeId: z.number().int().positive('Valid store ID is required').optional(),
 });
 
 export const updatePricingBodySchema = z.object({
-  pricingMin: z.number().nonnegative('Pricing min must be non-negative').optional(),
-  pricingMax: z.number().nonnegative('Pricing max must be non-negative').optional(),
-  finalPurchasePrice: z.number().positive('Final purchase price must be positive').optional(),
   basePrice: z.number().positive('Base price must be positive').optional(),
   cashifyPrice: z.number().nonnegative('Cashify price must be non-negative').optional(),
+  finalPurchasePrice: z.number().positive('Final purchase price must be positive').optional(),
+  pricingMax: z.number().nonnegative('Pricing max must be non-negative').optional(),
+  pricingMin: z.number().nonnegative('Pricing min must be non-negative').optional(),
 });
 
 type OldPhoneFormData = z.infer<typeof updateOldPhoneBodySchema>;
@@ -68,38 +68,38 @@ const normalizeReceiptValue = (value: unknown) => {
 
 interface OldPhone {
   id: number;
-  imei: string | null;
   brand: string;
   model: string;
-  color: string | null;
-  storage: string | null;
-  ram: string | null;
-  condition: string | null;
   photos: string[];
+  createdAt: string;
+  updatedAt: string;
+  ram: string | null;
+  imei: string | null;
+  color: string | null;
+  isPurchased: boolean;
+  storage: string | null;
+  accessories: any | null;
+  condition: string | null;
   cashifyForm1: any | null;
   cashifyForm2: any | null;
   cashifyForm3: any | null;
   cashifyForm4: any | null;
-  cashifyPrice: number | null;
-  accessories: any | null;
   basePrice: number | null;
   pricingMin: string | null;
   pricingMax: string | null;
-  finalPurchasePrice: string | null;
-  purchaseReceipt: string | null;
-  paymentProof: string | null;
-  purchaseStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
-  isPurchased: boolean;
   purchasedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
+  cashifyPrice: number | null;
+  paymentProof: string | null;
+  purchaseReceipt: string | null;
+  finalPurchasePrice: string | null;
   store: { id: number; name: string };
   addedBy: { id: number; name: string };
   boughtBy: { id: number; name: string } | null;
   customer: { id: number; name: string } | null;
+  purchaseStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
 
-function SectionHeader({ title, icon }: { title: string; icon: string }) {
+function SectionHeader({ icon, title }: { title: string; icon: string }) {
   return (
     <View className="flex-row items-center mb-4 px-2">
       <FontAwesome name={icon as any} size={16} color="#8b5cf6" />
@@ -117,11 +117,11 @@ function InfoCard({ children, noPadding = false }: { children: React.ReactNode; 
 }
 
 function InfoRow({
-  label,
-  value,
   editable = false,
-  onChangeText,
   isLast = false,
+  label,
+  onChangeText,
+  value,
 }: {
   label: string;
   value: string | number | null;
@@ -151,11 +151,11 @@ function InfoRow({
 }
 
 function PricingModal({
-  visible,
   onClose,
-  pricingData,
   onSave,
+  pricingData,
   saving,
+  visible,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -237,38 +237,38 @@ function PricingModal({
 export default function EditOldPhoneProfile() {
   const [phone, setPhone] = useState<OldPhone | null>(null);
   const [formData, setFormData] = useState<OldPhoneFormData>({
-    imei: '',
+    accessories: undefined,
     brand: '',
-    model: '',
-    color: '',
-    storage: '',
-    ram: '',
-    condition: '',
-    photos: [],
     cashifyForm1: undefined,
     cashifyForm2: undefined,
     cashifyForm3: undefined,
     cashifyForm4: undefined,
     cashifyPrice: undefined,
-    customerId: null,
-    accessories: undefined,
-    purchaseReceipt: '',
-    paymentProof: '',
-    storeId: undefined,
+    color: '',
     comment: '',
+    condition: '',
+    customerId: null,
+    imei: '',
+    model: '',
+    paymentProof: '',
+    photos: [],
+    purchaseReceipt: '',
+    ram: '',
+    storage: '',
+    storeId: undefined,
   });
   const [pricingData, setPricingData] = useState<PricingFormData>({
     basePrice: undefined,
     cashifyPrice: undefined,
-    pricingMin: undefined,
-    pricingMax: undefined,
     finalPurchasePrice: undefined,
+    pricingMax: undefined,
+    pricingMin: undefined,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pricingModalVisible, setPricingModalVisible] = useState(false);
   const [previewImageUri, setPreviewImageUri] = useState<string | null>(null);
-  const { colorScheme } = useColorScheme();
+
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const { accessToken } = useAuth();
@@ -283,32 +283,32 @@ export default function EditOldPhoneProfile() {
         const phoneData = response.data.oldPhone;
         setPhone(phoneData);
         setFormData({
-          imei: phoneData.imei || '',
+          accessories: phoneData.accessories || null,
           brand: phoneData.brand,
-          model: phoneData.model,
-          color: phoneData.color || '',
-          storage: phoneData.storage || '',
-          ram: phoneData.ram || '',
-          condition: phoneData.condition || '',
-          photos: phoneData.photos || [],
           cashifyForm1: phoneData.cashifyForm1 || undefined,
           cashifyForm2: phoneData.cashifyForm2 || undefined,
           cashifyForm3: phoneData.cashifyForm3 || undefined,
           cashifyForm4: phoneData.cashifyForm4 || undefined,
           cashifyPrice: phoneData.cashifyPrice,
-          customerId: phoneData.customer?.id || null,
-          accessories: phoneData.accessories || null,
-          purchaseReceipt: phoneData.purchaseReceipt || '',
-          paymentProof: phoneData.paymentProof || '',
-          storeId: phoneData.store.id,
+          color: phoneData.color || '',
           comment: '',
+          condition: phoneData.condition || '',
+          customerId: phoneData.customer?.id || null,
+          imei: phoneData.imei || '',
+          model: phoneData.model,
+          paymentProof: phoneData.paymentProof || '',
+          photos: phoneData.photos || [],
+          purchaseReceipt: phoneData.purchaseReceipt || '',
+          ram: phoneData.ram || '',
+          storage: phoneData.storage || '',
+          storeId: phoneData.store.id,
         });
         setPricingData({
           basePrice: phoneData.basePrice,
           cashifyPrice: phoneData.cashifyPrice,
-          pricingMin: phoneData.pricingMin ? parseFloat(phoneData.pricingMin) : undefined,
-          pricingMax: phoneData.pricingMax ? parseFloat(phoneData.pricingMax) : undefined,
           finalPurchasePrice: phoneData.finalPurchasePrice ? parseFloat(phoneData.finalPurchasePrice) : undefined,
+          pricingMax: phoneData.pricingMax ? parseFloat(phoneData.pricingMax) : undefined,
+          pricingMin: phoneData.pricingMin ? parseFloat(phoneData.pricingMin) : undefined,
         });
         notifySuccess('Phone Loaded', 'Phone details retrieved successfully');
       } catch (error: any) {
@@ -330,7 +330,7 @@ export default function EditOldPhoneProfile() {
       notifyError('Please log in to edit phone details.', { title: 'Authentication Error' });
       router.push('/auth/login');
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   const handleInputChange = (field: keyof OldPhoneFormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -340,8 +340,8 @@ export default function EditOldPhoneProfile() {
     const result = fromCamera
       ? await ImagePicker.launchCameraAsync({ quality: 1 })
       : await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: 'images',
           allowsMultipleSelection: !fromCamera,
+          mediaTypes: 'images',
           quality: 1,
         });
 
@@ -380,26 +380,26 @@ export default function EditOldPhoneProfile() {
       setSaving(true);
       const normalizedCustomerId = toOptionalNumber(formData.customerId);
       const normalizedFormData = {
-        imei: formData.imei?.trim() || undefined,
+        accessories: formData.accessories,
+        basePrice: toOptionalNumber(pricingData.basePrice),
         brand: formData.brand?.trim() || undefined,
-        model: formData.model?.trim() || undefined,
-        color: formData.color?.trim() || undefined,
-        storage: formData.storage?.trim() || undefined,
-        ram: formData.ram?.trim() || undefined,
-        condition: formData.condition?.trim() || undefined,
-        photos: formData.photos,
         cashifyForm1: formData.cashifyForm1,
         cashifyForm2: formData.cashifyForm2,
         cashifyForm3: formData.cashifyForm3,
         cashifyForm4: formData.cashifyForm4,
         cashifyPrice: toOptionalNumber(formData.cashifyPrice),
-        customerId: normalizedCustomerId ?? null,
-        accessories: formData.accessories,
-        basePrice: toOptionalNumber(pricingData.basePrice),
-        storeId: toOptionalNumber(formData.storeId),
-        purchaseReceipt: normalizeReceiptValue(formData.purchaseReceipt),
-        paymentProof: typeof formData.paymentProof === 'string' ? formData.paymentProof.trim() || undefined : undefined,
+        color: formData.color?.trim() || undefined,
         comment: formData.comment?.trim() || undefined,
+        condition: formData.condition?.trim() || undefined,
+        customerId: normalizedCustomerId ?? null,
+        imei: formData.imei?.trim() || undefined,
+        model: formData.model?.trim() || undefined,
+        paymentProof: typeof formData.paymentProof === 'string' ? formData.paymentProof.trim() || undefined : undefined,
+        photos: formData.photos,
+        purchaseReceipt: normalizeReceiptValue(formData.purchaseReceipt),
+        ram: formData.ram?.trim() || undefined,
+        storage: formData.storage?.trim() || undefined,
+        storeId: toOptionalNumber(formData.storeId),
       };
 
       const validationResult = updateOldPhoneBodySchema.safeParse(normalizedFormData);
@@ -462,18 +462,18 @@ export default function EditOldPhoneProfile() {
           ? {
               basePrice: updatedPricing.basePrice ?? prev.basePrice,
               cashifyPrice: updatedPricing.cashifyPrice ?? prev.cashifyPrice,
-              pricingMin:
-                updatedPricing.pricingMin !== null && updatedPricing.pricingMin !== undefined
-                  ? Number(updatedPricing.pricingMin)
-                  : prev.pricingMin,
-              pricingMax:
-                updatedPricing.pricingMax !== null && updatedPricing.pricingMax !== undefined
-                  ? Number(updatedPricing.pricingMax)
-                  : prev.pricingMax,
               finalPurchasePrice:
                 updatedPricing.finalPurchasePrice !== null && updatedPricing.finalPurchasePrice !== undefined
                   ? Number(updatedPricing.finalPurchasePrice)
                   : prev.finalPurchasePrice,
+              pricingMax:
+                updatedPricing.pricingMax !== null && updatedPricing.pricingMax !== undefined
+                  ? Number(updatedPricing.pricingMax)
+                  : prev.pricingMax,
+              pricingMin:
+                updatedPricing.pricingMin !== null && updatedPricing.pricingMin !== undefined
+                  ? Number(updatedPricing.pricingMin)
+                  : prev.pricingMin,
             }
           : {}),
       }));
@@ -483,18 +483,18 @@ export default function EditOldPhoneProfile() {
             ? {
                 ...prev,
                 ...updatedPricing,
-                pricingMin:
-                  updatedPricing.pricingMin !== null && updatedPricing.pricingMin !== undefined
-                    ? String(updatedPricing.pricingMin)
-                    : prev.pricingMin,
-                pricingMax:
-                  updatedPricing.pricingMax !== null && updatedPricing.pricingMax !== undefined
-                    ? String(updatedPricing.pricingMax)
-                    : prev.pricingMax,
                 finalPurchasePrice:
                   updatedPricing.finalPurchasePrice !== null && updatedPricing.finalPurchasePrice !== undefined
                     ? String(updatedPricing.finalPurchasePrice)
                     : prev.finalPurchasePrice,
+                pricingMax:
+                  updatedPricing.pricingMax !== null && updatedPricing.pricingMax !== undefined
+                    ? String(updatedPricing.pricingMax)
+                    : prev.pricingMax,
+                pricingMin:
+                  updatedPricing.pricingMin !== null && updatedPricing.pricingMin !== undefined
+                    ? String(updatedPricing.pricingMin)
+                    : prev.pricingMin,
               }
             : prev,
         );

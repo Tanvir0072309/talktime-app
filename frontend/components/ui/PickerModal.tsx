@@ -4,11 +4,11 @@ import { Modal, Pressable, Text, TextInput, View, FlatList, TouchableOpacity } f
 export type PickerItem = { label: string; value: string };
 
 export function PickerField({
+  disabled = false,
   label,
-  value,
   onOpen,
   placeholder = 'Select…',
-  disabled = false,
+  value,
 }: {
   label: string;
   value?: string;
@@ -39,11 +39,11 @@ export function PickerField({
 }
 
 export function PickerModal({
-  title,
-  visible,
   items,
   onClose,
   onSelect,
+  title,
+  visible,
 }: {
   title: string;
   visible: boolean;

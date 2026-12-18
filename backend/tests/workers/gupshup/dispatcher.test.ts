@@ -1,16 +1,16 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
-import { dispatchGupShupMessages } from '@src/workers/gupshup/gupshupDispatcher';
 import { processPendingMessages } from '@src/services/whatsappSimulatorService';
+import { dispatchGupShupMessages } from '@src/workers/gupshup/gupshupDispatcher';
 
 jest.mock('@src/services/whatsappSimulatorService', () => ({
   processPendingMessages: jest.fn(),
 }));
 
 describe('GupShupDispatcher', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('should delegate pending message processing to the simulator', async () => {
     (processPendingMessages as jest.Mock).mockImplementation(async () => ({
@@ -29,16 +29,16 @@ describe('GupShupDispatcher', () => {
   });
 
   it('should return simulator errors when processing fails', async () => {
-      (processPendingMessages as jest.Mock).mockImplementation(async () => ({
-          total: 1,
-          sent: 1,
-          failed: 1,
-          errors: [{ logId: 2, error: 'Simulated provider delivery failure' }],
-      }));
+    (processPendingMessages as jest.Mock).mockImplementation(async () => ({
+      total: 1,
+      sent: 1,
+      failed: 1,
+      errors: [{ logId: 2, error: 'Simulated provider delivery failure' }],
+    }));
 
-      const result = await dispatchGupShupMessages();
+    const result = await dispatchGupShupMessages();
 
-      expect(result.failed).toBe(1);
-      expect(result.errors).toHaveLength(1);
+    expect(result.failed).toBe(1);
+    expect(result.errors).toHaveLength(1);
   });
 });

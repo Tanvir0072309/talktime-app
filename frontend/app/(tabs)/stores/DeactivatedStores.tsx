@@ -4,13 +4,17 @@ import React, { useEffect, useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View, Text, TextInput, FlatList, Pressable } from 'react-native';
-import { notifyError, notifySuccess } from '@/lib/toast';
+
 import type { Store } from '@/types/store.types';
 
 import api from '@/services/stores.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 const DeactivatedStores = () => {
   const { colorScheme } = useColorScheme();
@@ -38,7 +42,7 @@ const DeactivatedStores = () => {
       });
       setStores(res.data.data ?? []);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
-    } catch (err) {
+    } catch {
       notifyError('Failed to fetch deactivated stores', { title: 'Error' });
       setStores([]);
     } finally {
@@ -48,7 +52,7 @@ const DeactivatedStores = () => {
 
   const handleRestore = async (id: string) => {
     try {
-      const response = await api.put(
+      await api.put(
         `/stores/reactivate/${id}`,
         {},
         {
@@ -57,16 +61,21 @@ const DeactivatedStores = () => {
       );
       notifySuccess('Success', 'Store restored');
       fetchDeactivatedStores();
-    } catch (err: any) {
+    } catch {
       notifyError('Failed to restore store', { title: 'Error' });
     }
   };
 
+  const fetchDeactivatedStoresEvent = useEventCallback((...args: Parameters<typeof fetchDeactivatedStores>) =>
+    fetchDeactivatedStores(...args),
+  );
   useEffect(() => {
-    if (accessToken) {
-      fetchDeactivatedStores();
-    }
-  }, [accessToken, page, search]);
+    return scheduleAfterRender(() => {
+      if (accessToken) {
+        fetchDeactivatedStoresEvent();
+      }
+    });
+  }, [accessToken, page, search, fetchDeactivatedStoresEvent]);
 
   const renderItem = ({ item }: { item: Store }) => (
     <Pressable

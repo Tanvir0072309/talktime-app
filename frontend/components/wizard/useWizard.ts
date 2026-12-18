@@ -75,7 +75,7 @@ export function useWizard<T>(
     try {
       const errors = await runValidate();
       if (errors.length) {
-        return { ok: false, errors };
+        return { errors, ok: false };
       }
 
       if (step?.beforeNext) {
@@ -109,15 +109,15 @@ export function useWizard<T>(
 
   const api = useMemo<WizardReturn<T>>(
     () => ({
-      data,
-      setField,
-      steps,
-      step: step!,
-      index,
-      next,
       back,
+      data,
       goTo,
+      index,
       loading,
+      next,
+      setField,
+      step: step!,
+      steps,
     }),
     [data, setField, steps, step, index, next, back, goTo, loading],
   );

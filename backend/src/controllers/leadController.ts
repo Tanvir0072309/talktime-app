@@ -3,14 +3,18 @@ import type { Request, Response } from 'express';
 import XLSX from 'xlsx';
 
 import { prisma } from '../configs/database';
-import { createAutoFollowUp } from '../services/crm/followUpService';
 import { createAdminTask } from '../services/adminTaskService';
-import { createLeadService, listLeadsForExportService, listLeadsService } from '../services/crm/leadService';
+import { createAutoFollowUp } from '../services/crm/followUpService';
 import {
   getLeadIntelligence,
   recomputeLeadScore,
   recomputeLeadScoresBatch,
 } from '../services/crm/leadScoringService';
+import {
+  createLeadService,
+  listLeadsForExportService,
+  listLeadsService,
+} from '../services/crm/leadService';
 import { actOnLeadRecommendation } from '../services/crm/recommendationService';
 import {
   successResponse,
@@ -21,6 +25,7 @@ import {
   unauthorizedResponse,
 } from '../utils/apiResponse';
 import { CustomerRole, PreferredPaymentMethod, UserRole } from '../utils/constants';
+import { ownValue, requiredValue } from '../utils/ownValue';
 
 interface LeadImportRow {
   customerId?: number;
@@ -162,7 +167,7 @@ const runCoreLeadAutomation = async ({
         userId: ownerId,
         title: 'Lead reminder due in 24 hours',
         message: 'This lead needs a response follow-up if still inactive.',
-        type: 'FOLLOW_UP_REMINDER' as any,
+        type: 'FOLLOW_UP_REMINDER',
         entity: 'Lead',
         entityId: leadId,
       },
@@ -195,7 +200,7 @@ const runCoreLeadAutomation = async ({
         userId: ownerId,
         title: 'Send brochure to lead',
         message: 'This lead moved to Interested. Send the brochure and continue the follow-up.',
-        type: 'LEAD_CREATED' as any,
+        type: 'LEAD_CREATED',
         entity: 'Lead',
         entityId: leadId,
       },
@@ -295,7 +300,9 @@ const pipelineStageIndex = (stage: string) => {
   return idx === -1 ? 0 : idx;
 };
 
-const normalizePreferredPaymentMethod = (value: unknown): PreferredPaymentMethodValue | undefined => {
+const normalizePreferredPaymentMethod = (
+  value: unknown
+): PreferredPaymentMethodValue | undefined => {
   const s = toOptionalString(value);
   if (!s) return undefined;
   const normalized = s.toUpperCase().replace(/[\s-]+/g, '_');
@@ -315,8 +322,10 @@ const normalizeImportHeader = (value: string) => value.toLowerCase().replace(/[^
 
 const getRowValue = (row: LeadImportRecord, aliases: string[]): unknown => {
   const normalizedAliasSet = new Set(aliases.map(normalizeImportHeader));
-  const directMatch = aliases.find(alias => row[alias] !== undefined && row[alias] !== '');
-  if (directMatch) return row[directMatch];
+  const directMatch = aliases.find(
+    (alias) => ownValue(row, alias) !== undefined && ownValue(row, alias) !== ''
+  );
+  if (directMatch) return ownValue(row, directMatch);
 
   for (const [key, value] of Object.entries(row)) {
     if (value === undefined || value === '') continue;
@@ -328,7 +337,7 @@ const getRowValue = (row: LeadImportRecord, aliases: string[]): unknown => {
   return undefined;
 };
 
-const normalizeImportedLeadSource = (value?: string | null): string | undefined => {
+const normalizeImportedLeadSource = (value: unknown): string | undefined => {
   const source = toOptionalString(value);
   if (!source) return undefined;
 
@@ -353,7 +362,10 @@ const normalizeImportedLeadSource = (value?: string | null): string | undefined 
   return normalized;
 };
 
-const deriveLeadSourceByProvider = (provider: LeadImportProvider, row: LeadImportRecord): string => {
+const deriveLeadSourceByProvider = (
+  provider: LeadImportProvider,
+  row: LeadImportRecord
+): string => {
   const explicitSource = normalizeImportedLeadSource(
     getRowValue(row, ['leadSource', 'lead source', 'source', 'platform'])
   );
@@ -378,25 +390,55 @@ const mapImportRow = (row: LeadImportRecord, provider: LeadImportProvider): Lead
       getRowValue(row, ['customerName', 'customer name', 'full_name', 'full name', 'name'])
     ),
     customerPhone: toOptionalString(
-      getRowValue(row, ['customerPhone', 'customer phone', 'phoneNumber', 'phone number', 'phone', 'mobile', 'mobile number'])
+      getRowValue(row, [
+        'customerPhone',
+        'customer phone',
+        'phoneNumber',
+        'phone number',
+        'phone',
+        'mobile',
+        'mobile number',
+      ])
     ),
-    customerEmail: toOptionalString(getRowValue(row, ['customerEmail', 'customer email', 'email', 'email address'])),
-    customerCity: toOptionalString(getRowValue(row, ['customerCity', 'customer city', 'city', 'location'])),
-    customerAddress: toOptionalString(getRowValue(row, ['customerAddress', 'customer address', 'address', 'street address'])),
+    customerEmail: toOptionalString(
+      getRowValue(row, ['customerEmail', 'customer email', 'email', 'email address'])
+    ),
+    customerCity: toOptionalString(
+      getRowValue(row, ['customerCity', 'customer city', 'city', 'location'])
+    ),
+    customerAddress: toOptionalString(
+      getRowValue(row, ['customerAddress', 'customer address', 'address', 'street address'])
+    ),
     brand: toOptionalString(getRowValue(row, ['brand', 'vehicle make', 'interested brand'])),
     model: toOptionalString(
-      getRowValue(row, ['model', 'vehicle model', 'product', 'product name', 'interested model', 'service_interest', 'service interest'])
+      getRowValue(row, [
+        'model',
+        'vehicle model',
+        'product',
+        'product name',
+        'interested model',
+        'service_interest',
+        'service interest',
+      ])
     ),
     color: toOptionalString(getRowValue(row, ['color', 'colour'])),
     nextFollowUp: toOptionalString(
       getRowValue(row, ['nextFollowUp', 'next follow up', 'followUpDate', 'follow up date'])
     ),
-    ownerId: toOptionalNumber(getRowValue(row, ['ownerId', 'owner id', 'assignedTo', 'assigned to'])),
+    ownerId: toOptionalNumber(
+      getRowValue(row, ['ownerId', 'owner id', 'assignedTo', 'assigned to'])
+    ),
     budgetMin: toOptionalNumber(getRowValue(row, ['budgetMin', 'budget min', 'minimum budget'])),
-    budgetMax: toOptionalNumber(getRowValue(row, ['budgetMax', 'budget max', 'maximum budget', 'budget'])),
+    budgetMax: toOptionalNumber(
+      getRowValue(row, ['budgetMax', 'budget max', 'maximum budget', 'budget'])
+    ),
     budgetNotes: toOptionalString(getRowValue(row, ['budgetNotes', 'budget notes'])),
-    purchaseTimeline: toOptionalString(getRowValue(row, ['purchaseTimeline', 'purchase timeline', 'timeline'])),
-    isDecisionMaker: parseBoolean(getRowValue(row, ['isDecisionMaker', 'is decision maker', 'decision maker'])),
+    purchaseTimeline: toOptionalString(
+      getRowValue(row, ['purchaseTimeline', 'purchase timeline', 'timeline'])
+    ),
+    isDecisionMaker: parseBoolean(
+      getRowValue(row, ['isDecisionMaker', 'is decision maker', 'decision maker'])
+    ),
     qualificationNotes: toOptionalString(
       getRowValue(row, [
         'qualificationNotes',
@@ -420,13 +462,20 @@ const mapImportRow = (row: LeadImportRecord, provider: LeadImportProvider): Lead
       ])
     ),
     preferredPaymentMethod: toOptionalString(
-      getRowValue(row, ['preferredPaymentMethod', 'preferred payment method', 'paymentMethod', 'payment method'])
+      getRowValue(row, [
+        'preferredPaymentMethod',
+        'preferred payment method',
+        'paymentMethod',
+        'payment method',
+      ])
     ),
     preferredPaymentBank: toOptionalString(
       getRowValue(row, ['preferredPaymentBank', 'preferred payment bank', 'bank', 'bank name'])
     ),
     leadSource: deriveLeadSourceByProvider(provider, row),
-    pipelineStage: toOptionalString(getRowValue(row, ['pipelineStage', 'pipeline stage', 'status'])),
+    pipelineStage: toOptionalString(
+      getRowValue(row, ['pipelineStage', 'pipeline stage', 'status'])
+    ),
   };
 };
 
@@ -445,7 +494,7 @@ const parseLeadImportRows = (fileName: string, contentBase64: string): LeadImpor
     const workbook = XLSX.read(buffer, { type: 'buffer' });
     const firstSheet = workbook.SheetNames[0];
     if (!firstSheet) return [];
-    const sheet = workbook.Sheets[firstSheet];
+    const sheet = requiredValue(workbook.Sheets, firstSheet);
     const rows = XLSX.utils.sheet_to_json<LeadImportRecord>(sheet, { defval: '' });
     return rows;
   }
@@ -454,7 +503,7 @@ const parseLeadImportRows = (fileName: string, contentBase64: string): LeadImpor
 };
 
 const formatLeadRowsForExport = (leads: LeadExportEntity[]) =>
-  leads.map(lead => ({
+  leads.map((lead) => ({
     leadId: lead.id,
     status: lead.status,
     pipelineStage: lead.pipelineStage ?? lead.status,
@@ -486,9 +535,14 @@ const formatLeadRowsForExport = (leads: LeadExportEntity[]) =>
     proposalSentAt: lead.proposalSentAt ? new Date(lead.proposalSentAt).toISOString() : '',
     wonAt: lead.wonAt ? new Date(lead.wonAt).toISOString() : '',
     lostAt: lead.lostAt ? new Date(lead.lostAt).toISOString() : '',
-    convertedToCustomerAt: lead.convertedToCustomerAt ? new Date(lead.convertedToCustomerAt).toISOString() : '',
+    convertedToCustomerAt: lead.convertedToCustomerAt
+      ? new Date(lead.convertedToCustomerAt).toISOString()
+      : '',
     followUpStoreIds: Array.isArray(lead.followUps)
-      ? lead.followUps.map(f => f.storeId).filter(Boolean).join(',')
+      ? lead.followUps
+          .map((f) => f.storeId)
+          .filter(Boolean)
+          .join(',')
       : '',
     createdAt: lead.createdAt ? new Date(lead.createdAt).toISOString() : '',
     updatedAt: lead.updatedAt ? new Date(lead.updatedAt).toISOString() : '',
@@ -545,39 +599,42 @@ export const createLead = async (req: Request, res: Response): Promise<void> => 
 
     if (!req.body.nextFollowUp) {
       await createAutoFollowUp({
-        customerId: (lead as any).customerId,
-        leadId: (lead as any).id,
+        customerId: lead.customerId,
+        leadId: lead.id,
         storeId: user.storeId,
         createdById: userId,
-        assignedToId: (lead as any).ownerId ?? userId,
+        assignedToId: lead.ownerId ?? userId,
         followUpDate: nextBusinessDay(1),
         note: 'Auto follow-up after lead creation',
       });
     }
 
-    if ((lead as any).status === 'WON') {
+    if (lead.status === 'WON') {
       await prisma.customer.update({
-        where: { id: (lead as any).customerId },
+        where: { id: lead.customerId },
         data: {
-          role: CustomerRole.CUSTOMER as any,
+          role: CustomerRole.CUSTOMER,
           convertedFromLeadAt: new Date(),
-        } as any,
+        },
       });
     }
 
     await runCoreLeadAutomation({
       actorId: userId,
-      leadId: (lead as any).id,
-      customerId: (lead as any).customerId,
-      ownerId: (lead as any).ownerId ?? userId,
-      stage: toPipelineStage((lead as any).pipelineStage || (lead as any).status),
+      leadId: lead.id,
+      customerId: lead.customerId,
+      ownerId: lead.ownerId ?? userId,
+      stage: toPipelineStage(lead.pipelineStage || lead.status),
       storeId: user.storeId,
     });
 
     // Event-driven intelligence recompute
-    await recomputeLeadScore((lead as any).id).catch(() => null);
+    await recomputeLeadScore(lead.id).catch(() => null);
   } catch (error) {
-    if ((error as Error).message === 'Customer not found' || (error as Error).message === 'Customer is required') {
+    if (
+      (error as Error).message === 'Customer not found' ||
+      (error as Error).message === 'Customer is required'
+    ) {
       badRequestResponse(res, (error as Error).message);
       return;
     }
@@ -603,7 +660,11 @@ export const importLeads = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
-    const { contentBase64, fileName, importProvider = 'GENERIC' } = req.body as {
+    const {
+      contentBase64,
+      fileName,
+      importProvider = 'GENERIC',
+    } = req.body as {
       fileName: string;
       contentBase64: string;
       importProvider?: LeadImportProvider;
@@ -619,8 +680,8 @@ export const importLeads = async (req: Request, res: Response): Promise<void> =>
     let failed = 0;
     const errors: { index: number; message: string }[] = [];
 
-    for (let i = 0; i < rows.length; i += 1) {
-      const row = mapImportRow(rows[i], importProvider);
+    for (const [i, sourceRow] of rows.entries()) {
+      const row = mapImportRow(sourceRow, importProvider);
 
       try {
         const customerIdFromFile = toOptionalNumber(row.customerId);
@@ -647,7 +708,7 @@ export const importLeads = async (req: Request, res: Response): Promise<void> =>
             : {
                 customer: {
                   name: customerName || 'Imported Customer',
-                  phoneNumber: phone!,
+                  phoneNumber: phone ?? '',
                   ...(toOptionalString(row.customerEmail || row.email)
                     ? { email: toOptionalString(row.customerEmail || row.email) }
                     : {}),
@@ -662,14 +723,15 @@ export const importLeads = async (req: Request, res: Response): Promise<void> =>
           storeId: user.storeId,
           createdById: userId,
           leadSource:
-            (toOptionalString(row.leadSource)?.toUpperCase().replace(/[\s-]+/g, '_') as any) ||
-            deriveLeadSourceByProvider(importProvider, rows[i]),
+            toOptionalString(row.leadSource)
+              ?.toUpperCase()
+              .replace(/[\s-]+/g, '_') || deriveLeadSourceByProvider(importProvider, sourceRow),
           pipelineStage: toPipelineStage(toOptionalString(row.pipelineStage)),
           ownerId: toOptionalNumber(row.ownerId),
           brand: toOptionalString(row.brand),
           model: toOptionalString(row.model),
           color: toOptionalString(row.color),
-          inventoryType: normalizeInventoryType(row.inventoryType) as any,
+          inventoryType: normalizeInventoryType(row.inventoryType),
           inventoryId: toOptionalNumber(row.inventoryId),
           phoneVariantId: toOptionalNumber(row.phoneVariantId),
           budgetMin: toOptionalNumber(row.budgetMin),
@@ -677,7 +739,10 @@ export const importLeads = async (req: Request, res: Response): Promise<void> =>
           budgetNotes: toOptionalString(row.budgetNotes),
           winReason: toOptionalString(row.winReason),
           lossReason: toOptionalString(row.lossReason),
-          purchaseTimeline: (toOptionalString(row.purchaseTimeline)?.toUpperCase().replace(/[\s-]+/g, '_') as any) || undefined,
+          purchaseTimeline:
+            toOptionalString(row.purchaseTimeline)
+              ?.toUpperCase()
+              .replace(/[\s-]+/g, '_') || undefined,
           isDecisionMaker: parseBoolean(row.isDecisionMaker),
           qualificationNotes: toOptionalString(row.qualificationNotes),
           nextFollowUp: nextFollowUpString,
@@ -737,7 +802,7 @@ export const listLeads = async (req: Request, res: Response): Promise<void> => {
       page: Number(page),
       limit: Number(limit),
       status: status as string,
-      leadSource: leadSource as any,
+      leadSource: toOptionalString(leadSource),
       pipelineStage: pipelineStage ? toPipelineStage(pipelineStage as string) : undefined,
       ownerId: ownerId ? Number(ownerId) : undefined,
       preferredPaymentMethod: preferredPaymentMethod as PreferredPaymentMethodValue | undefined,
@@ -746,10 +811,13 @@ export const listLeads = async (req: Request, res: Response): Promise<void> => {
       overdueOnly: overdueOnly === 'true',
       unassignedOnly: unassignedOnly === 'true',
       isDecisionMaker: parseBoolean(isDecisionMaker),
-      purchaseTimeline: (toOptionalString(purchaseTimeline)?.toUpperCase().replace(/[\s-]+/g, '_') as any) || undefined,
+      purchaseTimeline:
+        toOptionalString(purchaseTimeline)
+          ?.toUpperCase()
+          .replace(/[\s-]+/g, '_') || undefined,
       budgetQualified: parseBoolean(budgetQualified),
       search: search as string,
-      inventoryType: inventoryType as any,
+      inventoryType: normalizeInventoryType(inventoryType),
       dateFrom: dateFrom as string | undefined,
       dateTo: dateTo as string | undefined,
     });
@@ -802,17 +870,20 @@ export const exportLeads = async (req: Request, res: Response): Promise<void> =>
 
     const leads = await listLeadsForExportService({
       status,
-      leadSource: leadSource as any,
+      leadSource: toOptionalString(leadSource),
       pipelineStage: pipelineStage ? toPipelineStage(pipelineStage) : undefined,
       ownerId,
-      inventoryType: inventoryType as any,
+      inventoryType: normalizeInventoryType(inventoryType),
       storeId,
       preferredPaymentMethod,
       followUpDue,
       overdueOnly,
       unassignedOnly,
       isDecisionMaker,
-      purchaseTimeline: (toOptionalString(purchaseTimeline)?.toUpperCase().replace(/[\s-]+/g, '_') as any) || undefined,
+      purchaseTimeline:
+        toOptionalString(purchaseTimeline)
+          ?.toUpperCase()
+          .replace(/[\s-]+/g, '_') || undefined,
       budgetQualified,
       search,
       dateFrom,
@@ -853,21 +924,21 @@ export const getLeadById = async (req: Request, res: Response): Promise<void> =>
             name: true,
             role: true,
           },
-        } as any,
+        },
         convertedBy: {
           select: {
             id: true,
             name: true,
           },
-        } as any,
+        },
         followUps: {
           orderBy: { followUpDate: 'desc' },
         },
         NewPhone: true,
         OtherInventory: true,
         phoneVariant: true,
-      } as any,
-    } as any);
+      },
+    });
 
     if (!lead) {
       notFoundResponse(res, 'Lead not found');
@@ -983,7 +1054,7 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
             role: true,
           },
         },
-      } as any,
+      },
     });
 
     if (!existingLead) {
@@ -991,7 +1062,7 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    const currentStage = toPipelineStage((existingLead as any).pipelineStage || existingLead.status);
+    const currentStage = toPipelineStage(existingLead.pipelineStage || existingLead.status);
     const currentIndex = pipelineStageIndex(currentStage);
     const nextIndex = pipelineStageIndex(requestedStage);
     const isBackwardMove = requestedStage !== 'LOST' && nextIndex < currentIndex;
@@ -1001,7 +1072,7 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    if (requestedStage === 'LOST' && !lossReason && !(existingLead as any).lossReason) {
+    if (requestedStage === 'LOST' && !lossReason && !existingLead.lossReason) {
       badRequestResponse(res, 'Loss reason is required when marking a lead as lost');
       return;
     }
@@ -1012,21 +1083,21 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
       status: requestedStage,
     };
 
-    if (requestedStage === 'CONTACTED' && !(existingLead as any).contactedAt) {
+    if (requestedStage === 'CONTACTED' && !existingLead.contactedAt) {
       stageData.contactedAt = now;
     }
-    if (requestedStage === 'QUALIFIED' && !(existingLead as any).qualifiedAt) {
+    if (requestedStage === 'QUALIFIED' && !existingLead.qualifiedAt) {
       stageData.qualifiedAt = now;
     }
-    if (requestedStage === 'PROPOSAL_SENT' && !(existingLead as any).proposalSentAt) {
+    if (requestedStage === 'PROPOSAL_SENT' && !existingLead.proposalSentAt) {
       stageData.proposalSentAt = now;
     }
-    if (requestedStage === 'WON' && !(existingLead as any).wonAt) {
+    if (requestedStage === 'WON' && !existingLead.wonAt) {
       stageData.wonAt = now;
-      stageData.convertedToCustomerAt = (existingLead as any).convertedToCustomerAt || now;
-      stageData.convertedById = (existingLead as any).convertedById || userId;
+      stageData.convertedToCustomerAt = existingLead.convertedToCustomerAt || now;
+      stageData.convertedById = existingLead.convertedById || userId;
     }
-    if (requestedStage === 'LOST' && !(existingLead as any).lostAt) {
+    if (requestedStage === 'LOST' && !existingLead.lostAt) {
       stageData.lostAt = now;
     }
     if (requestedStage === 'WON' && winReason !== undefined) {
@@ -1034,7 +1105,7 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
       stageData.lossReason = null;
     }
     if (requestedStage === 'LOST') {
-      stageData.lossReason = lossReason || (existingLead as any).lossReason || null;
+      stageData.lossReason = lossReason || existingLead.lossReason || null;
       if (winReason !== undefined) {
         stageData.winReason = null;
       }
@@ -1042,7 +1113,7 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
 
     const lead = await prisma.lead.update({
       where: { id: leadId },
-      data: stageData as any,
+      data: stageData,
       include: {
         customer: true,
         owner: {
@@ -1050,20 +1121,20 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
             id: true,
             name: true,
           },
-        } as any,
+        },
         followUps: {
           orderBy: { followUpDate: 'desc' },
         },
-      } as any,
+      },
     });
 
     if (requestedStage === 'WON') {
       await prisma.customer.update({
         where: { id: lead.customerId },
         data: {
-          role: CustomerRole.CUSTOMER as any,
-          convertedFromLeadAt: (existingLead as any).convertedToCustomerAt || now,
-        } as any,
+          role: CustomerRole.CUSTOMER,
+          convertedFromLeadAt: existingLead.convertedToCustomerAt || now,
+        },
       });
     }
 
@@ -1082,7 +1153,7 @@ export const updateLeadStatus = async (req: Request, res: Response): Promise<voi
       },
     });
 
-    const ownerId = (lead as any).ownerId ?? userId;
+    const ownerId = lead.ownerId ?? userId;
     await runCoreLeadAutomation({
       actorId: userId,
       leadId: lead.id,
@@ -1138,26 +1209,44 @@ export const updateLead = async (req: Request, res: Response): Promise<void> => 
 
     const stageInput = req.body.pipelineStage ? toPipelineStage(req.body.pipelineStage) : undefined;
     const updateData: Record<string, unknown> = {
-      ...(req.body.leadSource ? { leadSource: String(req.body.leadSource).toUpperCase().replace(/[\s-]+/g, '_') } : {}),
+      ...(req.body.leadSource
+        ? {
+            leadSource: String(req.body.leadSource)
+              .toUpperCase()
+              .replace(/[\s-]+/g, '_'),
+          }
+        : {}),
       ...(stageInput ? { pipelineStage: stageInput, status: stageInput } : {}),
-      ...(req.body.budgetMin !== undefined ? { budgetMin: req.body.budgetMin === null ? null : Number(req.body.budgetMin) } : {}),
-      ...(req.body.budgetMax !== undefined ? { budgetMax: req.body.budgetMax === null ? null : Number(req.body.budgetMax) } : {}),
+      ...(req.body.budgetMin !== undefined
+        ? { budgetMin: req.body.budgetMin === null ? null : Number(req.body.budgetMin) }
+        : {}),
+      ...(req.body.budgetMax !== undefined
+        ? { budgetMax: req.body.budgetMax === null ? null : Number(req.body.budgetMax) }
+        : {}),
       ...(req.body.budgetNotes !== undefined ? { budgetNotes: req.body.budgetNotes || null } : {}),
       ...(req.body.winReason !== undefined ? { winReason: req.body.winReason || null } : {}),
       ...(req.body.lossReason !== undefined ? { lossReason: req.body.lossReason || null } : {}),
       ...(req.body.purchaseTimeline !== undefined
         ? {
             purchaseTimeline: req.body.purchaseTimeline
-              ? String(req.body.purchaseTimeline).toUpperCase().replace(/[\s-]+/g, '_')
+              ? String(req.body.purchaseTimeline)
+                  .toUpperCase()
+                  .replace(/[\s-]+/g, '_')
               : null,
           }
         : {}),
-      ...(req.body.isDecisionMaker !== undefined ? { isDecisionMaker: parseBoolean(req.body.isDecisionMaker) ?? null } : {}),
-      ...(req.body.qualificationNotes !== undefined ? { qualificationNotes: req.body.qualificationNotes || null } : {}),
+      ...(req.body.isDecisionMaker !== undefined
+        ? { isDecisionMaker: parseBoolean(req.body.isDecisionMaker) ?? null }
+        : {}),
+      ...(req.body.qualificationNotes !== undefined
+        ? { qualificationNotes: req.body.qualificationNotes || null }
+        : {}),
       ...(req.body.preferredPaymentMethod !== undefined
         ? { preferredPaymentMethod: req.body.preferredPaymentMethod || null }
         : {}),
-      ...(req.body.preferredPaymentBank !== undefined ? { preferredPaymentBank: req.body.preferredPaymentBank || null } : {}),
+      ...(req.body.preferredPaymentBank !== undefined
+        ? { preferredPaymentBank: req.body.preferredPaymentBank || null }
+        : {}),
       ...(req.body.nextFollowUp !== undefined
         ? {
             nextFollowUp: req.body.nextFollowUp ? new Date(req.body.nextFollowUp) : null,
@@ -1167,31 +1256,31 @@ export const updateLead = async (req: Request, res: Response): Promise<void> => 
     };
 
     const now = new Date();
-    if (stageInput === 'CONTACTED' && !(lead as any).contactedAt) updateData.contactedAt = now;
-    if (stageInput === 'QUALIFIED' && !(lead as any).qualifiedAt) updateData.qualifiedAt = now;
-    if (stageInput === 'PROPOSAL_SENT' && !(lead as any).proposalSentAt) updateData.proposalSentAt = now;
-    if (stageInput === 'WON' && !(lead as any).wonAt) {
+    if (stageInput === 'CONTACTED' && !lead.contactedAt) updateData.contactedAt = now;
+    if (stageInput === 'QUALIFIED' && !lead.qualifiedAt) updateData.qualifiedAt = now;
+    if (stageInput === 'PROPOSAL_SENT' && !lead.proposalSentAt) updateData.proposalSentAt = now;
+    if (stageInput === 'WON' && !lead.wonAt) {
       updateData.wonAt = now;
-      updateData.convertedToCustomerAt = (lead as any).convertedToCustomerAt || now;
-      updateData.convertedById = (lead as any).convertedById || userId;
+      updateData.convertedToCustomerAt = lead.convertedToCustomerAt || now;
+      updateData.convertedById = lead.convertedById || userId;
       if (req.body.winReason !== undefined) {
         updateData.winReason = req.body.winReason || null;
       }
       updateData.lossReason = null;
     }
     if (stageInput === 'LOST') {
-      if (!(lead as any).lostAt) updateData.lostAt = now;
-      if (!toOptionalString(req.body.lossReason) && !(lead as any).lossReason) {
+      if (!lead.lostAt) updateData.lostAt = now;
+      if (!toOptionalString(req.body.lossReason) && !lead.lossReason) {
         badRequestResponse(res, 'Loss reason is required when marking a lead as lost');
         return;
       }
-      updateData.lossReason = toOptionalString(req.body.lossReason) || (lead as any).lossReason || null;
+      updateData.lossReason = toOptionalString(req.body.lossReason) || lead.lossReason || null;
       updateData.winReason = null;
     }
 
     const updatedLead = await prisma.lead.update({
       where: { id: leadId },
-      data: updateData as any,
+      data: updateData,
       include: {
         customer: true,
         owner: {
@@ -1199,11 +1288,11 @@ export const updateLead = async (req: Request, res: Response): Promise<void> => 
             id: true,
             name: true,
           },
-        } as any,
+        },
         followUps: {
           orderBy: { followUpDate: 'desc' },
         },
-      } as any,
+      },
     });
 
     if (req.body.nextFollowUp) {
@@ -1212,7 +1301,7 @@ export const updateLead = async (req: Request, res: Response): Promise<void> => 
         leadId: updatedLead.id,
         storeId: user.storeId,
         createdById: userId,
-        assignedToId: (updatedLead as any).ownerId ?? userId,
+        assignedToId: updatedLead.ownerId ?? userId,
         followUpDate: new Date(req.body.nextFollowUp),
         note: 'Lead follow-up updated from CRM profile',
       });
@@ -1222,9 +1311,9 @@ export const updateLead = async (req: Request, res: Response): Promise<void> => 
       await prisma.customer.update({
         where: { id: updatedLead.customerId },
         data: {
-          role: CustomerRole.CUSTOMER as any,
-          convertedFromLeadAt: (updatedLead as any).convertedToCustomerAt || now,
-        } as any,
+          role: CustomerRole.CUSTOMER,
+          convertedFromLeadAt: updatedLead.convertedToCustomerAt || now,
+        },
       });
     }
 
@@ -1233,7 +1322,7 @@ export const updateLead = async (req: Request, res: Response): Promise<void> => 
         actorId: userId,
         leadId: updatedLead.id,
         customerId: updatedLead.customerId,
-        ownerId: (updatedLead as any).ownerId ?? userId,
+        ownerId: updatedLead.ownerId ?? userId,
         stage: stageInput,
         storeId: user.storeId,
       });
@@ -1278,7 +1367,7 @@ export const runLeadAutomationSweep = async (req: Request, res: Response): Promi
     const staleDate = new Date();
     staleDate.setDate(staleDate.getDate() - 30);
 
-    const staleLeads = (await prisma.lead.findMany({
+    const staleLeads = await prisma.lead.findMany({
       where: {
         isActive: true,
         updatedAt: { lte: staleDate },
@@ -1289,17 +1378,17 @@ export const runLeadAutomationSweep = async (req: Request, res: Response): Promi
         customerId: true,
         ownerId: true,
         pipelineStage: true,
-      } as any,
+      },
       take: 50,
-    } as any)) as any[];
+    });
 
     for (const lead of staleLeads) {
       await runCoreLeadAutomation({
         actorId: userId,
         leadId: lead.id,
         customerId: lead.customerId,
-        ownerId: (lead as any).ownerId ?? userId,
-        stage: toPipelineStage((lead as any).pipelineStage || 'CONTACTED'),
+        ownerId: lead.ownerId ?? userId,
+        stage: toPipelineStage(lead.pipelineStage || 'CONTACTED'),
         storeId: user.storeId,
         createReengagementTask: true,
       });
@@ -1307,7 +1396,13 @@ export const runLeadAutomationSweep = async (req: Request, res: Response): Promi
 
     successResponse(res, { processed: staleLeads.length }, 'Lead automation sweep completed');
   } catch (error) {
-    errorResponse(res, 'Failed to run lead automation sweep', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to run lead automation sweep',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };
 
@@ -1408,11 +1503,20 @@ export const getLeadIntelligenceEndpoint = async (req: Request, res: Response): 
       notFoundResponse(res, 'Lead not found');
       return;
     }
-    errorResponse(res, 'Failed to retrieve lead intelligence', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to retrieve lead intelligence',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };
 
-export const recomputeLeadScoresBatchEndpoint = async (req: Request, res: Response): Promise<void> => {
+export const recomputeLeadScoresBatchEndpoint = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
   try {
     const result = await recomputeLeadScoresBatch({
       dateFrom: req.body.dateFrom ? new Date(req.body.dateFrom) : undefined,

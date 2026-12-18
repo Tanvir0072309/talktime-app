@@ -1,19 +1,19 @@
 import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Picker } from '@react-native-picker/picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { LeadExportFilters, LeadExportFormat } from '@/types/crm/lead.types';
 
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 import storesService from '@/services/stores.service';
 import leadsService from '@/services/crm/leads.service';
-import { LEAD_SOURCE_VALUES } from '@/constants/crm/leadSources';
 import { notifyError, notifySuccess } from '@/lib/toast';
-import { Button } from '@/components/ui/Button';
 import { FormModal } from '@/components/common/FormModal';
+import { LEAD_SOURCE_VALUES } from '@/constants/crm/leadSources';
 
 type LeadExportModalProps = {
   buttonLabel?: string;
@@ -90,7 +90,7 @@ export function LeadExportModal({
     try {
       const payload: { format: LeadExportFormat } & LeadExportFilters = {
         format,
-        ...(status ? { status, pipelineStage: status } : {}),
+        ...(status ? { pipelineStage: status, status } : {}),
         ...(leadSource ? { leadSource: leadSource as LeadExportFilters['leadSource'] } : {}),
         ...(ownerId ? { ownerId: Number(ownerId) } : {}),
         ...(inventoryType ? { inventoryType: inventoryType as LeadExportFilters['inventoryType'] } : {}),
@@ -149,11 +149,7 @@ export function LeadExportModal({
         style={fullWidth ? { width: '100%' } : { marginLeft: 8 }}
       />
 
-      <FormModal
-        visible={visible}
-        title="Export Leads"
-        onClose={() => setVisible(false)}
-      >
+      <FormModal visible={visible} title="Export Leads" onClose={() => setVisible(false)}>
         <ScrollView showsVerticalScrollIndicator={false}>
           <Text className="text-xs text-gray-500 dark:text-gray-400 mb-2">Format</Text>
           <View className="rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 mb-3">

@@ -10,9 +10,13 @@ import {
   sampleUser,
 } from '../utils/testHelpers';
 
+jest.mock('../../src/services/adminTaskService', () => ({
+  createAdminTask: jest.fn(),
+  resolveTaskByRelatedEntity: jest.fn(),
+}));
 // Mock notification factory
 jest.mock('../../src/workers/notifications/notificationFactory', () => ({
-  notify: jest.fn().mockResolvedValue(true),
+  notify: jest.fn<() => Promise<boolean>>().mockResolvedValue(true),
 }));
 
 const sampleDiscountRequest = (overrides = {}) => ({
@@ -20,7 +24,8 @@ const sampleDiscountRequest = (overrides = {}) => ({
   inventoryId: 1,
   inventoryType: 'NEW_PHONE',
   requestedDiscount: 500,
-  requestedById: 1,
+  employeeId: 1,
+  employee: { id: 1, name: 'Employee' },
   storeId: 1,
   status: 'PENDING',
   createdAt: new Date(),
@@ -34,6 +39,9 @@ describe('DiscountRequestController', () => {
       const req = createAuthenticatedRequest(1, 'STAFF', 1, {
         body: {
           inventoryId: 1,
+          storeId: 1,
+          originalPrice: 10000,
+          requestedPrice: 9500,
           inventoryType: 'NEW_PHONE',
           requestedDiscount: 500,
           reason: 'Customer request',
@@ -42,14 +50,14 @@ describe('DiscountRequestController', () => {
       const res = createMockResponse();
 
       prismaMock.user.findUnique.mockResolvedValue(sampleUser() as any);
+      prismaMock.store.findUnique.mockResolvedValue({ id: 1 } as any);
+      prismaMock.user.findMany.mockResolvedValue([]);
       prismaMock.discountRequest.findFirst.mockResolvedValue(null);
       prismaMock.newPhone.findUnique.mockResolvedValue({
         id: 1,
         brand: 'Apple',
       } as any);
-      prismaMock.discountRequest.create.mockResolvedValue(
-        sampleDiscountRequest() as any
-      );
+      prismaMock.discountRequest.create.mockResolvedValue(sampleDiscountRequest() as any);
 
       await discountRequestController.addDiscountRequest(req as any, res as any);
 
@@ -74,18 +82,13 @@ describe('DiscountRequestController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.discountRequest.findUnique.mockResolvedValue(
-        sampleDiscountRequest() as any
-      );
+      prismaMock.discountRequest.findUnique.mockResolvedValue(sampleDiscountRequest() as any);
       prismaMock.discountRequest.update.mockResolvedValue({
         ...sampleDiscountRequest(),
         requestedDiscount: 600,
       } as any);
 
-      await discountRequestController.updateDiscountRequest(
-        req as any,
-        res as any
-      );
+      await discountRequestController.updateDiscountRequest(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -99,10 +102,7 @@ describe('DiscountRequestController', () => {
 
       prismaMock.discountRequest.findUnique.mockResolvedValue(null);
 
-      await discountRequestController.updateDiscountRequest(
-        req as any,
-        res as any
-      );
+      await discountRequestController.updateDiscountRequest(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(404);
     });
@@ -125,10 +125,7 @@ describe('DiscountRequestController', () => {
         status: 'APPROVED',
       } as any);
 
-      await discountRequestController.reviewDiscountRequest(
-        req as any,
-        res as any
-      );
+      await discountRequestController.reviewDiscountRequest(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -139,14 +136,10 @@ describe('DiscountRequestController', () => {
       const req = createMockRequest({ params: { id: '1' } });
       const res = createMockResponse();
 
-      prismaMock.discountRequest.delete.mockResolvedValue(
-        sampleDiscountRequest() as any
-      );
+      prismaMock.discountRequest.findUnique.mockResolvedValue(sampleDiscountRequest() as any);
+      prismaMock.discountRequest.delete.mockResolvedValue(sampleDiscountRequest() as any);
 
-      await discountRequestController.deleteDiscountRequest(
-        req as any,
-        res as any
-      );
+      await discountRequestController.deleteDiscountRequest(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -159,15 +152,10 @@ describe('DiscountRequestController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.discountRequest.findMany.mockResolvedValue([
-        sampleDiscountRequest(),
-      ] as any);
+      prismaMock.discountRequest.findMany.mockResolvedValue([sampleDiscountRequest()] as any);
       prismaMock.discountRequest.count.mockResolvedValue(1);
 
-      await discountRequestController.getAllDiscountRequests(
-        req as any,
-        res as any
-      );
+      await discountRequestController.getAllDiscountRequests(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -178,14 +166,9 @@ describe('DiscountRequestController', () => {
       const req = createMockRequest({ params: { id: '1' } });
       const res = createMockResponse();
 
-      prismaMock.discountRequest.findUnique.mockResolvedValue(
-        sampleDiscountRequest() as any
-      );
+      prismaMock.discountRequest.findUnique.mockResolvedValue(sampleDiscountRequest() as any);
 
-      await discountRequestController.getDiscountRequestById(
-        req as any,
-        res as any
-      );
+      await discountRequestController.getDiscountRequestById(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -196,10 +179,7 @@ describe('DiscountRequestController', () => {
 
       prismaMock.discountRequest.findUnique.mockResolvedValue(null);
 
-      await discountRequestController.getDiscountRequestById(
-        req as any,
-        res as any
-      );
+      await discountRequestController.getDiscountRequestById(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(404);
     });

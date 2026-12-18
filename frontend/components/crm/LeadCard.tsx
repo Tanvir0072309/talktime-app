@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
@@ -27,7 +28,9 @@ export function LeadCard({ item, onPress }: Props) {
         : 'text-gray-700 dark:text-gray-300';
   const stage = item.pipelineStage || item.status;
   const source = item.leadSource;
-  const isOverdue = !!item.nextFollowUp && new Date(item.nextFollowUp).getTime() < Date.now() && !['WON', 'LOST'].includes(stage);
+  const [checkedAt] = useState(Date.now);
+  const isOverdue =
+    !!item.nextFollowUp && new Date(item.nextFollowUp).getTime() < checkedAt && !['WON', 'LOST'].includes(stage);
 
   return (
     <Pressable
@@ -83,7 +86,9 @@ export function LeadCard({ item, onPress }: Props) {
           {item.budgetMin || item.budgetMax
             ? `Budget ${item.budgetMin ?? '?'} - ${item.budgetMax ?? '?'}`
             : 'Budget not qualified'}
-          {typeof item.isDecisionMaker === 'boolean' ? ` • ${item.isDecisionMaker ? 'Decision maker' : 'Not decision maker'}` : ''}
+          {typeof item.isDecisionMaker === 'boolean'
+            ? ` • ${item.isDecisionMaker ? 'Decision maker' : 'Not decision maker'}`
+            : ''}
         </Text>
       )}
 

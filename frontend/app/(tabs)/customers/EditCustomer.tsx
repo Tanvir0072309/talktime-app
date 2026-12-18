@@ -2,35 +2,35 @@ import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ScrollView, Pressable, View, Text, ActivityIndicator, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { ScrollView, Pressable, View, Text, TextInput } from 'react-native';
 
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { InputField } from '@/components/ui/InputField';
-import { CustomerFormData, CustomerRole, CustomerDetails } from '@/types/customer.types';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+import { CustomerFormData, CustomerRole, CustomerDetails } from '@/types/customer.types';
 
 export default function EditCustomer() {
   const [customer, setCustomer] = useState<CustomerDetails | null>(null);
   const [formData, setFormData] = useState<CustomerFormData>({
+    aadharCardImageUris: [],
+    aadharCardNumber: '',
     address: '',
     city: '',
     country: '',
     district: '',
     email: '',
     name: '',
+    panCardImageUris: [],
+    panCardNumber: '',
     phoneNumber: '',
     pinCode: '',
     role: CustomerRole.CUSTOMER,
     state: '',
-    aadharCardNumber: '',
-    panCardNumber: '',
-    aadharCardImageUris: [],
-    panCardImageUris: [],
   });
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerFormData, string>>>({});
   const [loading, setLoading] = useState(true);
@@ -61,20 +61,20 @@ export default function EditCustomer() {
         const customerData = response.data.customer;
         setCustomer(customerData);
         setFormData({
+          aadharCardImageUris: [],
+          aadharCardNumber: customerData.aadharCardNumber || '',
           address: customerData.address || '',
           city: customerData.city || '',
           country: customerData.country || '',
           district: customerData.district || '',
           email: customerData.email || '',
           name: customerData.name || '',
+          panCardImageUris: [],
+          panCardNumber: customerData.panCardNumber || '',
           phoneNumber: customerData.phoneNumber || '',
           pinCode: customerData.pinCode || '',
           role: customerData.role || CustomerRole.CUSTOMER,
           state: customerData.state || '',
-          aadharCardNumber: customerData.aadharCardNumber || '',
-          panCardNumber: customerData.panCardNumber || '',
-          aadharCardImageUris: [],
-          panCardImageUris: [],
         });
       } catch (error: any) {
         notifyError('Failed to load customer details', { title: 'Error' });
@@ -91,7 +91,7 @@ export default function EditCustomer() {
     if (accessToken && id) {
       fetchCustomer();
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   const handleInputChange = (key: keyof CustomerFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -121,7 +121,7 @@ export default function EditCustomer() {
       });
       notifySuccess('Customer Updated', response.data.message || 'Customer updated successfully');
       router.push(`/(tabs)/customers/CustomerProfile?id=${id}`);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to update customer', { title: 'Error' });
     } finally {
       setLoading(false);
@@ -135,7 +135,7 @@ export default function EditCustomer() {
       });
       notifySuccess('Customer Deleted', 'Customer deleted successfully');
       router.push('/(tabs)/customers' as any);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to delete customer', { title: 'Error' });
     }
   };
@@ -147,8 +147,6 @@ export default function EditCustomer() {
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!customer) {
     return null;
@@ -324,4 +322,3 @@ export default function EditCustomer() {
     </SafeAreaView>
   );
 }
-

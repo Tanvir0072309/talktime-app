@@ -1,22 +1,25 @@
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
+import { useState, useEffect } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import { View, Text, Image } from 'react-native';
-import { useState, useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { notifyError } from '@/lib/toast';
 import api from '@/services/newPhone.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { NewPhone } from '@/types/newPhone.types';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
 import { IndexActionBar } from '@/components/common/IndexActionBar';
 import { PaginationControls } from '@/components/common/PaginationControls';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 interface FilterState {
   brand: string;
@@ -59,7 +62,7 @@ export default function NewPhoneIndex() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
-  const { accessToken, role } = useAuth();
+  const { accessToken } = useAuth();
   const { handleSearchInput, resetSearch, searchInput } = useDebouncedSearch({
     onDebouncedChange: value => {
       setFilters(prev => ({ ...prev, search: value }));
@@ -91,16 +94,19 @@ export default function NewPhoneIndex() {
       setPhones(response.data.newPhones);
       setTotalPages(response.data.totalPages);
       if (resetPage) setPage(1);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to load phone inventory.', { title: 'Error' });
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchPhonesEvent = useEventCallback((...args: Parameters<typeof fetchPhones>) => fetchPhones(...args));
   useEffect(() => {
-    fetchPhones();
-  }, [page, filters]);
+    return scheduleAfterRender(() => {
+      fetchPhonesEvent();
+    });
+  }, [page, filters, fetchPhonesEvent]);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
     if (key === 'search') {
@@ -178,9 +184,9 @@ export default function NewPhoneIndex() {
           <>
             <IndexActionBar
               addAction={{
-                title: 'Add',
                 icon: 'plus',
                 onPress: () => router.push('/(tabs)/newPhone/AddNewPhone'),
+                title: 'Add',
               }}
               exportAction={{
                 buttonLabel: 'Export',

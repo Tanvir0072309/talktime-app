@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Lead Controller Tests
 import { jest } from '@jest/globals';
+
 import * as leadController from '../../src/controllers/leadController';
 import { prismaMock } from '../setup';
 import {
@@ -11,7 +12,7 @@ import {
 } from '../utils/testHelpers';
 
 // Mock lead service
-jest.mock('../src/services/crm/leadService', () => ({
+jest.mock('../../src/services/crm/leadService', () => ({
   createLeadService: jest.fn<any>().mockResolvedValue({
     id: 1,
     customerId: 1,
@@ -23,8 +24,8 @@ jest.mock('../src/services/crm/leadService', () => ({
   }),
 }));
 
-// Mock follow-up service  
-jest.mock('../src/services/crm/followUpService', () => ({
+// Mock follow-up service
+jest.mock('../../src/services/crm/followUpService', () => ({
   createAutoFollowUp: jest.fn<any>().mockResolvedValue({ id: 1 }),
 }));
 
@@ -141,6 +142,13 @@ describe('LeadController', () => {
       const res = createMockResponse();
 
       prismaMock.user.findUnique.mockResolvedValue(sampleUser() as any);
+      prismaMock.lead.findUnique.mockResolvedValue({
+        id: 1,
+        customerId: 1,
+        storeId: 1,
+        status: 'NEW_LEAD',
+        isActive: true,
+      } as any);
       prismaMock.lead.update.mockResolvedValue({
         id: 1,
         customerId: 1,

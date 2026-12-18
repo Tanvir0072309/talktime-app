@@ -47,11 +47,13 @@ describe('UserController', () => {
 
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'User created successfully' })
+        expect.objectContaining({
+          message: 'User - Test User as ADMIN at store - 1 added successfully',
+        })
       );
     });
 
-    it('should return 400 if user already exists', async () => {
+    it('should return 409 if user already exists', async () => {
       const req = createMockRequest({
         body: {
           name: 'Test',
@@ -66,7 +68,7 @@ describe('UserController', () => {
 
       await userController.addUser(req as any, res as any);
 
-      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.status).toHaveBeenCalledWith(409);
     });
   });
 
@@ -78,9 +80,8 @@ describe('UserController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.user.findFirst
-        .mockResolvedValueOnce(sampleUser() as any) // Find existing user
-        .mockResolvedValueOnce(null); // Check for duplicates
+      prismaMock.user.findUnique.mockResolvedValue(sampleUser() as any);
+      prismaMock.user.findFirst.mockResolvedValue(null); // Check for duplicates
       prismaMock.user.update.mockResolvedValue({
         ...sampleUser(),
         name: 'Updated Name',
@@ -147,9 +148,7 @@ describe('UserController', () => {
       await userController.getMyProfile(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ user: expect.any(Object) })
-      );
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ user: expect.any(Object) }));
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -178,7 +177,7 @@ describe('UserController', () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           users: expect.any(Array),
-          total: 1,
+          pagination: expect.objectContaining({ totalUsers: 1 }),
         })
       );
     });
@@ -244,9 +243,7 @@ describe('UserController', () => {
       const req = createMockRequest({ query: {} });
       const res = createMockResponse();
 
-      prismaMock.user.findMany.mockResolvedValue([
-        { ...sampleUser(), isActive: false },
-      ] as any);
+      prismaMock.user.findMany.mockResolvedValue([{ ...sampleUser(), isActive: false }] as any);
       prismaMock.user.count.mockResolvedValue(1);
 
       await userController.getAllDeactivatedUsers(req as any, res as any);
@@ -258,6 +255,7 @@ describe('UserController', () => {
   describe('exportUsers', () => {
     it('should export users across active and deactivated records', async () => {
       const req = createMockRequest({
+        user: { id: 1, role: 'ADMIN', storeId: 1 },
         body: {
           format: 'csv',
           role: 'ADMIN',

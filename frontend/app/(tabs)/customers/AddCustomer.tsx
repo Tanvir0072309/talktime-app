@@ -1,16 +1,17 @@
+import { router } from 'expo-router';
 import { useState, useRef } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { ScrollView, View, Text, TextInput, Pressable, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifyInfo, notifySuccess } from '@/lib/toast';
-import { uploadFileToSupabaseStorage } from '@/lib/supabaseStorage';
+import { ScrollView, View, Text, TextInput, Pressable, Image } from 'react-native';
+
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { InputField } from '@/components/ui/InputField';
+import { uploadFileToSupabaseStorage } from '@/lib/supabaseStorage';
+import { notifyError, notifyInfo, notifySuccess } from '@/lib/toast';
 import { CustomerFormData, CustomerRole } from '@/types/customer.types';
-import { router } from 'expo-router';
 
 interface AddCustomerProps {
   isDark: boolean;
@@ -19,22 +20,22 @@ interface AddCustomerProps {
   onCustomerAdded: (customerId: string) => void;
 }
 
-const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAdded, visible }) => {
+const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAdded }) => {
   const [formData, setFormData] = useState<CustomerFormData>({
+    aadharCardImageUris: [],
+    aadharCardNumber: '',
     address: '',
     city: '',
     country: '',
     district: '',
     email: '',
     name: '',
+    panCardImageUris: [],
+    panCardNumber: '',
     phoneNumber: '',
     pinCode: '',
     role: CustomerRole.CUSTOMER,
     state: '',
-    aadharCardNumber: '',
-    panCardNumber: '',
-    aadharCardImageUris: [],
-    panCardImageUris: [],
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerFormData, string>>>({});
@@ -77,8 +78,8 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images',
         allowsMultipleSelection: false,
+        mediaTypes: 'images',
         quality: 0.9,
       });
 
@@ -130,9 +131,9 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
       setLoading(true);
 
       const payload = {
-        address: formData.address || undefined,
         aadharCardImageUrl: formData.aadharCardImageUris.length ? formData.aadharCardImageUris : undefined,
         aadharCardNumber: formData.aadharCardNumber || undefined,
+        address: formData.address || undefined,
         city: formData.city,
         country: formData.country || undefined,
         district: formData.district || undefined,
@@ -161,24 +162,24 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
       onCustomerAdded(String(createdCustomerId));
 
       setFormData({
+        aadharCardImageUris: [],
+        aadharCardNumber: '',
         address: '',
         city: '',
         country: '',
         district: '',
         email: '',
         name: '',
+        panCardImageUris: [],
+        panCardNumber: '',
         phoneNumber: '',
         pinCode: '',
         role: CustomerRole.CUSTOMER,
         state: '',
-        aadharCardNumber: '',
-        panCardNumber: '',
-        aadharCardImageUris: [],
-        panCardImageUris: [],
       });
       setErrors({});
       if (typeof onClose === 'function') onClose();
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to add customer. Please try again.', { title: 'Error' });
     } finally {
       setLoading(false);
@@ -190,20 +191,20 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
     // go back on click
     router.back();
     setFormData({
+      aadharCardImageUris: [],
+      aadharCardNumber: '',
       address: '',
       city: '',
       country: '',
       district: '',
       email: '',
       name: '',
+      panCardImageUris: [],
+      panCardNumber: '',
       phoneNumber: '',
       pinCode: '',
       role: CustomerRole.CUSTOMER,
       state: '',
-      aadharCardNumber: '',
-      panCardNumber: '',
-      aadharCardImageUris: [],
-      panCardImageUris: [],
     });
     setErrors({});
     if (typeof onClose === 'function') onClose();
@@ -245,11 +246,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
     );
   };
 
-  const renderUploadPanel = (
-    kind: 'aadhar' | 'pan',
-    title: string,
-    helperText: string,
-  ) => {
+  const renderUploadPanel = (kind: 'aadhar' | 'pan', title: string, helperText: string) => {
     const uris = kind === 'aadhar' ? formData.aadharCardImageUris : formData.panCardImageUris;
     const isUploading = uploadingKind === kind;
 
@@ -270,16 +267,12 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
             onPress={() => pickImage(kind)}
             disabled={isUploading || uris.length >= 3}
             className={`flex-1 rounded-xl px-4 py-3 ${
-              isUploading || uris.length >= 3
-                ? 'bg-gray-200 dark:bg-gray-700'
-                : 'bg-primary/10 dark:bg-primary/30'
+              isUploading || uris.length >= 3 ? 'bg-gray-200 dark:bg-gray-700' : 'bg-primary/10 dark:bg-primary/30'
             }`}
           >
             <Text
               className={`text-center text-xs font-semibold ${
-                isUploading || uris.length >= 3
-                  ? 'text-gray-500 dark:text-gray-400'
-                  : 'text-primary dark:text-white'
+                isUploading || uris.length >= 3 ? 'text-gray-500 dark:text-gray-400' : 'text-primary dark:text-white'
               }`}
             >
               {isUploading ? 'Uploading...' : uris.length >= 3 ? 'Limit Reached' : 'Upload Photo'}
@@ -431,11 +424,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
               onChangeText={value => handleInputChange('aadharCardNumber', value)}
             />
 
-            {renderUploadPanel(
-              'aadhar',
-              'Aadhar Document Images',
-              'Front/back image or supporting photos',
-            )}
+            {renderUploadPanel('aadhar', 'Aadhar Document Images', 'Front/back image or supporting photos')}
 
             <InputField
               placeholder="PAN Card Number"

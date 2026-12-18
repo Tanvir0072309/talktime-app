@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useColorScheme } from 'nativewind';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+
 import { SalesByStore } from '@/components/dashboard/SalesByStore';
-import { SalesByEmployee } from '@/components/dashboard/SalesByEmployee';
 import { SalesByBrand } from '@/components/dashboard/SalesByBrand';
+import { SalesByEmployee } from '@/components/dashboard/SalesByEmployee';
 
 export default function Analytics() {
   const { colorScheme } = useColorScheme();

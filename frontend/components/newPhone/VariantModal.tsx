@@ -59,7 +59,10 @@ export function VariantModal({
               value={currentVariant.ram.replace('GB', '')}
               onChangeText={text => handleVariantChange('ram', text ? `${text}GB` : '')}
               required
-              ref={inputRefs.ram}
+              ref={node => {
+                const field = inputRefs.ram;
+                if (field) field.current = node;
+              }}
               onSubmitEditing={() => inputRefs.storage?.current?.focus()}
               keyboardType="numeric"
             />
@@ -68,7 +71,10 @@ export function VariantModal({
               value={currentVariant.storage.replace('GB', '')}
               onChangeText={text => handleVariantChange('storage', text ? `${text}GB` : '')}
               required
-              ref={inputRefs.storage}
+              ref={node => {
+                const field = inputRefs.storage;
+                if (field) field.current = node;
+              }}
               onSubmitEditing={() => inputRefs.color?.current?.focus()}
               keyboardType="numeric"
             />
@@ -85,7 +91,10 @@ export function VariantModal({
               onChangeText={text => handleVariantChange('price', text)}
               keyboardType="numeric"
               required
-              ref={inputRefs.price}
+              ref={node => {
+                const field = inputRefs.price;
+                if (field) field.current = node;
+              }}
               onSubmitEditing={() => inputRefs.stock?.current?.focus()}
             />
             <InputField
@@ -94,7 +103,10 @@ export function VariantModal({
               onChangeText={text => handleVariantChange('stock', text)}
               keyboardType="numeric"
               required
-              ref={inputRefs.stock}
+              ref={node => {
+                const field = inputRefs.stock;
+                if (field) field.current = node;
+              }}
               onSubmitEditing={() => inputRefs.stockThreshold?.current?.focus()}
             />
             <InputField
@@ -102,7 +114,10 @@ export function VariantModal({
               value={currentVariant.stockThreshold ? currentVariant.stockThreshold.toString() : ''}
               onChangeText={text => handleVariantChange('stockThreshold', text)}
               keyboardType="numeric"
-              ref={inputRefs.stockThreshold}
+              ref={node => {
+                const field = inputRefs.stockThreshold;
+                if (field) field.current = node;
+              }}
               onSubmitEditing={() => (isEditMode ? inputRefs.discountId?.current?.focus() : undefined)}
             />
             {isEditMode && (
@@ -112,7 +127,10 @@ export function VariantModal({
                   value={currentVariant.discountId ? currentVariant.discountId.toString() : ''}
                   onChangeText={text => handleVariantChange('discountId', text)}
                   keyboardType="numeric"
-                  ref={inputRefs.discountId}
+                  ref={node => {
+                    const field = inputRefs.discountId;
+                    if (field) field.current = node;
+                  }}
                 />
                 <View className="mb-4">
                   <Text className="text-sm text-gray-500 dark:text-gray-400 mb-2">Active Status</Text>

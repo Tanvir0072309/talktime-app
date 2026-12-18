@@ -48,9 +48,7 @@ export function Dropdown({ onSelect, options, placeholder, selectedValue }: Drop
         accessibilityRole="button"
         accessibilityLabel={placeholder}
       >
-        <Text className="text-gray-900 dark:text-white">
-          {hasSelectedValue ? `${selectedValue}` : placeholder}
-        </Text>
+        <Text className="text-gray-900 dark:text-white">{hasSelectedValue ? `${selectedValue}` : placeholder}</Text>
       </Pressable>
       <Modal
         animationType="slide"

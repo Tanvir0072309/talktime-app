@@ -1,18 +1,19 @@
 import { useColorScheme } from 'nativewind';
+import { useEffect, useState } from 'react';
 import { Tabs, Redirect } from 'expo-router';
-import { useRef, useEffect, useState } from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { View, Animated, Text, type ColorValue } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import adminTasksService from '@/services/adminTasks.service';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import notificationsService from '@/services/crm/notifications.service';
 import { FullScreenSkeleton } from '@/components/feedback/FullScreenSkeleton';
 import { getNotificationPlatform, registerForPushToken, setNotificationHandler } from '@/lib/pushNotifications';
 
 function HighlightedTabIcon({ focused }: { focused: boolean }) {
-  const scale = useRef(new Animated.Value(focused ? 1.05 : 1)).current;
+  const [scale] = useState(() => new Animated.Value(focused ? 1.05 : 1));
 
   useEffect(() => {
     Animated.spring(scale, {
@@ -57,7 +58,7 @@ function TabBarIcon({
   focused: boolean;
   badgeCount?: number;
 }) {
-  const scale = useRef(new Animated.Value(focused ? 1 : 0.9)).current;
+  const [scale] = useState(() => new Animated.Value(focused ? 1 : 0.9));
 
   useEffect(() => {
     Animated.spring(scale, {
@@ -86,7 +87,7 @@ function TabLayout() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { accessToken, isAuthenticated, loading, role } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [, setUnreadCount] = useState(0);
   const [pendingTaskCount, setPendingTaskCount] = useState(0);
   const [registeredPushToken, setRegisteredPushToken] = useState<string | null>(null);
 
@@ -123,30 +124,32 @@ function TabLayout() {
   }, [accessToken]);
 
   useEffect(() => {
-    if (!accessToken) return;
-    if (role !== 'ADMIN' && role !== 'STORE_MANAGER') {
-      setPendingTaskCount(0);
-      return;
-    }
-
-    let mounted = true;
-    const loadPendingTasks = async () => {
-      try {
-        const res = await adminTasksService.list<any>({ includeResolved: true }, { accessToken });
-        const tasks = (res.data?.data || []) as { status?: string }[];
-        const activeCount = tasks.filter(task => task.status === 'PENDING' || task.status === 'IN_PROGRESS').length;
-        if (mounted) setPendingTaskCount(activeCount || 0);
-      } catch {
-        if (mounted) setPendingTaskCount(0);
+    return scheduleAfterRender(() => {
+      if (!accessToken) return;
+      if (role !== 'ADMIN' && role !== 'STORE_MANAGER') {
+        setPendingTaskCount(0);
+        return;
       }
-    };
 
-    loadPendingTasks();
-    const timer = setInterval(loadPendingTasks, 60000);
-    return () => {
-      mounted = false;
-      clearInterval(timer);
-    };
+      let mounted = true;
+      const loadPendingTasks = async () => {
+        try {
+          const res = await adminTasksService.list<any>({ includeResolved: true }, { accessToken });
+          const tasks = (res.data?.data || []) as { status?: string }[];
+          const activeCount = tasks.filter(task => task.status === 'PENDING' || task.status === 'IN_PROGRESS').length;
+          if (mounted) setPendingTaskCount(activeCount || 0);
+        } catch {
+          if (mounted) setPendingTaskCount(0);
+        }
+      };
+
+      loadPendingTasks();
+      const timer = setInterval(loadPendingTasks, 60000);
+      return () => {
+        mounted = false;
+        clearInterval(timer);
+      };
+    });
   }, [accessToken, role]);
 
   useEffect(() => {

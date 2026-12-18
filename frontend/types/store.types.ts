@@ -4,9 +4,9 @@ export interface StoreForm {
   state: string;
   address: string;
   pinCode: string;
-  googleMapsLink?: string;
-  whatsappLink?: string;
   isActive?: boolean;
+  whatsappLink?: string;
+  googleMapsLink?: string;
 }
 
 export interface Store {

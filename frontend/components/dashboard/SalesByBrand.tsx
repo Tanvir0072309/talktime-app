@@ -1,24 +1,16 @@
 import { useEffect, useState } from 'react';
-import { notifyError } from '@/lib/toast';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  Dimensions,
-  Pressable,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
-import { BrandSelector } from '@/components/common/BrandSelector';
-import { useAuth } from '@/context/AuthContext';
+import { View, Text, Dimensions, Pressable, Modal, ScrollView, TouchableOpacity } from 'react-native';
+
+import { notifyError } from '@/lib/toast';
 import api from '@/services/dashboard.service';
-import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { FormModal } from '@/components/common/FormModal';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { FormModal } from '@/components/common/FormModal';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
+import { BrandSelector } from '@/components/common/BrandSelector';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
 
 interface SalesByBrandData {
   brandName: string;
@@ -40,7 +32,7 @@ const SalesByBrand = () => {
   const [year, setYear] = useState(new Date().getFullYear());
   const [startMonth, setStartMonth] = useState('1');
   const [endMonth, setEndMonth] = useState('12');
-  const [tempYear, setTempYear] = useState(year);
+  const [tempYear] = useState(year);
   const [tempStartMonth, setTempStartMonth] = useState(startMonth);
   const [tempEndMonth, setTempEndMonth] = useState(endMonth);
   const [isDateModalVisible, setIsDateModalVisible] = useState(false);
@@ -78,8 +70,8 @@ const SalesByBrand = () => {
         const response = await api.get(endpoint, {
           headers: { Authorization: `Bearer ${accessToken}` },
           params: {
-            startDate: `${year}-${startMonth.padStart(2, '0')}-01`,
             endDate: `${year}-${endMonth.padStart(2, '0')}-${new Date(year, parseInt(endMonth), 0).getDate()}`,
+            startDate: `${year}-${startMonth.padStart(2, '0')}-01`,
           },
         });
 
@@ -89,16 +81,16 @@ const SalesByBrand = () => {
               sales: [
                 {
                   brandName: response.data.brand || selectedBrand,
-                  totalSales: response.data.totalSales,
-                  totalRevenue: response.data.totalRevenue,
                   totalQuantity: response.data.totalQuantity,
+                  totalRevenue: response.data.totalRevenue,
+                  totalSales: response.data.totalSales,
                 },
               ],
             }
           : { sales: response.data.brands || [] };
 
         setSalesData(normalizedData);
-      } catch (error: any) {
+      } catch {
         notifyError('Failed to load brand sales data', { title: 'Error' });
         setSalesData(null);
       } finally {
@@ -111,7 +103,7 @@ const SalesByBrand = () => {
 
   const handleConfirm = () => {
     if (parseInt(tempStartMonth) > parseInt(tempEndMonth)) {
-      notifyError('Start month must be before or equal to end month' );
+      notifyError('Start month must be before or equal to end month');
       return;
     }
     setYear(tempYear);
@@ -123,8 +115,6 @@ const SalesByBrand = () => {
   const currency = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
   if (loading) return <CardSkeleton />;
-
-
 
   if (!salesData || salesData.sales.length === 0) {
     return (
@@ -141,26 +131,26 @@ const SalesByBrand = () => {
   const totalRevenue = salesData.sales.reduce((acc, s) => acc + s.totalRevenue, 0);
   const totalSales = salesData.sales.reduce((acc, s) => acc + s.totalSales, 0);
   const avgRevenuePerBrand = salesData.sales.length > 0 ? totalRevenue / salesData.sales.length : 0;
-  const exportRows = salesData.sales.map((item) => ({
+  const exportRows = salesData.sales.map(item => ({
     brandName: item.brandName,
-    totalSales: item.totalSales,
-    totalRevenue: item.totalRevenue,
-    totalQuantity: item.totalQuantity,
-    selectedBrand: selectedBrand || 'ALL',
-    year,
-    startMonth,
     endMonth,
+    selectedBrand: selectedBrand || 'ALL',
+    startMonth,
+    totalQuantity: item.totalQuantity,
+    totalRevenue: item.totalRevenue,
+    totalSales: item.totalSales,
+    year,
   }));
 
   const chartConfig = {
     backgroundGradientFrom: isDark ? '#111827' : '#fff',
     backgroundGradientTo: isDark ? '#111827' : '#fff',
-    color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(99,102,241,${opacity})`),
     barPercentage: 0.65,
+    color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(99,102,241,${opacity})`),
     decimalPlaces: 0,
     propsForBackgroundLines: {
-      strokeDasharray: '',
       stroke: isDark ? '#374151' : '#E5E7EB',
+      strokeDasharray: '',
     },
   };
 
@@ -237,14 +227,14 @@ const SalesByBrand = () => {
           {data.length > 0 ? (
             <BarChart
               yAxisSuffix=""
-              data={{ labels, datasets: [{ data }] }}
+              data={{ datasets: [{ data }], labels }}
               width={screenWidth - 60}
               height={260}
               yAxisLabel="₹"
               chartConfig={chartConfig}
               withInnerLines
               fromZero
-              style={{ marginVertical: 8, borderRadius: 16 }}
+              style={{ borderRadius: 16, marginVertical: 8 }}
             />
           ) : (
             <View className="h-[240px] items-center justify-center">
@@ -326,14 +316,12 @@ const SalesByBrand = () => {
             <Text className="text-sm text-gray-600 dark:text-gray-300 mb-2">Start Month</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="flex-row">
-                {monthOptions.map((month) => (
+                {monthOptions.map(month => (
                   <Pressable
                     key={`start-${month.value}`}
                     onPress={() => setTempStartMonth(month.value)}
                     className={`mr-2 rounded-full px-3 py-2 ${
-                      tempStartMonth === month.value
-                        ? 'bg-indigo-600'
-                        : 'bg-gray-100 dark:bg-gray-800'
+                      tempStartMonth === month.value ? 'bg-indigo-600' : 'bg-gray-100 dark:bg-gray-800'
                     }`}
                   >
                     <Text
@@ -353,14 +341,12 @@ const SalesByBrand = () => {
           <Text className="text-sm text-gray-600 dark:text-gray-300 mb-2">End Month</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="flex-row">
-              {monthOptions.map((month) => (
+              {monthOptions.map(month => (
                 <Pressable
                   key={`end-${month.value}`}
                   onPress={() => setTempEndMonth(month.value)}
                   className={`mr-2 rounded-full px-3 py-2 ${
-                    tempEndMonth === month.value
-                      ? 'bg-indigo-600'
-                      : 'bg-gray-100 dark:bg-gray-800'
+                    tempEndMonth === month.value ? 'bg-indigo-600' : 'bg-gray-100 dark:bg-gray-800'
                   }`}
                 >
                   <Text

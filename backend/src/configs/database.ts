@@ -1,7 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 
-import { envConfig } from './env';
 import { invalidateDashboardCache } from '../services/dashboardCacheService';
+
+import { envConfig } from './env';
 
 declare global {
   var prisma: PrismaClient | undefined;
@@ -26,8 +27,17 @@ const prisma =
 
 const SLOW_DASHBOARD_QUERY_MS = 300;
 const DASHBOARD_MODELS = new Set(['Sale', 'Task', 'DiscountRequest', 'NewPhone', 'OldPhone']);
-const SALE_MUTATION_ACTIONS = new Set(['create', 'createMany', 'update', 'updateMany', 'upsert', 'delete', 'deleteMany']);
-const toDateOnly = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+const SALE_MUTATION_ACTIONS = new Set([
+  'create',
+  'createMany',
+  'update',
+  'updateMany',
+  'upsert',
+  'delete',
+  'deleteMany',
+]);
+const toDateOnly = (date: Date) =>
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 
 prisma.$use(async (params, next) => {
   const startedAt = Date.now();
@@ -37,7 +47,11 @@ prisma.$use(async (params, next) => {
     console.warn(`[db.slow-query] ${params.model}.${params.action} ${duration}ms`);
   }
 
-  if (params.model && DASHBOARD_MODELS.has(params.model) && SALE_MUTATION_ACTIONS.has(params.action)) {
+  if (
+    params.model &&
+    DASHBOARD_MODELS.has(params.model) &&
+    SALE_MUTATION_ACTIONS.has(params.action)
+  ) {
     invalidateDashboardCache();
   }
 
@@ -69,7 +83,10 @@ prisma.$use(async (params, next) => {
         });
       }
     } catch (error) {
-      console.warn('[db.summary-refresh-queue] failed to enqueue refresh task', (error as Error).message);
+      console.warn(
+        '[db.summary-refresh-queue] failed to enqueue refresh task',
+        (error as Error).message
+      );
     }
   }
 

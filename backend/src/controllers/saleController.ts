@@ -50,9 +50,9 @@ const applyNewPhoneDiscount = async (
     phoneVariantId?: number | null;
     quantity: number;
     unitPrice: number;
-  },
+  }
 ): Promise<{ appliedDiscountId: number | null; totalPrice: number }> => {
-  let totalPrice = unitPrice * quantity;
+  const totalPrice = unitPrice * quantity;
   if (!discountId) {
     return { appliedDiscountId: null, totalPrice };
   }
@@ -63,7 +63,8 @@ const applyNewPhoneDiscount = async (
     if (discount.discountType === 'FLAT') {
       discountedTotal -= (discount.companyDiscount || 0) + (discount.shopDiscount || 0);
     } else if (discount.discountType === 'PERCENTAGE') {
-      discountedTotal -= discountedTotal * (((discount.companyDiscount || 0) + (discount.shopDiscount || 0)) / 100);
+      discountedTotal -=
+        discountedTotal * (((discount.companyDiscount || 0) + (discount.shopDiscount || 0)) / 100);
     }
     return {
       appliedDiscountId: discount.id,
@@ -95,7 +96,9 @@ const applyNewPhoneDiscount = async (
   }
 
   const effectiveUnitPrice =
-    discountRequest.modifiedPrice != null ? Number(discountRequest.modifiedPrice) : Number(discountRequest.requestedPrice);
+    discountRequest.modifiedPrice != null
+      ? Number(discountRequest.modifiedPrice)
+      : Number(discountRequest.requestedPrice);
 
   return {
     appliedDiscountId: null,
@@ -117,6 +120,10 @@ export const createOldPhoneSale = async (req: Request, res: Response): Promise<v
     } = req.body;
 
     const employeeId = req.user?.id;
+    if (!employeeId) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
 
     const user = await prisma.user.findUnique({ where: { id: employeeId ?? 0, isActive: true } });
     if (!user || !user.storeId) {
@@ -511,7 +518,10 @@ export const updateSale = async (req: Request, res: Response): Promise<void> => 
 
     let totalPrice = sale.totalPrice;
     let normalizedDiscountId = nextDiscountId;
-    if (sale.inventoryType === InventoryType.NEW_PHONE && (quantity !== undefined || discountId !== undefined || phoneVariantId !== undefined)) {
+    if (
+      sale.inventoryType === InventoryType.NEW_PHONE &&
+      (quantity !== undefined || discountId !== undefined || phoneVariantId !== undefined)
+    ) {
       try {
         const applied = await applyNewPhoneDiscount(prisma, {
           discountId: nextDiscountId ?? undefined,
@@ -1691,8 +1701,12 @@ export const getAllSales = async (req: Request, res: Response): Promise<void> =>
     // Customer filters — specific fields take priority over generic search
     if (customerName || phoneNumber) {
       where.customer = {
-        ...(customerName ? { name: { contains: customerName as string, mode: 'insensitive' } } : {}),
-        ...(phoneNumber ? { phoneNumber: { contains: phoneNumber as string, mode: 'insensitive' } } : {}),
+        ...(customerName
+          ? { name: { contains: customerName as string, mode: 'insensitive' } }
+          : {}),
+        ...(phoneNumber
+          ? { phoneNumber: { contains: phoneNumber as string, mode: 'insensitive' } }
+          : {}),
       };
     } else if (search && typeof search === 'string') {
       where.customer = {
@@ -1769,7 +1783,7 @@ export const exportSales = async (req: Request, res: Response): Promise<void> =>
       status?: string;
       storeId?: number;
     };
-    const requesterStoreId = req.user?.role === 'ADMIN' ? null : req.user?.storeId ?? null;
+    const requesterStoreId = req.user?.role === 'ADMIN' ? null : (req.user?.storeId ?? null);
 
     if (req.user?.role !== 'ADMIN' && !requesterStoreId) {
       res.status(403).json({ message: 'A store assignment is required to export sales' });

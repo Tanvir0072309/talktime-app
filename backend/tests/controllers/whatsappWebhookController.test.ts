@@ -156,7 +156,9 @@ describe('WhatsAppWebhookController', () => {
     });
 
     it('should verify signature when app secret is set', async () => {
-      const { verifyWebhookSignature } = require('../../src/utils/encryption');
+      const { verifyWebhookSignature } = jest.requireMock<{
+        verifyWebhookSignature: jest.Mock<() => boolean>;
+      }>('../../src/utils/encryption');
       verifyWebhookSignature.mockReturnValueOnce(false);
 
       const req = createMockRequest({

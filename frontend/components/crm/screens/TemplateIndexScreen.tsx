@@ -1,20 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Redirect, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { MessageTemplate } from '@/types/crm/template.types';
 
-import { DEFAULT_WHATSAPP_TEMPLATES } from '@/constants/defaultTemplates';
 import { useAuth } from '@/context/AuthContext';
-import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
-import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
-import { useCrmRouteBase } from '@/components/crm/screens/useCrmRouteBase';
-import { TemplateCard } from '@/components/crm/TemplateCard';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { TemplateCard } from '@/components/crm/TemplateCard';
+import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
 import templatesService from '@/services/crm/templates.service';
+import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { DEFAULT_WHATSAPP_TEMPLATES } from '@/constants/defaultTemplates';
+import { useCrmRouteBase } from '@/components/crm/screens/useCrmRouteBase';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 export default function TemplateIndexScreen() {
   const router = useRouter();
@@ -24,7 +27,9 @@ export default function TemplateIndexScreen() {
   const isDark = colorScheme === 'dark';
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'>(
+    'ALL',
+  );
   const [loading, setLoading] = useState(true);
   const [addingDefaults, setAddingDefaults] = useState(false);
 
@@ -44,14 +49,19 @@ export default function TemplateIndexScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    if (allowed) void load();
-  }, [accessToken, role]);
+    return scheduleAfterRender(() => {
+      if (allowed) void loadEvent();
+    });
+  }, [accessToken, role, allowed, loadEvent]);
 
   const addDefaultTemplates = async () => {
     if (!accessToken || addingDefaults) return;
     const existingNames = new Set(templates.map(template => template.name.toLowerCase()));
-    const missingTemplates = DEFAULT_WHATSAPP_TEMPLATES.filter(template => !existingNames.has(template.name.toLowerCase()));
+    const missingTemplates = DEFAULT_WHATSAPP_TEMPLATES.filter(
+      template => !existingNames.has(template.name.toLowerCase()),
+    );
 
     if (!missingTemplates.length) {
       notifySuccess('Default templates already added');
@@ -72,35 +82,56 @@ export default function TemplateIndexScreen() {
     await load();
     setAddingDefaults(false);
     if (createdCount > 0) {
-      notifySuccess(`${createdCount} default template${createdCount > 1 ? 's' : ''} added`, failedCount > 0 ? `${failedCount} failed to create` : undefined);
+      notifySuccess(
+        `${createdCount} default template${createdCount > 1 ? 's' : ''} added`,
+        failedCount > 0 ? `${failedCount} failed to create` : undefined,
+      );
       return;
     }
     notifyError('Failed to add default templates', { title: 'Template setup failed' });
   };
-
-  if (!allowed) return <Redirect href={baseHref as any} />;
 
   const filteredTemplates = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     return templates.filter(item => {
       if (statusFilter !== 'ALL' && item.whatsappStatus !== statusFilter) return false;
       if (!normalizedSearch) return true;
-      const haystack = [item.name, item.displayName, item.type, item.category, item.whatsappStatus].filter(Boolean).join(' ').toLowerCase();
+      const haystack = [item.name, item.displayName, item.type, item.category, item.whatsappStatus]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
       return haystack.includes(normalizedSearch);
     });
   }, [search, statusFilter, templates]);
+  if (!allowed) return <Redirect href={baseHref as any} />;
 
   return (
     <View className="flex-1 bg-gray-50 dark:bg-gray-950">
       <CrmIndexHeader
-        addAction={{ button: { title: 'Add', icon: 'plus', onPress: () => router.push(`${baseHref}/templates/AddTemplate` as any) } }}
-        importAction={{ button: { title: addingDefaults ? 'Adding...' : 'Import', icon: 'upload', disabled: addingDefaults, onPress: addDefaultTemplates } }}
+        addAction={{
+          button: {
+            icon: 'plus',
+            onPress: () => router.push(`${baseHref}/templates/AddTemplate` as any),
+            title: 'Add',
+          },
+        }}
+        importAction={{
+          button: {
+            disabled: addingDefaults,
+            icon: 'upload',
+            onPress: addDefaultTemplates,
+            title: addingDefaults ? 'Adding...' : 'Import',
+          },
+        }}
         exportAction={{
           render: (
             <AdminExportModal
               buttonLabel="Export"
               endpoint="/templates/export"
-              filters={{ ...(search.trim() ? { search: search.trim() } : {}), ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}) }}
+              filters={{
+                ...(search.trim() ? { search: search.trim() } : {}),
+                ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+              }}
               fullWidth
               title="Export Templates"
             />
@@ -119,7 +150,9 @@ export default function TemplateIndexScreen() {
                   onPress={() => setStatusFilter(status)}
                   className={`mr-2 px-4 py-3 rounded-lg ${statusFilter === status ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'}`}
                 >
-                  <Text className={`${statusFilter === status ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}>
+                  <Text
+                    className={`${statusFilter === status ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}
+                  >
                     {status}
                   </Text>
                 </Pressable>
@@ -129,7 +162,9 @@ export default function TemplateIndexScreen() {
         }
       />
       {loading ? (
-        <View className="px-4"><ListSkeleton rows={5} /></View>
+        <View className="px-4">
+          <ListSkeleton rows={5} />
+        </View>
       ) : (
         <ScrollView className="px-4" contentContainerStyle={{ paddingBottom: 120 }}>
           {filteredTemplates.length === 0 ? (
@@ -142,7 +177,11 @@ export default function TemplateIndexScreen() {
             />
           ) : (
             filteredTemplates.map(item => (
-              <TemplateCard key={item.id} item={item} onPress={() => router.push(`${baseHref}/templates/TemplateProfile?id=${item.id}` as any)} />
+              <TemplateCard
+                key={item.id}
+                item={item}
+                onPress={() => router.push(`${baseHref}/templates/TemplateProfile?id=${item.id}` as any)}
+              />
             ))
           )}
         </ScrollView>

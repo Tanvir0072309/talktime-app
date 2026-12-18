@@ -112,14 +112,14 @@ export interface NewPhoneFormData {
   };
 }
 export interface PhoneInputRefs {
-  model: RefObject<TextInput>;
-  baseRam: RefObject<TextInput>;
-  baseColor: RefObject<TextInput>;
-  basePrice: RefObject<TextInput>;
-  basePhoto: RefObject<TextInput>;
-  phoneLink: RefObject<TextInput>;
-  baseStorage: RefObject<TextInput>;
-  baseVariantStock: RefObject<TextInput>;
+  model: RefObject<TextInput | null>;
+  baseRam: RefObject<TextInput | null>;
+  baseColor: RefObject<TextInput | null>;
+  basePrice: RefObject<TextInput | null>;
+  basePhoto: RefObject<TextInput | null>;
+  phoneLink: RefObject<TextInput | null>;
+  baseStorage: RefObject<TextInput | null>;
+  baseVariantStock: RefObject<TextInput | null>;
 }
 
 export interface PhoneDetailsSectionProps {
@@ -142,16 +142,16 @@ export interface PhoneDetailsSectionProps {
     baseVariantId?: string;
   };
   inputRefs?: {
-    model?: React.RefObject<TextInput> | null;
-    baseRam?: React.RefObject<TextInput> | null;
-    baseStorage?: React.RefObject<TextInput> | null;
-    baseVariantStock?: React.RefObject<TextInput> | null;
-    baseColor?: React.RefObject<TextInput> | null;
-    basePrice?: React.RefObject<TextInput> | null;
-    basePhoto?: React.RefObject<TextInput> | null;
-    phoneLink?: React.RefObject<TextInput> | null;
-    discountId?: React.RefObject<TextInput> | null;
-    baseVariantId?: React.RefObject<TextInput> | null;
+    model?: React.RefObject<TextInput | null> | null;
+    baseRam?: React.RefObject<TextInput | null> | null;
+    baseStorage?: React.RefObject<TextInput | null> | null;
+    baseVariantStock?: React.RefObject<TextInput | null> | null;
+    baseColor?: React.RefObject<TextInput | null> | null;
+    basePrice?: React.RefObject<TextInput | null> | null;
+    basePhoto?: React.RefObject<TextInput | null> | null;
+    phoneLink?: React.RefObject<TextInput | null> | null;
+    discountId?: React.RefObject<TextInput | null> | null;
+    baseVariantId?: React.RefObject<TextInput | null> | null;
   };
 }
 
@@ -167,12 +167,12 @@ export interface DiscountSectionProps {
 }
 
 export interface VariantInputRefs {
-  ram: RefObject<TextInput>;
-  color: RefObject<TextInput>;
-  price: RefObject<TextInput>;
-  stock: RefObject<TextInput>;
-  storage: RefObject<TextInput>;
-  stockThreshold: RefObject<TextInput>;
+  ram: RefObject<TextInput | null>;
+  color: RefObject<TextInput | null>;
+  price: RefObject<TextInput | null>;
+  stock: RefObject<TextInput | null>;
+  storage: RefObject<TextInput | null>;
+  stockThreshold: RefObject<TextInput | null>;
 }
 
 export interface VariantsSectionProps {
@@ -192,13 +192,13 @@ export interface VariantModalProps {
   setVariantModalVisible: (visible: boolean) => void;
   handleVariantChange: (key: keyof Variant, value: string | boolean) => void | void;
   inputRefs?: {
-    ram?: React.RefObject<TextInput>;
-    storage?: React.RefObject<TextInput>;
-    color?: React.RefObject<TextInput>;
-    price?: React.RefObject<TextInput>;
-    stock?: React.RefObject<TextInput>;
-    stockThreshold?: React.RefObject<TextInput>;
-    discountId?: React.RefObject<TextInput>;
+    ram?: React.RefObject<TextInput | null>;
+    storage?: React.RefObject<TextInput | null>;
+    color?: React.RefObject<TextInput | null>;
+    price?: React.RefObject<TextInput | null>;
+    stock?: React.RefObject<TextInput | null>;
+    stockThreshold?: React.RefObject<TextInput | null>;
+    discountId?: React.RefObject<TextInput | null>;
   };
 }
 

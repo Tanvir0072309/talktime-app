@@ -2,9 +2,9 @@ import { forwardRef } from 'react';
 import { View, Text, TextInput, TextInputProps } from 'react-native';
 
 interface InputFieldProps extends TextInputProps {
+  error?: string;
   required?: boolean;
   editable?: boolean;
-  error?: string;
   placeholder: string;
   value: string | undefined;
   onSubmitEditing?: () => void;

@@ -1,5 +1,5 @@
-import { View, type DimensionValue } from 'react-native';
 import { useColorScheme } from 'nativewind';
+import { View, type DimensionValue } from 'react-native';
 
 type SkeletonBlockProps = {
   width?: DimensionValue;
@@ -9,13 +9,13 @@ type SkeletonBlockProps = {
 };
 
 const roundMap = {
-  sm: 'rounded',
-  md: 'rounded-md',
-  lg: 'rounded-xl',
   full: 'rounded-full',
+  lg: 'rounded-xl',
+  md: 'rounded-md',
+  sm: 'rounded',
 } as const;
 
-export function SkeletonBlock({ width = '100%', height = 16, rounded = 'md', className = '' }: SkeletonBlockProps) {
+export function SkeletonBlock({ className = '', height = 16, rounded = 'md', width = '100%' }: SkeletonBlockProps) {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -23,9 +23,9 @@ export function SkeletonBlock({ width = '100%', height = 16, rounded = 'md', cla
     <View
       className={`${roundMap[rounded]} ${className}`}
       style={{
-        width,
-        height,
         backgroundColor: isDark ? '#374151' : '#E5E7EB',
+        height,
+        width,
       }}
     />
   );

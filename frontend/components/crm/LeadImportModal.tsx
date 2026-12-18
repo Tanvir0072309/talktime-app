@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import * as FileSystem from 'expo-file-system';
-import * as DocumentPicker from 'expo-document-picker';
 import { Pressable, Text, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 
 import { useAuth } from '@/context/AuthContext';
-import leadsService from '@/services/crm/leads.service';
-import { LEAD_IMPORT_PROVIDER_OPTIONS, type LeadImportProvider } from '@/constants/crm/leadSources';
-import { notifyError, notifyInfo, notifySuccess } from '@/lib/toast';
 import { Button } from '@/components/ui/Button';
+import leadsService from '@/services/crm/leads.service';
 import { FormModal } from '@/components/common/FormModal';
+import { notifyError, notifyInfo, notifySuccess } from '@/lib/toast';
+import { LEAD_IMPORT_PROVIDER_OPTIONS, type LeadImportProvider } from '@/constants/crm/leadSources';
 
 type LeadImportModalProps = {
   buttonLabel?: string;
@@ -118,8 +118,8 @@ export function LeadImportModal({
         }}
       >
         <Text className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-          Pick the file type first. Google and Meta imports map their common export columns
-          automatically. Generic import still supports your existing columns.
+          Pick the file type first. Google and Meta imports map their common export columns automatically. Generic
+          import still supports your existing columns.
         </Text>
 
         <View className="mb-4">
@@ -131,20 +131,20 @@ export function LeadImportModal({
                 onPress={() => setImportProvider(option.value)}
                 className={`rounded-lg border px-3 py-3 mb-2 ${selected ? 'border-violet-600 bg-violet-50 dark:bg-violet-950/40' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800'}`}
               >
-                <Text className={`text-sm font-semibold ${selected ? 'text-violet-700 dark:text-violet-300' : 'text-gray-800 dark:text-gray-100'}`}>
+                <Text
+                  className={`text-sm font-semibold ${selected ? 'text-violet-700 dark:text-violet-300' : 'text-gray-800 dark:text-gray-100'}`}
+                >
                   {option.label}
                 </Text>
-                <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {option.description}
-                </Text>
+                <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">{option.description}</Text>
               </Pressable>
             );
           })}
         </View>
 
         <Text className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-          Generic columns: customerId or customerPhone, customerName, brand, model, color,
-          nextFollowUp, preferredPaymentMethod, preferredPaymentBank
+          Generic columns: customerId or customerPhone, customerName, brand, model, color, nextFollowUp,
+          preferredPaymentMethod, preferredPaymentBank
         </Text>
 
         <Pressable

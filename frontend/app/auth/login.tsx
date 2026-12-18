@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View, Text, TextInput, TouchableOpacity, Image, StatusBar, useColorScheme } from 'react-native';
+
 import api from '@/services/auth.service';
+import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { loginSchema } from '@/validation/AuthValidation';
-import { notifyError } from '@/lib/toast';
 const Login = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');

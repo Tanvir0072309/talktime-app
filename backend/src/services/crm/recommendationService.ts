@@ -8,15 +8,15 @@ import {
 import { prisma } from '../../configs/database';
 import { createAdminTask } from '../adminTaskService';
 
-export type NextBestAction = {
+export interface NextBestAction {
   confidence: number;
   payload?: Record<string, unknown>;
   priority: LeadRecommendationPriority;
   recommendedAction: LeadRecommendedAction;
-};
+}
 
 export async function upsertLeadRecommendation(leadId: number, action: NextBestAction) {
-  return prisma.$transaction(async tx => {
+  return prisma.$transaction(async (tx) => {
     await tx.leadRecommendation.updateMany({
       where: {
         leadId,

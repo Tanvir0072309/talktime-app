@@ -1,27 +1,40 @@
 import { useState, useCallback } from 'react';
-import { View, Text, ScrollView, Image, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useAuth } from '@/context/AuthContext';
-import api from '@/services/users.service';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { View, Text, ScrollView, Image, RefreshControl } from 'react-native';
+
 import { notifyError } from '@/lib/toast';
+import api from '@/services/users.service';
+import { useAuth } from '@/context/AuthContext';
 import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
-import { CommonHeader } from '@/components/common/CommonHeader';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
+const InfoRow = ({ icon, label, value }: { label: string; value: string | number; icon?: string }) => (
+  <View className="flex-row items-center py-4 border-b border-gray-100 dark:border-gray-800 last:border-0">
+    <View className="w-8 items-center mr-3">
+      {icon && <FontAwesome name={icon as any} size={16} color="#9CA3AF" />}
+    </View>
+    <View>
+      <Text className="text-xs text-gray-500 dark:text-gray-400 mb-0.5 uppercase tracking-wider">{label}</Text>
+      <Text className="text-base font-medium text-gray-900 dark:text-white">{value}</Text>
+    </View>
+  </View>
+);
 // Define the User Interface based on your API response
 interface UserProfile {
   id: number;
   name: string;
   email: string;
-  phoneNumber: string;
-  role: 'EMPLOYEE' | 'ADMIN' | 'STORE_MANAGER';
-  profilePicture: string | null;
-  dateOfBirth: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  pinCode: string | null;
   isActive: boolean;
   createdAt: string;
+  phoneNumber: string;
+  city: string | null;
+  state: string | null;
+  address: string | null;
+  pinCode: string | null;
+  dateOfBirth: string | null;
+  profilePicture: string | null;
+  role: 'EMPLOYEE' | 'ADMIN' | 'STORE_MANAGER';
   store: {
     id: number;
     name: string;
@@ -54,10 +67,13 @@ export default function ProfileScreen() {
     }
   };
 
+  const fetchUserProfileEvent = useEventCallback((...args: Parameters<typeof fetchUserProfile>) =>
+    fetchUserProfile(...args),
+  );
   useFocusEffect(
     useCallback(() => {
-      fetchUserProfile();
-    }, [accessToken]),
+      fetchUserProfileEvent();
+    }, [fetchUserProfileEvent]),
   );
 
   const onRefresh = () => {
@@ -68,29 +84,15 @@ export default function ProfileScreen() {
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Not provided';
     return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
       day: 'numeric',
+      month: 'long',
+      year: 'numeric',
     });
   };
 
   if (loading) return <DetailSkeleton />;
 
-
-
   if (!user) return null;
-
-  const InfoRow = ({ label, value, icon }: { label: string; value: string | number; icon?: string }) => (
-    <View className="flex-row items-center py-4 border-b border-gray-100 dark:border-gray-800 last:border-0">
-      <View className="w-8 items-center mr-3">
-        {icon && <FontAwesome name={icon as any} size={16} color="#9CA3AF" />}
-      </View>
-      <View>
-        <Text className="text-xs text-gray-500 dark:text-gray-400 mb-0.5 uppercase tracking-wider">{label}</Text>
-        <Text className="text-base font-medium text-gray-900 dark:text-white">{value}</Text>
-      </View>
-    </View>
-  );
 
   return (
     <ScrollView

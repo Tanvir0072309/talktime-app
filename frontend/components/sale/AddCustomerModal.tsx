@@ -1,12 +1,13 @@
 import { useState, useRef } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
-import { Modal, ScrollView, View, Text, Pressable, type TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
+import { Modal, ScrollView, View, Text, Pressable, type TextInput } from 'react-native';
+
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { CustomerFormData, CustomerRole, PreferredPaymentMethod } from '@/types/customer.types';
 
 interface AddCustomerModalProps {
@@ -28,22 +29,22 @@ const preferredPaymentMethods: PreferredPaymentMethod[] = [
 
 export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onClose, onCustomerAdded, visible }) => {
   const [formData, setFormData] = useState<CustomerFormData>({
+    aadharCardImageUris: [],
+    aadharCardNumber: '',
     address: '',
     city: '',
     country: '',
     district: '',
     email: '',
     name: '',
+    panCardImageUris: [],
+    panCardNumber: '',
     phoneNumber: '',
     pinCode: '',
-    role: CustomerRole.CUSTOMER,
-    preferredPaymentMethod: undefined,
     preferredPaymentBank: '',
+    preferredPaymentMethod: undefined,
+    role: CustomerRole.CUSTOMER,
     state: '',
-    aadharCardNumber: '',
-    panCardNumber: '',
-    aadharCardImageUris: [],
-    panCardImageUris: [],
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerFormData, string>>>({});
@@ -113,26 +114,26 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
 
       onCustomerAdded(String(createdCustomerId));
       setFormData({
+        aadharCardImageUris: [],
+        aadharCardNumber: '',
         address: '',
         city: '',
         country: '',
         district: '',
         email: '',
         name: '',
+        panCardImageUris: [],
+        panCardNumber: '',
         phoneNumber: '',
         pinCode: '',
-        role: CustomerRole.CUSTOMER,
-        preferredPaymentMethod: undefined,
         preferredPaymentBank: '',
+        preferredPaymentMethod: undefined,
+        role: CustomerRole.CUSTOMER,
         state: '',
-        aadharCardNumber: '',
-        panCardNumber: '',
-        aadharCardImageUris: [],
-        panCardImageUris: [],
       });
       setErrors({});
       if (typeof onClose === 'function') onClose();
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to add customer. Please try again.', { title: 'Error' });
     } finally {
       setLoading(false);
@@ -148,22 +149,22 @@ export const AddCustomerModal: React.FC<AddCustomerModalProps> = ({ isDark, onCl
               <Pressable
                 onPress={() => {
                   setFormData({
+                    aadharCardImageUris: [],
+                    aadharCardNumber: '',
                     address: '',
                     city: '',
                     country: '',
                     district: '',
                     email: '',
                     name: '',
+                    panCardImageUris: [],
+                    panCardNumber: '',
                     phoneNumber: '',
                     pinCode: '',
-                    role: CustomerRole.CUSTOMER,
-                    preferredPaymentMethod: undefined,
                     preferredPaymentBank: '',
+                    preferredPaymentMethod: undefined,
+                    role: CustomerRole.CUSTOMER,
                     state: '',
-                    aadharCardNumber: '',
-                    panCardNumber: '',
-                    aadharCardImageUris: [],
-                    panCardImageUris: [],
                   });
                   setErrors({});
                   if (typeof onClose === 'function') onClose();

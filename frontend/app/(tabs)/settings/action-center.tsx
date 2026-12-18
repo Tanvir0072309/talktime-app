@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { ActionCenterItem, OpsRules } from '@/types/ops.types';
 
-import { CommonHeader } from '@/components/common/CommonHeader';
 import { useAuth } from '@/context/AuthContext';
-import { notifyError, notifySuccess } from '@/lib/toast';
 import { Button } from '@/components/ui/Button';
-import notificationsService from '@/services/crm/notifications.service';
 import opsService from '@/services/ops.service';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { CommonHeader } from '@/components/common/CommonHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import notificationsService from '@/services/crm/notifications.service';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 const priorityStyle = {
   HIGH: 'bg-rose-100 text-rose-700',
@@ -45,9 +48,12 @@ export default function ActionCenterScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [accessToken]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [accessToken, loadEvent]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -94,7 +100,7 @@ export default function ActionCenterScreen() {
             ? '/manager-home/Tasks'
             : role === 'ADMIN'
               ? '/admin-home/Tasks'
-              : '/settings/action-center' as any,
+              : ('/settings/action-center' as any),
         );
       }
 
@@ -118,10 +124,12 @@ export default function ActionCenterScreen() {
           <View className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-200 dark:border-gray-800 mb-4">
             <Text className="text-sm font-semibold text-gray-900 dark:text-white">Ops Rules</Text>
             <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Lead SLA {rules?.leadResponseHours ?? '-'}h • Follow-up escalation {rules?.followUpEscalationMinutes ?? '-'}m
+              Lead SLA {rules?.leadResponseHours ?? '-'}h • Follow-up escalation{' '}
+              {rules?.followUpEscalationMinutes ?? '-'}m
             </Text>
             <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Reservation warning {rules?.reservationExpiringHours ?? '-'}h • Retention due window {rules?.retentionDueHours ?? '-'}h
+              Reservation warning {rules?.reservationExpiringHours ?? '-'}h • Retention due window{' '}
+              {rules?.retentionDueHours ?? '-'}h
             </Text>
             <View className="mt-3">
               <Button
@@ -139,9 +147,7 @@ export default function ActionCenterScreen() {
           ) : items.length === 0 ? (
             <View className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800">
               <Text className="text-sm font-semibold text-gray-900 dark:text-white">No urgent work</Text>
-              <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                Your inbox is clear for now.
-              </Text>
+              <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">Your inbox is clear for now.</Text>
             </View>
           ) : (
             items.map(item => (
@@ -152,14 +158,12 @@ export default function ActionCenterScreen() {
               >
                 <View className="flex-row items-start justify-between">
                   <View className="flex-1 pr-3">
-                    <Text className="text-sm font-semibold text-gray-900 dark:text-white">
-                      {item.title}
-                    </Text>
-                    <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      {item.message}
-                    </Text>
+                    <Text className="text-sm font-semibold text-gray-900 dark:text-white">{item.title}</Text>
+                    <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">{item.message}</Text>
                   </View>
-                  <Text className={`text-[10px] px-2 py-1 rounded-full ${priorityStyle[item.priority] || priorityStyle.MEDIUM}`}>
+                  <Text
+                    className={`text-[10px] px-2 py-1 rounded-full ${priorityStyle[item.priority] || priorityStyle.MEDIUM}`}
+                  >
                     {item.priority}
                   </Text>
                 </View>

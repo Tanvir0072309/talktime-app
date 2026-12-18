@@ -1,28 +1,18 @@
 // components/dashboard/OldPhonesByBrand.tsx
-import React, { useEffect, useState, useCallback } from 'react';
-import { notifyError } from '@/lib/toast';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  Dimensions,
-  Pressable,
-  Modal,
-  ScrollView,
-  Platform,
-  TouchableOpacity,
-} from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { MaterialIcons } from '@expo/vector-icons';
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, Text, Dimensions, Pressable, Modal, ScrollView } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
+import { notifyError } from '@/lib/toast';
+import api from '@/services/oldPhone.service';
+import { useAuth } from '@/context/AuthContext';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { BrandSelector } from '@/components/common/BrandSelector';
 import { StoreSelector } from '@/components/common/StoreSelector';
-import { useAuth } from '@/context/AuthContext';
-import api from '@/services/oldPhone.service';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
 
 const screenWidth = Dimensions.get('window').width;
@@ -30,18 +20,18 @@ const screenWidth = Dimensions.get('window').width;
 /* -------------------------- Types -------------------------- */
 interface OldPhone {
   id: number;
-  imei: string | null;
   brand: string;
   model: string;
-  color: string | null;
-  storage: string | null;
-  ram: string | null;
-  condition: string | null;
-  purchaseStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
-  isPurchased: boolean;
-  finalPurchasePrice: number | null;
   createdAt: string;
+  ram: string | null;
+  imei: string | null;
+  color: string | null;
+  isPurchased: boolean;
+  storage: string | null;
+  condition: string | null;
+  finalPurchasePrice: number | null;
   store: { id: number; name: string };
+  purchaseStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
 
 interface BrandGroup {
@@ -51,21 +41,21 @@ interface BrandGroup {
 }
 
 interface ByBrandResponse {
-  message: string;
-  brands: BrandGroup[];
-  total: number;
   page: number;
+  total: number;
   limit: number;
+  message: string;
   totalPages: number;
+  brands: BrandGroup[];
 }
 
 interface SingleBrandResponse {
-  message: string;
+  page: number;
   brand: string;
   count: number;
-  phones: OldPhone[];
-  page: number;
   limit: number;
+  message: string;
+  phones: OldPhone[];
   totalPages: number;
 }
 
@@ -92,10 +82,10 @@ export const OldPhonesByBrand = () => {
   const fetchData = useCallback(async () => {
     if (!accessToken) return;
     setLoading(true);
-    chartOpacity.value = withTiming(0.4, { duration: 200 });
+    chartOpacity.set(withTiming(0.4, { duration: 200 }));
 
     try {
-      const params: any = { page, limit };
+      const params: any = { limit, page };
       if (selectedStoreId) params.storeId = selectedStoreId;
       if (selectedBrand) params.brand = selectedBrand;
 
@@ -105,17 +95,19 @@ export const OldPhonesByBrand = () => {
       });
 
       setData(res.data);
-    } catch (err: any) {
+    } catch {
       notifyError('Failed to load old phones', { title: 'Error' });
       setData(null);
     } finally {
-      chartOpacity.value = withTiming(1, { duration: 250 });
+      chartOpacity.set(withTiming(1, { duration: 250 }));
       setLoading(false);
     }
-  }, [accessToken, selectedBrand, selectedStoreId, page, limit]);
+  }, [accessToken, selectedBrand, selectedStoreId, page, limit, chartOpacity]);
 
   useEffect(() => {
-    fetchData();
+    return scheduleAfterRender(() => {
+      fetchData();
+    });
   }, [fetchData]);
 
   /* -------------------------- Derived Data -------------------------- */
@@ -129,45 +121,38 @@ export const OldPhonesByBrand = () => {
 
   const chartLabels = isGrouped ? brands.map(b => b.brand) : allPhones.map(p => p.model.slice(0, 12));
 
-  const chartData = isGrouped ? brands.map(b => b.count) : allPhones.map(p => 1); // Count per model
-  const exportRows = allPhones.map((phone) => ({
+  const chartData = isGrouped ? brands.map(b => b.count) : allPhones.map(() => 1); // Count per model
+  const exportRows = allPhones.map(phone => ({
     brand: phone.brand,
-    model: phone.model,
     color: phone.color || '',
-    ram: phone.ram || '',
-    storage: phone.storage || '',
     condition: phone.condition || '',
-    purchaseStatus: phone.purchaseStatus,
-    isPurchased: phone.isPurchased ? 'Yes' : 'No',
     finalPurchasePrice: phone.finalPurchasePrice ?? '',
-    storeName: phone.store.name,
+    isPurchased: phone.isPurchased ? 'Yes' : 'No',
+    model: phone.model,
+    purchaseStatus: phone.purchaseStatus,
+    ram: phone.ram || '',
     selectedBrand: selectedBrand || 'ALL',
     selectedStoreId: selectedStoreId || '',
+    storage: phone.storage || '',
+    storeName: phone.store.name,
   }));
 
   const chartConfig = {
     backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
     backgroundGradientTo: isDark ? '#111827' : '#ffffff',
-    color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(99,102,241,${opacity})`),
-    strokeWidth: 2,
     barPercentage: 0.7,
+    color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(99,102,241,${opacity})`),
     decimalPlaces: 0,
     propsForBackgroundLines: {
-      strokeDasharray: '',
       stroke: isDark ? '#374151' : '#E5E7EB',
+      strokeDasharray: '',
       strokeWidth: 1,
     },
+    strokeWidth: 2,
   };
-
-  const inventoryOptions = [
-    { key: 'all', label: 'All Brands' },
-    ...(selectedBrand ? [{ key: selectedBrand, label: selectedBrand }] : []),
-  ];
 
   /* -------------------------- UI -------------------------- */
   if (loading) return <CardSkeleton />;
-
-
 
   if (!data || totalCount === 0) {
     return (
@@ -236,16 +221,16 @@ export const OldPhonesByBrand = () => {
       <View className="px-5 py-4">
         <View className="flex-row justify-between gap-3">
           {[
-            { label: 'Total Phones', value: totalCount.toString(), color: 'text-indigo-600 dark:text-indigo-400' },
+            { color: 'text-indigo-600 dark:text-indigo-400', label: 'Total Phones', value: totalCount.toString() },
             {
+              color: 'text-violet-600 dark:text-violet-400',
               label: 'Brands',
               value: isGrouped ? brands.length.toString() : '1',
-              color: 'text-violet-600 dark:text-violet-400',
             },
             {
+              color: 'text-emerald-600 dark:text-emerald-400',
               label: 'Purchased',
               value: allPhones.filter(p => p.isPurchased).length.toString(),
-              color: 'text-emerald-600 dark:text-emerald-400',
             },
           ].map((stat, i) => (
             <View
@@ -268,7 +253,7 @@ export const OldPhonesByBrand = () => {
           {chartData.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <BarChart
-                data={{ labels: chartLabels, datasets: [{ data: chartData }] }}
+                data={{ datasets: [{ data: chartData }], labels: chartLabels }}
                 width={Math.max(screenWidth - 40, chartLabels.length * 80)}
                 height={220}
                 yAxisLabel=""
@@ -321,7 +306,6 @@ export const OldPhonesByBrand = () => {
                     </Text>
                   )}
                   {group.phones.map(phone => {
-                    const pct = totalCount > 0 ? (1 / totalCount) * 100 : 0;
                     return (
                       <View
                         key={phone.id}

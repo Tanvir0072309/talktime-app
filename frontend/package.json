@@ -31,7 +31,8 @@
     "check:no-direct-api": "node scripts/check-no-direct-api.js",
     "android": "expo run:android",
     "analyze:bundle:android": "expo export --platform android --source-maps --no-bytecode --output-dir dist-bundle && node scripts/analyze-android-bundle.js",
-    "size:check:android": "node scripts/check-android-artifact-size.js"
+    "size:check:android": "node scripts/check-android-artifact-size.js",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

@@ -8,7 +8,7 @@ type FormModalProps = {
   children: React.ReactNode;
 };
 
-export function FormModal({ visible, title, description, onClose, children }: FormModalProps) {
+export function FormModal({ children, description, onClose, title, visible }: FormModalProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable onPress={onClose} className="flex-1 justify-center items-center bg-black/55 px-4">
@@ -18,9 +18,7 @@ export function FormModal({ visible, title, description, onClose, children }: Fo
         >
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text className="text-xl font-bold text-gray-900 dark:text-white mb-2">{title}</Text>
-            {description ? (
-              <Text className="text-gray-600 dark:text-gray-300 mb-4">{description}</Text>
-            ) : null}
+            {description ? <Text className="text-gray-600 dark:text-gray-300 mb-4">{description}</Text> : null}
             <View>{children}</View>
           </ScrollView>
         </Pressable>

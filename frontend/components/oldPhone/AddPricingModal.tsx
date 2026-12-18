@@ -1,35 +1,32 @@
 // components/modals/AddPricingModal.tsx
 import { useState } from 'react';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import {
-  View,
-  Text,
-  TextInput,
-} from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
+import { View, Text, TextInput } from 'react-native';
+
 import api from '@/services/oldPhone.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { FormModal } from '@/components/common/FormModal';
 
 interface AddPricingModalProps {
-  visible: boolean;
-  onClose: () => void;
   phoneId: number;
-  phoneName: string;
-  onSuccess: () => void;
   isDark: boolean;
+  visible: boolean;
+  phoneName: string;
+  onClose: () => void;
+  onSuccess: () => void;
 }
 
-export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSuccess, isDark }: AddPricingModalProps) {
+export function AddPricingModal({ isDark, onClose, onSuccess, phoneId, phoneName, visible }: AddPricingModalProps) {
   const [pricingMin, setPricingMin] = useState('');
   const [pricingMax, setPricingMax] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({ pricingMin: '', pricingMax: '' });
+  const [errors, setErrors] = useState({ pricingMax: '', pricingMin: '' });
   const { accessToken } = useAuth();
 
   const validatePrices = (): boolean => {
-    const newErrors = { pricingMin: '', pricingMax: '' };
+    const newErrors = { pricingMax: '', pricingMin: '' };
     let isValid = true;
 
     // Check if fields are empty
@@ -77,8 +74,8 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
       await api.patch(
         `/oldPhones/assign-Price/${phoneId}`,
         {
-          pricingMin: parseFloat(pricingMin),
           pricingMax: parseFloat(pricingMax),
+          pricingMin: parseFloat(pricingMin),
         },
         {
           headers: { Authorization: `Bearer ${accessToken}` },
@@ -90,7 +87,7 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
       // Reset form
       setPricingMin('');
       setPricingMax('');
-      setErrors({ pricingMin: '', pricingMax: '' });
+      setErrors({ pricingMax: '', pricingMin: '' });
 
       // Call success callback and close modal
       onSuccess();
@@ -106,7 +103,7 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
   const handleClose = () => {
     setPricingMin('');
     setPricingMax('');
-    setErrors({ pricingMin: '', pricingMax: '' });
+    setErrors({ pricingMax: '', pricingMin: '' });
     onClose();
   };
 
@@ -205,9 +202,7 @@ export function AddPricingModal({ visible, onClose, phoneId, phoneName, onSucces
         <View className="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-4 mb-6">
           <View className="flex-row items-center mb-2">
             <FontAwesome name="info-circle" size={16} color="#8b5cf6" />
-            <Text className="text-sm font-semibold text-purple-700 dark:text-purple-300 ml-2">
-              Price Range Preview
-            </Text>
+            <Text className="text-sm font-semibold text-purple-700 dark:text-purple-300 ml-2">Price Range Preview</Text>
           </View>
           <Text className="text-2xl font-bold text-purple-600 dark:text-purple-400">
             ₹{parseFloat(pricingMin).toLocaleString('en-IN')} - ₹{parseFloat(pricingMax).toLocaleString('en-IN')}

@@ -18,7 +18,10 @@ export function FullScreenSkeleton({ showHeader = true }: FullScreenSkeletonProp
           </>
         ) : null}
         {Array.from({ length: 5 }).map((_, index) => (
-          <View key={`fullscreen-skeleton-${index}`} className="mb-4 rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
+          <View
+            key={`fullscreen-skeleton-${index}`}
+            className="mb-4 rounded-2xl border border-gray-200 dark:border-gray-800 p-4"
+          >
             <SkeletonBlock width="42%" height={16} className="mb-2" />
             <SkeletonBlock width="80%" height={14} className="mb-2" />
             <SkeletonBlock width="65%" height={14} />

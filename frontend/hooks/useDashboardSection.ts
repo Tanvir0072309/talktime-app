@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import dashboardService, { type AdminDashboardInclude } from '@/services/dashboard.service';
 
 type UseDashboardSectionOptions = {
@@ -15,12 +16,12 @@ type UseDashboardSectionOptions = {
 
 export function useDashboardSection<TResponse>({
   accessToken,
+  immediate = true,
   include,
   limit,
   period,
-  immediate = true,
-  revalidateOnFocus = true,
   revalidateIntervalMs = 0,
+  revalidateOnFocus = true,
 }: UseDashboardSectionOptions) {
   const includeToken = useMemo(() => [...include].sort().join(','), [include]);
   const stableInclude = useMemo(
@@ -73,8 +74,10 @@ export function useDashboardSection<TResponse>({
   }, [accessToken, fetchSection]);
 
   useEffect(() => {
-    if (!immediate || !accessToken) return;
-    void fetchSection();
+    return scheduleAfterRender(() => {
+      if (!immediate || !accessToken) return;
+      void fetchSection();
+    });
   }, [accessToken, fetchSection, immediate]);
 
   useEffect(() => {

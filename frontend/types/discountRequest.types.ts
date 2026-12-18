@@ -15,35 +15,35 @@ export enum DiscountStatus {
 
 export interface DiscountRequest {
   id: number;
-  inventoryType: InventoryType;
+  createdAt: string;
   inventoryId: number;
   customerName?: string;
   originalPrice: number;
   requestedPrice: number;
   status: DiscountStatus;
+  inventoryType: InventoryType;
   store: { id: number; name: string };
   employee: { id: number; name: string };
-  createdAt: string;
 }
 
 export interface DiscountRequestDetails extends DiscountRequest {
+  storeId: number;
+  updatedAt: string;
+  employeeId: number;
   discountId?: number;
   adminComment?: string;
   modifiedPrice?: number;
   phoneVariantId?: number;
   phoneVariant?: { id: number; ram: string; storage: string; color: string };
-  storeId: number;
-  employeeId: number;
-  updatedAt: string;
 }
 
 export interface DiscountRequestFormData {
-  inventoryType: InventoryType;
+  storeId: string;
   inventoryId: string;
+  discountId?: string;
   customerName?: string;
   originalPrice: string;
   requestedPrice: string;
   phoneVariantId?: string;
-  storeId: string;
-  discountId?: string;
+  inventoryType: InventoryType;
 }

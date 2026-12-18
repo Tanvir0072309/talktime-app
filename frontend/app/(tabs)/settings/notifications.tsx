@@ -1,8 +1,30 @@
-import { useState, useEffect, useRef } from 'react';
-import { View, Text, Switch, ScrollView, AppState, Linking, Alert } from 'react-native';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Constants from 'expo-constants';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { useState, useEffect, useRef } from 'react';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { View, Text, Switch, ScrollView, AppState, Linking, Alert } from 'react-native';
+
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+const ToggleItem = ({ color, desc, icon, onValueChange, title, value }: any) => (
+  <View className="flex-row items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800 last:border-0">
+    <View className="flex-row items-center flex-1 pr-4">
+      <View
+        className={`w-10 h-10 rounded-full bg-${color}-100 dark:bg-${color}-900/20 items-center justify-center mr-3`}
+      >
+        <FontAwesome name={icon} size={18} color={value ? '#10B981' : '#9CA3AF'} />
+      </View>
+      <View className="flex-1">
+        <Text className="text-base font-semibold text-gray-900 dark:text-white">{title}</Text>
+        <Text className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-4">{desc}</Text>
+      </View>
+    </View>
+    <Switch
+      trackColor={{ false: '#767577', true: '#8B5CF6' }}
+      thumbColor={'#fff'}
+      onValueChange={onValueChange}
+      value={value}
+    />
+  </View>
+);
 
 export default function NotificationsScreen() {
   const [systemPermission, setSystemPermission] = useState(false);
@@ -23,49 +45,29 @@ export default function NotificationsScreen() {
   };
 
   useEffect(() => {
-    checkPermissions();
+    return scheduleAfterRender(() => {
+      checkPermissions();
 
-    // Re-check when user comes back from Settings app
-    const subscription = AppState.addEventListener('change', nextAppState => {
-      if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
-        checkPermissions();
-      }
-      appState.current = nextAppState;
+      // Re-check when user comes back from Settings app
+      const subscription = AppState.addEventListener('change', nextAppState => {
+        if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
+          checkPermissions();
+        }
+        appState.current = nextAppState;
+      });
+
+      return () => {
+        subscription.remove();
+      };
     });
-
-    return () => {
-      subscription.remove();
-    };
   }, []);
 
   const handleSystemToggle = () => {
     Alert.alert('System Settings', 'To change notification permissions, you must go to your device settings.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Open Settings', onPress: () => Linking.openSettings() },
+      { style: 'cancel', text: 'Cancel' },
+      { onPress: () => Linking.openSettings(), text: 'Open Settings' },
     ]);
   };
-
-  const ToggleItem = ({ title, desc, value, onValueChange, icon, color }: any) => (
-    <View className="flex-row items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800 last:border-0">
-      <View className="flex-row items-center flex-1 pr-4">
-        <View
-          className={`w-10 h-10 rounded-full bg-${color}-100 dark:bg-${color}-900/20 items-center justify-center mr-3`}
-        >
-          <FontAwesome name={icon} size={18} color={value ? '#10B981' : '#9CA3AF'} />
-        </View>
-        <View className="flex-1">
-          <Text className="text-base font-semibold text-gray-900 dark:text-white">{title}</Text>
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-4">{desc}</Text>
-        </View>
-      </View>
-      <Switch
-        trackColor={{ false: '#767577', true: '#8B5CF6' }}
-        thumbColor={'#fff'}
-        onValueChange={onValueChange}
-        value={value}
-      />
-    </View>
-  );
 
   return (
     <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950 px-6">

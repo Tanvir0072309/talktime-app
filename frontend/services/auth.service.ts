@@ -1,6 +1,6 @@
-import { createCrudService } from '@/services/core/request';
-
 import type { RequestConfig, RequestOptions } from '@/services/core/types';
+
+import { createCrudService } from '@/services/core/request';
 
 const crud = createCrudService('Auth request failed');
 
@@ -16,58 +16,55 @@ type SignupPayload = {
 
 const authService = {
   ...crud,
-  login: (payload: LoginPayload, options?: RequestOptions) =>
-    crud.post('/auth/login', payload, undefined, {
+  changePassword: (payload: { newPassword: string; confirmPassword: string }, options?: RequestOptions) =>
+    crud.post('/auth/change-password', payload, undefined, {
       ...(options || {}),
-      context: { action: 'Login failed', endpoint: '/auth/login' },
-    }),
-  signup: (payload: SignupPayload, options?: RequestOptions) =>
-    crud.post('/auth/signup', payload, undefined, {
-      ...(options || {}),
-      context: { action: 'Signup failed', endpoint: '/auth/signup' },
-    }),
-  refreshToken: (refreshToken: string, options?: RequestOptions) =>
-    crud.post('/auth/refresh-token', { refreshToken }, undefined, {
-      ...(options || {}),
-      context: { action: 'Token refresh failed', endpoint: '/auth/refresh-token' },
+      context: { action: 'Change password failed', endpoint: '/auth/change-password' },
     }),
   forgotPassword: (email: string, options?: RequestOptions) =>
     crud.post('/auth/forgot-password', { email }, undefined, {
       ...(options || {}),
       context: { action: 'Forgot password failed', endpoint: '/auth/forgot-password' },
     }),
-  verifySignupOtp: (email: string, otp: string, options?: RequestOptions) =>
-    crud.post('/auth/verify-otp', { email, otp }, undefined, {
+  login: (payload: LoginPayload, options?: RequestOptions) =>
+    crud.post('/auth/login', payload, undefined, {
       ...(options || {}),
-      context: { action: 'OTP verification failed', endpoint: '/auth/verify-otp' },
+      context: { action: 'Login failed', endpoint: '/auth/login' },
     }),
-  resendSignupOtp: (email: string, options?: RequestOptions) =>
-    crud.post('/auth/resend-signup-otp', { email }, undefined, {
+  refreshToken: (refreshToken: string, options?: RequestOptions) =>
+    crud.post('/auth/refresh-token', { refreshToken }, undefined, {
       ...(options || {}),
-      context: { action: 'Resend OTP failed', endpoint: '/auth/resend-signup-otp' },
-    }),
-  verifyForgotPasswordOtp: (email: string, otp: string, options?: RequestOptions) =>
-    crud.post('/auth/verify-forgot-password-otp', { email, otp }, undefined, {
-      ...(options || {}),
-      context: { action: 'OTP verification failed', endpoint: '/auth/verify-forgot-password-otp' },
+      context: { action: 'Token refresh failed', endpoint: '/auth/refresh-token' },
     }),
   resendForgotPasswordOtp: (email: string, options?: RequestOptions) =>
     crud.post('/auth/resend-forgot-password-otp', { email }, undefined, {
       ...(options || {}),
       context: { action: 'Resend OTP failed', endpoint: '/auth/resend-forgot-password-otp' },
     }),
+  resendSignupOtp: (email: string, options?: RequestOptions) =>
+    crud.post('/auth/resend-signup-otp', { email }, undefined, {
+      ...(options || {}),
+      context: { action: 'Resend OTP failed', endpoint: '/auth/resend-signup-otp' },
+    }),
   resetPassword: (payload: { email: string; newPassword: string; otp: string }, options?: RequestOptions) =>
     crud.post('/auth/reset-password', payload, undefined, {
       ...(options || {}),
       context: { action: 'Reset password failed', endpoint: '/auth/reset-password' },
     }),
-  changePassword: (
-    payload: { newPassword: string; confirmPassword: string },
-    options?: RequestOptions,
-  ) =>
-    crud.post('/auth/change-password', payload, undefined, {
+  signup: (payload: SignupPayload, options?: RequestOptions) =>
+    crud.post('/auth/signup', payload, undefined, {
       ...(options || {}),
-      context: { action: 'Change password failed', endpoint: '/auth/change-password' },
+      context: { action: 'Signup failed', endpoint: '/auth/signup' },
+    }),
+  verifyForgotPasswordOtp: (email: string, otp: string, options?: RequestOptions) =>
+    crud.post('/auth/verify-forgot-password-otp', { email, otp }, undefined, {
+      ...(options || {}),
+      context: { action: 'OTP verification failed', endpoint: '/auth/verify-forgot-password-otp' },
+    }),
+  verifySignupOtp: (email: string, otp: string, options?: RequestOptions) =>
+    crud.post('/auth/verify-otp', { email, otp }, undefined, {
+      ...(options || {}),
+      context: { action: 'OTP verification failed', endpoint: '/auth/verify-otp' },
     }),
   withConfigGet: <TResponse = unknown, TData = unknown>(
     url: string,

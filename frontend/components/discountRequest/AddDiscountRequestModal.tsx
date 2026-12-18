@@ -2,15 +2,16 @@
 
 import { useState, useRef } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
-import { Modal, ScrollView, View, Text, TextInput, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Picker } from '@react-native-picker/picker';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import api from '@/services/discountRequest.service';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Modal, ScrollView, View, Text, TextInput, Pressable } from 'react-native';
+
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import api from '@/services/discountRequest.service';
 import { InputField } from '@/components/ui/InputField';
-import { DiscountRequestFormData, DiscountStatus, InventoryType } from '@/types/discountRequest.types';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { DiscountRequestFormData, InventoryType } from '@/types/discountRequest.types';
 
 interface AddDiscountRequestModalProps {
   isDark: boolean;
@@ -21,19 +22,19 @@ interface AddDiscountRequestModalProps {
 
 export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = ({
   isDark,
-  visible,
   onClose,
   onDiscountRequestAdded,
+  visible,
 }) => {
   const [formData, setFormData] = useState<DiscountRequestFormData>({
-    inventoryType: InventoryType.NEW_PHONE,
-    inventoryId: '',
     customerName: '',
-    originalPrice: '',
-    requestedPrice: '',
-    phoneVariantId: '',
-    storeId: '',
     discountId: '',
+    inventoryId: '',
+    inventoryType: InventoryType.NEW_PHONE,
+    originalPrice: '',
+    phoneVariantId: '',
+    requestedPrice: '',
+    storeId: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof DiscountRequestFormData, string>>>({});
   const [loading, setLoading] = useState(false);
@@ -74,14 +75,14 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
     try {
       setLoading(true);
       const payload = {
-        inventoryType: formData.inventoryType,
-        inventoryId: Number(formData.inventoryId),
         customerName: formData.customerName || undefined,
-        originalPrice: Number(formData.originalPrice),
-        requestedPrice: Number(formData.requestedPrice),
-        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
-        storeId: Number(formData.storeId),
         discountId: formData.discountId ? Number(formData.discountId) : undefined,
+        inventoryId: Number(formData.inventoryId),
+        inventoryType: formData.inventoryType,
+        originalPrice: Number(formData.originalPrice),
+        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
+        requestedPrice: Number(formData.requestedPrice),
+        storeId: Number(formData.storeId),
       };
       const response = await api.post('/discount-requests/add', payload, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -89,18 +90,18 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
       notifySuccess('Discount Request Added', 'Discount request created successfully');
       onDiscountRequestAdded(response.data.discountRequest.id.toString());
       setFormData({
-        inventoryType: InventoryType.NEW_PHONE,
-        inventoryId: '',
         customerName: '',
-        originalPrice: '',
-        requestedPrice: '',
-        phoneVariantId: '',
-        storeId: '',
         discountId: '',
+        inventoryId: '',
+        inventoryType: InventoryType.NEW_PHONE,
+        originalPrice: '',
+        phoneVariantId: '',
+        requestedPrice: '',
+        storeId: '',
       });
       setErrors({});
       onClose();
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to add discount request.', { title: 'Error' });
     } finally {
       setLoading(false);
@@ -116,14 +117,14 @@ export const AddDiscountRequestModal: React.FC<AddDiscountRequestModalProps> = (
               <Pressable
                 onPress={() => {
                   setFormData({
-                    inventoryType: InventoryType.NEW_PHONE,
-                    inventoryId: '',
                     customerName: '',
-                    originalPrice: '',
-                    requestedPrice: '',
-                    phoneVariantId: '',
-                    storeId: '',
                     discountId: '',
+                    inventoryId: '',
+                    inventoryType: InventoryType.NEW_PHONE,
+                    originalPrice: '',
+                    phoneVariantId: '',
+                    requestedPrice: '',
+                    storeId: '',
                   });
                   setErrors({});
                   onClose();

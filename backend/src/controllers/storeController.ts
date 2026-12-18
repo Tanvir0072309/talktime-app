@@ -13,8 +13,8 @@ import {
   paginatedResponse,
   unauthorizedResponse,
 } from '../utils/apiResponse';
-import { buildExportPayload } from '../utils/exportFile';
 import { decrypt, encrypt } from '../utils/encryption';
+import { buildExportPayload } from '../utils/exportFile';
 
 export const addStore = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -361,7 +361,7 @@ export const exportStores = async (req: Request, res: Response): Promise<void> =
       search?: string;
       state?: string;
     };
-    const requesterStoreId = req.user?.role === 'ADMIN' ? null : req.user?.storeId ?? null;
+    const requesterStoreId = req.user?.role === 'ADMIN' ? null : (req.user?.storeId ?? null);
 
     if (req.user?.role !== 'ADMIN' && !requesterStoreId) {
       forbiddenResponse(res, 'A store assignment is required to export stores');
@@ -406,7 +406,7 @@ export const exportStores = async (req: Request, res: Response): Promise<void> =
       },
     });
 
-    const rows = stores.map(item => ({
+    const rows = stores.map((item) => ({
       address: item.address ?? '',
       city: item.city ?? '',
       createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : '',
@@ -485,7 +485,13 @@ export const updateWhatsAppConfig = async (req: Request, res: Response): Promise
       'WhatsApp configuration updated successfully'
     );
   } catch (error) {
-    errorResponse(res, 'Failed to update WhatsApp configuration', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to update WhatsApp configuration',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };
 
@@ -534,7 +540,13 @@ export const getWhatsAppConfigStatus = async (req: Request, res: Response): Prom
       'WhatsApp configuration status retrieved'
     );
   } catch (error) {
-    errorResponse(res, 'Failed to get WhatsApp configuration status', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to get WhatsApp configuration status',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };
 
@@ -562,7 +574,11 @@ export const testWhatsAppConnection = async (req: Request, res: Response): Promi
       return;
     }
 
-    if (!store.whatsappPhoneNumberId || !store.whatsappBusinessAccId || !store.whatsappAccessToken) {
+    if (
+      !store.whatsappPhoneNumberId ||
+      !store.whatsappBusinessAccId ||
+      !store.whatsappAccessToken
+    ) {
       badRequestResponse(res, 'WhatsApp is not configured for this store');
       return;
     }
@@ -572,7 +588,12 @@ export const testWhatsAppConnection = async (req: Request, res: Response): Promi
     try {
       decryptedToken = decrypt(store.whatsappAccessToken);
     } catch {
-      errorResponse(res, 'Failed to decrypt WhatsApp credentials. Please reconfigure.', 400, 'DECRYPT_ERROR');
+      errorResponse(
+        res,
+        'Failed to decrypt WhatsApp credentials. Please reconfigure.',
+        400,
+        'DECRYPT_ERROR'
+      );
       return;
     }
 
@@ -662,6 +683,12 @@ export const clearWhatsAppConfig = async (req: Request, res: Response): Promise<
       'WhatsApp configuration cleared successfully'
     );
   } catch (error) {
-    errorResponse(res, 'Failed to clear WhatsApp configuration', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to clear WhatsApp configuration',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };

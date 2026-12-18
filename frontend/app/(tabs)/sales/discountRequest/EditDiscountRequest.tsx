@@ -1,30 +1,30 @@
-import { useState, useRef, useEffect } from 'react';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ScrollView, View, Text, TextInput, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Picker } from '@react-native-picker/picker';
 import { useColorScheme } from 'nativewind';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { useState, useRef, useEffect } from 'react';
+import { Picker } from '@react-native-picker/picker';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View, Text, TextInput } from 'react-native';
 
-import api from '@/services/discountRequest.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import api from '@/services/discountRequest.service';
 import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { CommonHeader } from '@/components/common/CommonHeader';
-import { DiscountRequestDetails, DiscountRequestFormData, InventoryType } from '@/types/discountRequest.types';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { useDiscountRequestRouteBase } from '@/components/discountRequest/useDiscountRequestRouteBase';
+import { DiscountRequestDetails, DiscountRequestFormData, InventoryType } from '@/types/discountRequest.types';
 
 export default function EditDiscountRequest() {
   const [formData, setFormData] = useState<DiscountRequestFormData>({
-    inventoryType: InventoryType.OLD_PHONE,
-    inventoryId: '',
     customerName: '',
-    originalPrice: '',
-    requestedPrice: '',
-    phoneVariantId: '',
-    storeId: '',
     discountId: '',
+    inventoryId: '',
+    inventoryType: InventoryType.OLD_PHONE,
+    originalPrice: '',
+    phoneVariantId: '',
+    requestedPrice: '',
+    storeId: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof DiscountRequestFormData, string>>>({});
   const [loading, setLoading] = useState(true);
@@ -58,16 +58,16 @@ export default function EditDiscountRequest() {
           return;
         }
         setFormData({
-          inventoryType: request.inventoryType,
-          inventoryId: request.inventoryId.toString(),
           customerName: request.customerName || '',
-          originalPrice: request.originalPrice.toString(),
-          requestedPrice: request.requestedPrice.toString(),
-          phoneVariantId: request.phoneVariantId?.toString() || '',
-          storeId: request.storeId.toString(),
           discountId: request.discountId?.toString() || '',
+          inventoryId: request.inventoryId.toString(),
+          inventoryType: request.inventoryType,
+          originalPrice: request.originalPrice.toString(),
+          phoneVariantId: request.phoneVariantId?.toString() || '',
+          requestedPrice: request.requestedPrice.toString(),
+          storeId: request.storeId.toString(),
         });
-      } catch (error: any) {
+      } catch {
         notifyError('Failed to load discount request.', { title: 'Error' });
         router.push(baseHref as any);
       } finally {
@@ -78,7 +78,7 @@ export default function EditDiscountRequest() {
     if (accessToken && id) {
       fetchDiscountRequest();
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, baseHref, router]);
 
   const handleInputChange = (key: keyof DiscountRequestFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -107,21 +107,21 @@ export default function EditDiscountRequest() {
     try {
       setSubmitLoading(true);
       const payload = {
-        inventoryType: formData.inventoryType,
-        inventoryId: Number(formData.inventoryId),
         customerName: formData.customerName || undefined,
-        originalPrice: Number(formData.originalPrice),
-        requestedPrice: Number(formData.requestedPrice),
-        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
-        storeId: Number(formData.storeId),
         discountId: formData.discountId ? Number(formData.discountId) : undefined,
+        inventoryId: Number(formData.inventoryId),
+        inventoryType: formData.inventoryType,
+        originalPrice: Number(formData.originalPrice),
+        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
+        requestedPrice: Number(formData.requestedPrice),
+        storeId: Number(formData.storeId),
       };
       await api.patch(`/discountRequests/${id}`, payload, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       notifySuccess('Discount Request Updated', 'Discount request updated successfully');
       router.push(`${baseHref}/DiscountRequestProfile?id=${id}` as any);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to update discount request.', { title: 'Error' });
     } finally {
       setSubmitLoading(false);
@@ -129,8 +129,6 @@ export default function EditDiscountRequest() {
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">

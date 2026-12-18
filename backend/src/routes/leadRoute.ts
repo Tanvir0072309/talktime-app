@@ -37,7 +37,7 @@ router.use(authenticate);
 router.post(
   '/add',
   authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']),
-  validateRequest({ body: createLeadSchema as any }),
+  validateRequest({ body: createLeadSchema }),
   createLead
 );
 router.post(
@@ -61,8 +61,16 @@ router.post(
 router.post('/automation/run', authorize(['ADMIN', 'STORE_MANAGER']), runLeadAutomationSweep);
 
 router.get('/', authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']), listLeads);
-router.post('/:id/recompute-score', authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']), recomputeLeadScoreEndpoint);
-router.get('/:id/intelligence', authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']), getLeadIntelligenceEndpoint);
+router.post(
+  '/:id/recompute-score',
+  authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']),
+  recomputeLeadScoreEndpoint
+);
+router.get(
+  '/:id/intelligence',
+  authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']),
+  getLeadIntelligenceEndpoint
+);
 router.post(
   '/:id/notes',
   authorize(['ADMIN', 'EMPLOYEE', 'STORE_MANAGER']),

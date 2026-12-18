@@ -1,10 +1,7 @@
-import { useColorScheme } from 'nativewind';
 import { useState, useEffect, useRef } from 'react';
+import { View, ScrollView, TextInput } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { View, ActivityIndicator, ScrollView, Pressable, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 import type { Variant } from '@/types/newPhone.types';
 import type { NewPhoneFormData as FormData } from '@/types/newPhone.types';
@@ -12,7 +9,9 @@ import type { NewPhoneFormData as FormData } from '@/types/newPhone.types';
 import api from '@/services/newPhone.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { VariantModal } from '@/components/newPhone/VariantModal';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { VariantsSection } from '@/components/newPhone/VariantsSection';
 import { PhoneDetailsSection } from '@/components/newPhone/PhoneDetailsSection';
 import { SpecificationsSection } from '@/components/newPhone/SpecificationsSection';
@@ -127,8 +126,7 @@ export default function EditNewPhone() {
   });
   const [editingVariantIndex, setEditingVariantIndex] = useState<number | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const { accessToken } = useAuth();
@@ -249,11 +247,10 @@ export default function EditNewPhone() {
       notifyError('Please log in to edit phone details.', { title: 'Authentication Error' });
       router.push('/auth/login');
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   const handleInputChange = (key: keyof FormData, value: string | boolean | string[] | { [key: string]: string }) => {
-    const nextValue =
-      typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
+    const nextValue = typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
     setFormData(prev => ({ ...prev, [key]: nextValue }));
     setErrors(prev => ({ ...prev, [key]: '' }));
   };
@@ -267,8 +264,7 @@ export default function EditNewPhone() {
   };
 
   const handleVariantChange = (key: keyof Variant, value: string | boolean) => {
-    const nextValue =
-      typeof value === 'string' && numericVariantFields.has(key) ? sanitizeNumericInput(value) : value;
+    const nextValue = typeof value === 'string' && numericVariantFields.has(key) ? sanitizeNumericInput(value) : value;
     setCurrentVariant(prev => ({ ...prev, [key]: nextValue }));
   };
 
@@ -355,7 +351,7 @@ export default function EditNewPhone() {
       }));
 
       const baseVariantIndex = variants.findIndex(variant =>
-        resolvedBaseVariantId ? variant.id === resolvedBaseVariantId : variant.isBase
+        resolvedBaseVariantId ? variant.id === resolvedBaseVariantId : variant.isBase,
       );
 
       if (baseVariantIndex >= 0) {
@@ -440,14 +436,12 @@ export default function EditNewPhone() {
       notifySuccess('Phone Deleted', 'Phone deactivated successfully');
       setDeleteModalVisible(false);
       router.push('/(tabs)/newPhone');
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to delete phone.', { title: 'Error' });
     }
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!phone) {
     return null;

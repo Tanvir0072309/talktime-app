@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import * as ImagePicker from 'expo-image-picker';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { View, Text, Pressable, Image } from 'react-native';
 
 import { notifyError } from '@/lib/toast';

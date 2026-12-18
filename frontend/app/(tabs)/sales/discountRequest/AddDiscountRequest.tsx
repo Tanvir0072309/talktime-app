@@ -1,30 +1,32 @@
-import { useState, useRef } from 'react';
 import { useRouter } from 'expo-router';
-import { ScrollView, View, Text, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Picker } from '@react-native-picker/picker';
+import { useState, useRef } from 'react';
 import { useColorScheme } from 'nativewind';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import api from '@/services/discountRequest.service';
+import { Picker } from '@react-native-picker/picker';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View, Text, TextInput } from 'react-native';
+
+import type { SaleLineItem } from '@/types/sale.types';
+
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import api from '@/services/discountRequest.service';
 import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { CommonHeader } from '@/components/common/CommonHeader';
 import { InventorySelector } from '@/components/sale/InventorySelector';
 import { DiscountRequestFormData, InventoryType } from '@/types/discountRequest.types';
-import type { SaleLineItem } from '@/types/sale.types';
 import { useDiscountRequestRouteBase } from '@/components/discountRequest/useDiscountRequestRouteBase';
 
 export default function AddDiscountRequest() {
   const [formData, setFormData] = useState<DiscountRequestFormData>({
-    inventoryType: '' as InventoryType,
-    inventoryId: '',
     customerName: '',
-    originalPrice: '',
-    requestedPrice: '',
-    phoneVariantId: '',
-    storeId: '',
     discountId: '',
+    inventoryId: '',
+    inventoryType: '' as InventoryType,
+    originalPrice: '',
+    phoneVariantId: '',
+    requestedPrice: '',
+    storeId: '',
   });
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [errors, setErrors] = useState<Partial<Record<keyof DiscountRequestFormData, string>>>({});
@@ -90,21 +92,21 @@ export default function AddDiscountRequest() {
     try {
       setLoading(true);
       const payload = {
-        inventoryType: formData.inventoryType,
-        inventoryId: Number(formData.inventoryId),
         customerName: formData.customerName || undefined,
-        originalPrice: Number(formData.originalPrice),
-        requestedPrice: Number(formData.requestedPrice),
-        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
-        storeId: Number(formData.storeId),
         discountId: formData.discountId ? Number(formData.discountId) : undefined,
+        inventoryId: Number(formData.inventoryId),
+        inventoryType: formData.inventoryType,
+        originalPrice: Number(formData.originalPrice),
+        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
+        requestedPrice: Number(formData.requestedPrice),
+        storeId: Number(formData.storeId),
       };
-      const response = await api.post('/discountRequests/add', payload, {
+      await api.post('/discountRequests/add', payload, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       notifySuccess('Discount Request Added', 'Discount request created successfully');
       router.push(baseHref as any);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to add discount request.', { title: 'Error' });
     } finally {
       setLoading(false);
@@ -180,7 +182,7 @@ export default function AddDiscountRequest() {
                     size="small"
                     onPress={handleBack}
                     icon="arrow-left"
-                    style={{ marginTop: 20, flex: 1, marginRight: 8 }}
+                    style={{ flex: 1, marginRight: 8, marginTop: 20 }}
                   />
                   <Button
                     title="Next"
@@ -188,7 +190,7 @@ export default function AddDiscountRequest() {
                     size="small"
                     onPress={handleNext}
                     icon="arrow-right"
-                    style={{ marginTop: 20, flex: 1, marginLeft: 8 }}
+                    style={{ flex: 1, marginLeft: 8, marginTop: 20 }}
                   />
                 </View>
               </>

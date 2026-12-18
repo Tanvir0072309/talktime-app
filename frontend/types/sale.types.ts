@@ -30,19 +30,19 @@ export interface CardDetails {
 
 // --- Discounts (kept compatible with your API) ---
 export interface Discount {
-  requestId?: number;
-  linkedDiscountId?: number;
-  store?: any;
-  createdAt?: string;
-  employee?: any;
-  originalPrice?: number;
-  requestedPrice?: number;
-  modifiedPrice?: number;
-  phoneVariantId?: number;
-  status: string;
   id: number;
+  store?: any;
+  employee?: any;
+  status: string;
+  requestId?: number;
+  createdAt?: string;
   shopDiscount?: number;
+  originalPrice?: number;
+  modifiedPrice?: number;
+  requestedPrice?: number;
+  phoneVariantId?: number;
   companyDiscount?: number;
+  linkedDiscountId?: number;
   applicableTo: InventoryType[];
   discountType: 'FLAT' | 'PERCENTAGE';
 }
@@ -58,15 +58,15 @@ export interface Inventory {
 
 export interface OldPhoneInventory {
   id: number;
+  ram?: string;
   brand?: string;
   model?: string;
   color?: string;
-  storage?: string;
-  ram?: string;
-  finalPurchasePrice: number; // <- primary unit price shown for OLD_PHONE
   stock?: number;
-  store?: { id?: number; name?: string };
+  storage?: string;
   purchaseStatus?: string;
+  finalPurchasePrice: number; // <- primary unit price shown for OLD_PHONE
+  store?: { id?: number; name?: string };
 }
 
 // --- Multi-item cart line ---
@@ -90,19 +90,19 @@ export interface SaleLineItem {
   phoneVariantId?: string | null;
 
   /** Optional meta */
+  discount?: Discount;
   stock?: number | null;
   storeId?: number | null;
   storeName?: string | null;
-  discount?: Discount;
   purchaseStatus?: string | null;
 }
 
 // --- Cart-level form (customer + payment only) ---
 export interface SaleFormData {
-  customerId: string;
-  paymentMethod: PaymentMethod | '';
   upiId: string;
+  customerId: string;
   cardDetails: CardDetails | null;
+  paymentMethod: PaymentMethod | '';
   /** Optional future: link a cart-level discount ID */
   discountId?: string;
 }
@@ -130,11 +130,11 @@ export interface Sale {
 
 // --- Bulk create payloads (preferred new flow) ---
 export interface BulkSaleItem {
-  inventoryId: number;
-  inventoryType: InventoryType;
   quantity: number;
-  phoneVariantId?: number;
+  inventoryId: number;
   discountId?: number;
+  phoneVariantId?: number;
+  inventoryType: InventoryType;
 
   /** For OLD_PHONE we still send what we show: final purchase per unit (read-only on UI) */
   unitFinalPurchasePrice: number;
@@ -145,10 +145,10 @@ export interface BulkSaleItem {
 
 export interface BulkSaleRequest {
   customerId: number;
-  paymentMethod: PaymentMethod;
   upiId?: string | null;
-  cardDetails?: CardDetails | null;
   items: BulkSaleItem[];
+  paymentMethod: PaymentMethod;
+  cardDetails?: CardDetails | null;
   totals?: {
     purchaseSubtotal: number; // Σ(unitFinalPurchasePrice * qty)
     saleSubtotal: number; // Σ(unitSalePrice * qty)
@@ -164,7 +164,7 @@ export interface BulkSaleResponse {
 
 // --- (Optional) for UI: computed totals shape ---
 export interface CartTotals {
-  purchaseSubtotal: number;
-  saleSubtotal: number;
   net: number; // saleSubtotal - purchaseSubtotal
+  saleSubtotal: number;
+  purchaseSubtotal: number;
 }

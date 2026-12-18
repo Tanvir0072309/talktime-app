@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
-import { FullScreenSkeleton } from '@/components/feedback/FullScreenSkeleton';
 import { useAuth } from '@/context/AuthContext';
+import { FullScreenSkeleton } from '@/components/feedback/FullScreenSkeleton';
 
 const RoleRedirect = () => {
   const router = useRouter();
@@ -28,7 +28,7 @@ const RoleRedirect = () => {
       hasRedirected.current = true;
       router.replace('/auth/login');
     }
-  }, [role, loading]);
+  }, [role, loading, router]);
 
   if (loading || !role) {
     return <FullScreenSkeleton showHeader={false} />;

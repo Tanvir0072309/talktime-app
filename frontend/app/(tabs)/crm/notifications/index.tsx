@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'nativewind';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { InAppNotification } from '@/types/crm/notification.types';
 
 import { useAuth } from '@/context/AuthContext';
 import { notifyError, notifySuccess } from '@/lib/toast';
-import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
 import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
-import notificationsService from '@/services/crm/notifications.service';
+import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import notificationsService from '@/services/crm/notifications.service';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 export default function SalesNotificationsScreen() {
   const { accessToken } = useAuth();
@@ -34,9 +37,12 @@ export default function SalesNotificationsScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [accessToken]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [accessToken, loadEvent]);
 
   const markRead = async (id: number) => {
     if (!accessToken) return;
@@ -68,10 +74,7 @@ export default function SalesNotificationsScreen() {
 
       if (!normalizedSearch) return true;
 
-      const haystack = [item.title, item.message, item.type, item.entity]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
+      const haystack = [item.title, item.message, item.type, item.entity].filter(Boolean).join(' ').toLowerCase();
 
       return haystack.includes(normalizedSearch);
     });
@@ -82,26 +85,26 @@ export default function SalesNotificationsScreen() {
       <CrmIndexHeader
         addAction={{
           button: {
-            title: 'Add',
-            icon: 'plus',
             disabled: true,
+            icon: 'plus',
             onPress: () => {},
+            title: 'Add',
           },
         }}
         importAction={{
           button: {
-            title: 'Import',
-            icon: 'upload',
             disabled: true,
+            icon: 'upload',
             onPress: () => {},
+            title: 'Import',
           },
         }}
         exportAction={{
           button: {
-            title: 'Mark All',
-            icon: 'check',
             disabled: false,
+            icon: 'check',
             onPress: markAll,
+            title: 'Mark All',
             variant: 'success',
           },
         }}
@@ -117,7 +120,9 @@ export default function SalesNotificationsScreen() {
                 onPress={() => setReadFilter(option)}
                 className={`mr-2 rounded-lg px-4 py-3 ${readFilter === option ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'}`}
               >
-                <Text className={`${readFilter === option ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}>
+                <Text
+                  className={`${readFilter === option ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}
+                >
                   {option}
                 </Text>
               </Pressable>

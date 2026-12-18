@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { View, Text, ScrollView } from 'react-native';
-import { notifyError, notifySuccess } from '@/lib/toast';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import type { StoreForm } from '@/types/store.types';
+
 import api from '@/services/stores.service';
 import { useAuth } from '@/context/AuthContext';
-import { InputField } from '@/components/ui/InputField';
-import { addStoreSchema } from '@/validation/StoreValidation';
 import { Button } from '@/components/ui/Button';
+import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { addStoreSchema } from '@/validation/StoreValidation';
 
 const AddStore = () => {
   const { accessToken } = useAuth();
@@ -16,10 +18,10 @@ const AddStore = () => {
   const [form, setForm] = useState<StoreForm>({
     address: '',
     city: '',
+    googleMapsLink: '',
     name: '',
     pinCode: '',
     state: '',
-    googleMapsLink: '',
     whatsappLink: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof StoreForm, string>>>({});

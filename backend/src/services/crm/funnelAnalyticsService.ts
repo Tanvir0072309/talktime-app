@@ -1,6 +1,10 @@
-import { prisma } from '../../configs/database';
+import { PreferredPaymentMethod, InventoryType, type Prisma } from '@prisma/client';
 
-const toPercent = (value: number, total: number) => (total > 0 ? Number(((value / total) * 100).toFixed(2)) : 0);
+import { prisma } from '../../configs/database';
+import { ownValue } from '../../utils/ownValue';
+
+const toPercent = (value: number, total: number) =>
+  total > 0 ? Number(((value / total) * 100).toFixed(2)) : 0;
 
 export async function getFunnelAnalytics(input: {
   dateFrom?: Date;
@@ -11,16 +15,20 @@ export async function getFunnelAnalytics(input: {
   source?: string;
   storeId?: number;
 }) {
-  const leadWhere: any = {
+  const leadWhere: Prisma.LeadWhereInput = {
     isActive: true,
   };
 
   if (input.inventoryType) {
-    leadWhere.inventoryType = input.inventoryType;
+    leadWhere.inventoryType = {
+      in: Object.values(InventoryType).filter((value) => value === input.inventoryType),
+    };
   }
 
   if (input.paymentPref) {
-    leadWhere.preferredPaymentMethod = input.paymentPref;
+    leadWhere.preferredPaymentMethod = {
+      in: Object.values(PreferredPaymentMethod).filter((value) => value === input.paymentPref),
+    };
   }
   if (input.source) {
     leadWhere.leadSource = input.source;
@@ -61,11 +69,11 @@ export async function getFunnelAnalytics(input: {
 
   const total = leads.length;
   const stageCounts = {
-    PENDING: leads.filter(l => l.status === 'PENDING').length,
-    INTERESTED: leads.filter(l => l.status === 'INTERESTED').length,
-    NEGOTIATION: leads.filter(l => l.status === 'NEGOTIATION').length,
-    WON: leads.filter(l => l.status === 'WON').length,
-    LOST: leads.filter(l => ['LOST', 'CANCELLED', 'CLOSED'].includes(l.status)).length,
+    PENDING: leads.filter((l) => l.status === 'PENDING').length,
+    INTERESTED: leads.filter((l) => l.status === 'INTERESTED').length,
+    NEGOTIATION: leads.filter((l) => l.status === 'NEGOTIATION').length,
+    WON: leads.filter((l) => l.status === 'WON').length,
+    LOST: leads.filter((l) => ['LOST', 'CANCELLED', 'CLOSED'].includes(l.status)).length,
   };
 
   const stagePercentages = {
@@ -75,25 +83,28 @@ export async function getFunnelAnalytics(input: {
     WON_FROM_TOTAL: toPercent(stageCounts.WON, total),
   };
 
-  const periodMs = input.dateFrom && input.dateTo ? input.dateTo.getTime() - input.dateFrom.getTime() : 0;
-  const previousDateFrom = periodMs > 0 && input.dateFrom ? new Date(input.dateFrom.getTime() - periodMs) : undefined;
+  const periodMs =
+    input.dateFrom && input.dateTo ? input.dateTo.getTime() - input.dateFrom.getTime() : 0;
+  const previousDateFrom =
+    periodMs > 0 && input.dateFrom ? new Date(input.dateFrom.getTime() - periodMs) : undefined;
   const previousDateTo = input.dateFrom;
 
-  const previousCount = previousDateFrom && previousDateTo
-    ? await prisma.lead.count({
-        where: {
-          ...leadWhere,
-          createdAt: {
-            gte: previousDateFrom,
-            lt: previousDateTo,
+  const previousCount =
+    previousDateFrom && previousDateTo
+      ? await prisma.lead.count({
+          where: {
+            ...leadWhere,
+            createdAt: {
+              gte: previousDateFrom,
+              lt: previousDateTo,
+            },
           },
-        },
-      })
-    : null;
+        })
+      : null;
 
   const paymentBreakdown = leads.reduce<Record<string, number>>((acc, lead) => {
     const key = lead.preferredPaymentMethod || 'UNKNOWN';
-    acc[key] = (acc[key] || 0) + 1;
+    Object.assign(acc, { [key]: (ownValue(acc, key) ?? 0) + 1 });
     return acc;
   }, {});
 
@@ -101,7 +112,7 @@ export async function getFunnelAnalytics(input: {
     for (const followUp of lead.followUps) {
       if (!followUp.assignedToId) continue;
       const key = String(followUp.assignedToId);
-      acc[key] = (acc[key] || 0) + 1;
+      Object.assign(acc, { [key]: (ownValue(acc, key) ?? 0) + 1 });
     }
     return acc;
   }, {});
@@ -110,7 +121,7 @@ export async function getFunnelAnalytics(input: {
     for (const followUp of lead.followUps) {
       if (!followUp.storeId) continue;
       const key = String(followUp.storeId);
-      acc[key] = (acc[key] || 0) + 1;
+      Object.assign(acc, { [key]: (ownValue(acc, key) ?? 0) + 1 });
     }
     return acc;
   }, {});

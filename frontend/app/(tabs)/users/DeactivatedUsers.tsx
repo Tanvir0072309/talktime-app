@@ -4,14 +4,18 @@ import React, { useEffect, useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View, Text, TextInput, FlatList, Pressable } from 'react-native';
-import { notifyError, notifySuccess } from '@/lib/toast';
+
 import type { User } from '@/types/user.types';
 
 import api from '@/services/users.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 const DeactivatedUsers = () => {
   const { colorScheme } = useColorScheme();
@@ -40,23 +44,26 @@ const DeactivatedUsers = () => {
       });
       setUsers(res.data.users);
       setTotalPages(res.data.pagination.totalPages);
-    } catch (err) {
+    } catch {
       notifyError('Failed to fetch deactivated users', { title: 'Error' });
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchUsersEvent = useEventCallback((...args: Parameters<typeof fetchUsers>) => fetchUsers(...args));
   useEffect(() => {
-    if (isStoreManager) {
-      router.replace(storeId ? `/(tabs)/stores/StoreUsers?id=${storeId}` : '/(tabs)/stores');
-      return;
-    }
+    return scheduleAfterRender(() => {
+      if (isStoreManager) {
+        router.replace(storeId ? `/(tabs)/stores/StoreUsers?id=${storeId}` : '/(tabs)/stores');
+        return;
+      }
 
-    if (accessToken) {
-      fetchUsers();
-    }
-  }, [accessToken, page, search, isStoreManager, storeId]);
+      if (accessToken) {
+        fetchUsersEvent();
+      }
+    });
+  }, [accessToken, page, search, isStoreManager, storeId, fetchUsersEvent, router]);
 
   if (isStoreManager) {
     return <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" />;
@@ -73,7 +80,7 @@ const DeactivatedUsers = () => {
       );
       notifySuccess('Success', 'User restored');
       fetchUsers();
-    } catch (err) {
+    } catch {
       notifyError('Failed to restore user', { title: 'Error' });
     }
   };

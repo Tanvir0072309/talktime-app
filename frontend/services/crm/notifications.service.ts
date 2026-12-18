@@ -36,10 +36,14 @@ const notificationsService = {
       context: { action: 'Register notification device failed', endpoint: '/notifications/devices' },
     }),
   unregisterDevice: <TResponse = any>(payload: { token: string }, options?: RequestOptions) =>
-    crud.delete<TResponse>('/notifications/devices', { data: payload }, {
-      ...(options || {}),
-      context: { action: 'Unregister notification device failed', endpoint: '/notifications/devices' },
-    }),
+    crud.delete<TResponse>(
+      '/notifications/devices',
+      { data: payload },
+      {
+        ...(options || {}),
+        context: { action: 'Unregister notification device failed', endpoint: '/notifications/devices' },
+      },
+    ),
 };
 
 export default notificationsService;

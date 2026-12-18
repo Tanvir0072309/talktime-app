@@ -1,29 +1,22 @@
 // components/dashboard/SalesByMonth.tsx
 import { useEffect, useState } from 'react';
-import { notifyError } from '@/lib/toast';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  Dimensions,
-  Pressable,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
+import { View, Text, Dimensions, Pressable, Modal, ScrollView } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+
+import { notifyError } from '@/lib/toast';
 import api from '@/services/dashboard.service';
 import { useAuth } from '@/context/AuthContext';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
 
 interface MonthlySale {
-  month: number;
   year: number;
-  totalRevenue: number;
+  month: number;
   totalSales: number;
+  totalRevenue: number;
   totalQuantity: number;
   byType: {
     NEW_PHONE: { revenue: number; quantity: number; sales: number };
@@ -46,16 +39,14 @@ const screenWidth = Dimensions.get('window').width;
 export const SalesByMonth = ({ initialData = null, loading: externalLoading = false }: SalesByMonthProps) => {
   const { accessToken } = useAuth();
   const [monthlySales, setMonthlySales] = useState<SalesByMonthData | null>(initialData);
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [startMonth, setStartMonth] = useState('1');
-  const [endMonth, setEndMonth] = useState('12');
+  const [year] = useState(new Date().getFullYear());
+  const [startMonth] = useState('1');
+  const [endMonth] = useState('12');
   const [inventoryType, setInventoryType] = useState<'NEW_PHONE' | 'OLD_PHONE' | 'OTHER_INVENTORY' | 'ALL'>('ALL');
   const [loading, setLoading] = useState(!initialData);
-  const [isRangeModalVisible, setIsRangeModalVisible] = useState(false);
+  const [, setIsRangeModalVisible] = useState(false);
   const [isBreakdownModalVisible, setIsBreakdownModalVisible] = useState(false);
-  const [tempYear, setTempYear] = useState(year);
-  const [tempStartMonth, setTempStartMonth] = useState(startMonth);
-  const [tempEndMonth, setTempEndMonth] = useState(endMonth);
+
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -65,24 +56,32 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
   }));
 
   useEffect(() => {
-    setMonthlySales(initialData);
-    setLoading(!initialData);
+    return scheduleAfterRender(() => {
+      setMonthlySales(initialData);
+      setLoading(!initialData);
+    });
   }, [initialData]);
 
   useEffect(() => {
     const fetchMonthlySales = async () => {
       if (!accessToken) return;
-      if (initialData && year === new Date().getFullYear() && startMonth === '1' && endMonth === '12' && inventoryType === 'ALL') {
+      if (
+        initialData &&
+        year === new Date().getFullYear() &&
+        startMonth === '1' &&
+        endMonth === '12' &&
+        inventoryType === 'ALL'
+      ) {
         return;
       }
       setLoading(true);
       try {
         const response = await api.get('/salesAnalytics/by-month', {
           headers: { Authorization: `Bearer ${accessToken}` },
-          params: { year, startMonth, endMonth, inventoryType },
+          params: { endMonth, inventoryType, startMonth, year },
         });
         setMonthlySales(response.data);
-      } catch (error: any) {
+      } catch {
         notifyError('Failed to load monthly sales', { title: 'Error' });
       } finally {
         setLoading(false);
@@ -110,8 +109,6 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
 
   if (loading || externalLoading) return <CardSkeleton />;
 
-
-
   if (!monthlySales || !monthlySales.sales.length) {
     return (
       <View className="p-8 bg-white dark:bg-gray-900 rounded-2xl items-center">
@@ -135,14 +132,14 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
   const chartConfig = {
     backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
     backgroundGradientTo: isDark ? '#111827' : '#ffffff',
-    color: (opacity = 1) => (isDark ? `rgba(139, 92, 246, ${opacity})` : `rgba(99, 102, 241, ${opacity})`),
-    strokeWidth: 2,
     barPercentage: 0.55,
+    color: (opacity = 1) => (isDark ? `rgba(139, 92, 246, ${opacity})` : `rgba(99, 102, 241, ${opacity})`),
     decimalPlaces: 0,
     propsForBackgroundLines: {
-      strokeDasharray: '',
       stroke: isDark ? '#374151' : '#E5E7EB',
+      strokeDasharray: '',
     },
+    strokeWidth: 2,
   };
 
   const totalRevenue = filteredData.reduce((a, b) => a + b, 0);
@@ -152,36 +149,19 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
       : monthlySales.sales.reduce((a, s) => a + (s.byType[inventoryType]?.sales || 0), 0);
   const avgMonthly = monthlySales.sales.length > 0 ? totalRevenue / monthlySales.sales.length : 0;
 
-  const handleConfirmRange = () => {
-    if (parseInt(tempStartMonth) > parseInt(tempEndMonth)) {
-      notifyError('Start month must be before or equal to end month' );
-      return;
-    }
-    setYear(tempYear);
-    setStartMonth(tempStartMonth);
-    setEndMonth(tempEndMonth);
-    setIsRangeModalVisible(false);
-  };
-
-  const handleCancelRange = () => {
-    setTempYear(year);
-    setTempStartMonth(startMonth);
-    setTempEndMonth(endMonth);
-    setIsRangeModalVisible(false);
-  };
-  const exportRows = monthlySales.sales.map((item) => ({
-    month: monthOptions.find((m) => m.value === String(item.month))?.label || item.month,
-    year: item.year,
+  const exportRows = monthlySales.sales.map(item => ({
+    endMonth,
     inventoryScope: inventoryType,
-    totalRevenue: inventoryType === 'ALL' ? item.totalRevenue : item.byType[inventoryType]?.revenue || 0,
-    totalSales: inventoryType === 'ALL' ? item.totalSales : item.byType[inventoryType]?.sales || 0,
-    totalQuantity: inventoryType === 'ALL' ? item.totalQuantity : item.byType[inventoryType]?.quantity || 0,
+    month: monthOptions.find(m => m.value === String(item.month))?.label || item.month,
     newPhoneRevenue: item.byType.NEW_PHONE.revenue,
     oldPhoneRevenue: item.byType.OLD_PHONE.revenue,
     otherInventoryRevenue: item.byType.OTHER_INVENTORY.revenue,
     rangeYear: year,
     startMonth,
-    endMonth,
+    totalQuantity: inventoryType === 'ALL' ? item.totalQuantity : item.byType[inventoryType]?.quantity || 0,
+    totalRevenue: inventoryType === 'ALL' ? item.totalRevenue : item.byType[inventoryType]?.revenue || 0,
+    totalSales: inventoryType === 'ALL' ? item.totalSales : item.byType[inventoryType]?.sales || 0,
+    year: item.year,
   }));
 
   return (
@@ -264,8 +244,8 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
             <BarChart
               yAxisSuffix=""
               data={{
-                labels,
                 datasets: [{ data: filteredData }],
+                labels,
               }}
               width={screenWidth - 60}
               height={240}
@@ -274,7 +254,7 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
               chartConfig={chartConfig}
               showValuesOnTopOfBars
               withInnerLines
-              style={{ marginVertical: 8, borderRadius: 16 }}
+              style={{ borderRadius: 16, marginVertical: 8 }}
             />
           ) : (
             <View className="h-[220px] items-center justify-center">

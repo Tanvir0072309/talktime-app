@@ -1,3 +1,5 @@
+import type { ImageSourcePropType } from 'react-native';
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -10,59 +12,60 @@ import {
   Platform,
   Modal,
 } from 'react-native';
-import { Card, ToggleRow } from '@/components/ui/Kit';
+
 import type { OldPhoneFormData } from '@/types/oldPhone.types';
-import type { ImageSourcePropType } from 'react-native';
+
+import { Card, ToggleRow } from '@/components/ui/Kit';
 
 const IMAGES = {
-  ScreenCrackedOptions: {
-    '01': require('@/assets/images/form3/ScreenCrackedOptions/01.png'),
-    '02': require('@/assets/images/form3/ScreenCrackedOptions/02.png'),
-    '03': require('@/assets/images/form3/ScreenCrackedOptions/03.png'),
-    '04': require('@/assets/images/form3/ScreenCrackedOptions/04.png'),
-  },
-  DeadPixelsOptions: {
-    '01': require('@/assets/images/form3/DeadPixelsOptions/01.png'),
-    '02': require('@/assets/images/form3/DeadPixelsOptions/02.png'),
-    '03': require('@/assets/images/form3/DeadPixelsOptions/03.png'),
-  },
-  LinesOptions: {
-    '01': require('@/assets/images/form3/LinesOptions/01.png'),
-    '02': require('@/assets/images/form3/LinesOptions/02.png'),
-    '03': require('@/assets/images/form3/LinesOptions/03.png'),
-  },
-  DiscolorationOptions: {
-    '01': require('@/assets/images/form3/DiscolorationOptions/01.png'),
-    '02': require('@/assets/images/form3/DiscolorationOptions/02.png'),
-    '03': require('@/assets/images/form3/DiscolorationOptions/03.png'),
-  },
-  BodyScratchOptions: {
-    '01': require('@/assets/images/form3/BodyScratchOptions/01.png'),
-    '02': require('@/assets/images/form3/BodyScratchOptions/02.png'),
-    '03': require('@/assets/images/form3/BodyScratchOptions/03.png'),
+  BentScreenOptions: {
+    '01': require('@/assets/images/form3/BentScreenOptions/01.png'),
+    '02': require('@/assets/images/form3/BentScreenOptions/02.png'),
+    '03': require('@/assets/images/form3/BentScreenOptions/03.png'),
   },
   BodyDentOptions: {
     '01': require('@/assets/images/form3/BodyDentOptions/01.png'),
     '02': require('@/assets/images/form3/BodyDentOptions/02.png'),
     '03': require('@/assets/images/form3/BodyDentOptions/03.png'),
   },
+  BodyScratchOptions: {
+    '01': require('@/assets/images/form3/BodyScratchOptions/01.png'),
+    '02': require('@/assets/images/form3/BodyScratchOptions/02.png'),
+    '03': require('@/assets/images/form3/BodyScratchOptions/03.png'),
+  },
+  DeadPixelsOptions: {
+    '01': require('@/assets/images/form3/DeadPixelsOptions/01.png'),
+    '02': require('@/assets/images/form3/DeadPixelsOptions/02.png'),
+    '03': require('@/assets/images/form3/DeadPixelsOptions/03.png'),
+  },
+  DiscolorationOptions: {
+    '01': require('@/assets/images/form3/DiscolorationOptions/01.png'),
+    '02': require('@/assets/images/form3/DiscolorationOptions/02.png'),
+    '03': require('@/assets/images/form3/DiscolorationOptions/03.png'),
+  },
+  LinesOptions: {
+    '01': require('@/assets/images/form3/LinesOptions/01.png'),
+    '02': require('@/assets/images/form3/LinesOptions/02.png'),
+    '03': require('@/assets/images/form3/LinesOptions/03.png'),
+  },
   PanelConditionOptions: {
     '01': require('@/assets/images/form3/PanelConditionOptions/01.png'),
     '02': require('@/assets/images/form3/PanelConditionOptions/02.png'),
     '03': require('@/assets/images/form3/PanelConditionOptions/03.png'),
   },
-  BentScreenOptions: {
-    '01': require('@/assets/images/form3/BentScreenOptions/01.png'),
-    '02': require('@/assets/images/form3/BentScreenOptions/02.png'),
-    '03': require('@/assets/images/form3/BentScreenOptions/03.png'),
+  ScreenCrackedOptions: {
+    '01': require('@/assets/images/form3/ScreenCrackedOptions/01.png'),
+    '02': require('@/assets/images/form3/ScreenCrackedOptions/02.png'),
+    '03': require('@/assets/images/form3/ScreenCrackedOptions/03.png'),
+    '04': require('@/assets/images/form3/ScreenCrackedOptions/04.png'),
   },
 } as const;
 
 const TOGGLE_ROW_IMAGES = {
-  screenIssues: require('@/assets/images/form3/01.png'),
-  displayAnomalies: require('@/assets/images/form3/02.png'),
   bodyDamage: require('@/assets/images/form3/03.png'),
+  displayAnomalies: require('@/assets/images/form3/02.png'),
   panelDamage: require('@/assets/images/form3/04.png'),
+  screenIssues: require('@/assets/images/form3/01.png'),
 };
 
 type Severity = 'none' | 'low' | 'medium' | 'high';
@@ -78,125 +81,118 @@ type GroupKey = keyof SubData;
 
 const SCREEN_CRACKED_OPTIONS = [
   {
+    image: IMAGES.ScreenCrackedOptions['01'],
     key: 'glass_cracked',
     label: 'Screen/Glass cracked',
-    image: IMAGES.ScreenCrackedOptions['01'],
     severity: 'high' as Severity,
   },
   {
+    image: IMAGES.ScreenCrackedOptions['02'],
     key: 'chip_outside',
     label: 'Chipped outside display',
-    image: IMAGES.ScreenCrackedOptions['02'],
     severity: 'medium' as Severity,
   },
   {
+    image: IMAGES.ScreenCrackedOptions['03'],
     key: 'scratches_more_than_2',
     label: 'More than 2 scratches',
-    image: IMAGES.ScreenCrackedOptions['03'],
     severity: 'medium' as Severity,
   },
   {
+    image: IMAGES.ScreenCrackedOptions['04'],
     key: 'scratches_less_than_2',
     label: '1–2 light scratches',
-    image: IMAGES.ScreenCrackedOptions['04'],
     severity: 'low' as Severity,
   },
 ];
 
 const DEAD_PIXELS_OPTIONS = [
-  { key: 'none', label: 'None', image: IMAGES.DeadPixelsOptions['01'], severity: 'none' as Severity },
+  { image: IMAGES.DeadPixelsOptions['01'], key: 'none', label: 'None', severity: 'none' as Severity },
   {
+    image: IMAGES.DeadPixelsOptions['02'],
     key: 'light_spots',
     label: 'Light small spots',
-    image: IMAGES.DeadPixelsOptions['02'],
     severity: 'low' as Severity,
   },
   {
+    image: IMAGES.DeadPixelsOptions['03'],
     key: 'heavy_spots',
     label: 'Large heavy spots',
-    image: IMAGES.DeadPixelsOptions['03'],
     severity: 'high' as Severity,
   },
 ];
 
 const LINES_OPTIONS = [
-  { key: 'none', label: 'None', image: IMAGES.LinesOptions['01'], severity: 'none' as Severity },
-  { key: 'single_lines', label: 'Single line', image: IMAGES.LinesOptions['02'], severity: 'medium' as Severity },
-  { key: 'multiple_lines', label: 'Multiple lines', image: IMAGES.LinesOptions['03'], severity: 'high' as Severity },
+  { image: IMAGES.LinesOptions['01'], key: 'none', label: 'None', severity: 'none' as Severity },
+  { image: IMAGES.LinesOptions['02'], key: 'single_lines', label: 'Single line', severity: 'medium' as Severity },
+  { image: IMAGES.LinesOptions['03'], key: 'multiple_lines', label: 'Multiple lines', severity: 'high' as Severity },
 ];
 
 const DISCOLORATION_OPTIONS = [
-  { key: 'none', label: 'None', image: IMAGES.DiscolorationOptions['01'], severity: 'none' as Severity },
+  { image: IMAGES.DiscolorationOptions['01'], key: 'none', label: 'None', severity: 'none' as Severity },
   {
+    image: IMAGES.DiscolorationOptions['02'],
     key: 'tint_screen',
     label: 'Color tint/patch',
-    image: IMAGES.DiscolorationOptions['02'],
     severity: 'medium' as Severity,
   },
   {
+    image: IMAGES.DiscolorationOptions['03'],
     key: 'burnin_screen',
     label: 'Burn-in/ghosting',
-    image: IMAGES.DiscolorationOptions['03'],
     severity: 'high' as Severity,
   },
 ];
 
 const BODY_SCRATCH_OPTIONS = [
-  { key: 'none', label: 'None', image: IMAGES.BodyScratchOptions['01'], severity: 'none' as Severity },
+  { image: IMAGES.BodyScratchOptions['01'], key: 'none', label: 'None', severity: 'none' as Severity },
   {
+    image: IMAGES.BodyScratchOptions['02'],
     key: 'light_scratch',
     label: 'Light (hairline)',
-    image: IMAGES.BodyScratchOptions['02'],
     severity: 'low' as Severity,
   },
-  { key: 'heavy_scratch', label: 'Heavy (many)', image: IMAGES.BodyScratchOptions['03'], severity: 'high' as Severity },
+  { image: IMAGES.BodyScratchOptions['03'], key: 'heavy_scratch', label: 'Heavy (many)', severity: 'high' as Severity },
 ];
 
 const BODY_DENT_OPTIONS = [
-  { key: 'none', label: 'None', image: IMAGES.BodyDentOptions['01'], severity: 'none' as Severity },
-  { key: 'minor_dent', label: 'Minor dent', image: IMAGES.BodyDentOptions['02'], severity: 'medium' as Severity },
+  { image: IMAGES.BodyDentOptions['01'], key: 'none', label: 'None', severity: 'none' as Severity },
+  { image: IMAGES.BodyDentOptions['02'], key: 'minor_dent', label: 'Minor dent', severity: 'medium' as Severity },
   {
+    image: IMAGES.BodyDentOptions['03'],
     key: 'major_dent',
     label: 'Multiple/major dents',
-    image: IMAGES.BodyDentOptions['03'],
     severity: 'high' as Severity,
   },
 ];
 
 const PANEL_CONDITION_OPTIONS = [
-  { key: 'intact', label: 'Panel intact', image: IMAGES.PanelConditionOptions['01'], severity: 'none' as Severity },
+  { image: IMAGES.PanelConditionOptions['01'], key: 'intact', label: 'Panel intact', severity: 'none' as Severity },
   {
+    image: IMAGES.PanelConditionOptions['02'],
     key: 'cracked_side_back',
     label: 'Cracked (side/back)',
-    image: IMAGES.PanelConditionOptions['02'],
     severity: 'high' as Severity,
   },
   {
+    image: IMAGES.PanelConditionOptions['03'],
     key: 'missing_panel',
     label: 'Panel missing',
-    image: IMAGES.PanelConditionOptions['03'],
     severity: 'high' as Severity,
   },
 ];
 
 const BENT_SCREEN_OPTIONS = [
-  { key: 'none', label: 'No bend', image: IMAGES.BentScreenOptions['01'], severity: 'none' as Severity },
-  { key: 'slight_bend', label: 'Slight bend', image: IMAGES.BentScreenOptions['02'], severity: 'medium' as Severity },
-  { key: 'high_bend', label: 'Severe bend', image: IMAGES.BentScreenOptions['03'], severity: 'high' as Severity },
+  { image: IMAGES.BentScreenOptions['01'], key: 'none', label: 'No bend', severity: 'none' as Severity },
+  { image: IMAGES.BentScreenOptions['02'], key: 'slight_bend', label: 'Slight bend', severity: 'medium' as Severity },
+  { image: IMAGES.BentScreenOptions['03'], key: 'high_bend', label: 'Severe bend', severity: 'high' as Severity },
 ];
 
 /* ----------------------------------------------------------------------------
  * UI bits
  * --------------------------------------------------------------------------*/
-function Chip({ text }: { text: string }) {
-  return (
-    <View className="px-2 py-1 bg-blue-100 dark:bg-blue-900/40 rounded-lg mr-2 mb-2">
-      <Text className="text-[11px] text-blue-800 dark:text-blue-200">{text}</Text>
-    </View>
-  );
-}
 
-function SectionLite({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function SectionLite({ children, subtitle, title }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <View className="mb-5">
       <Text className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 mb-1">{title}</Text>
@@ -207,11 +203,10 @@ function SectionLite({ title, subtitle, children }: { title: string; subtitle?: 
 }
 
 function OptionTileLite({
-  label,
   image,
-  selected,
-  severity,
+  label,
   onPress,
+  selected,
 }: {
   label: string;
   image: ImageSourcePropType;
@@ -226,7 +221,7 @@ function OptionTileLite({
     <Pressable onPress={onPress} className={`${base} ${selected ? 'border-green-500 ' : notSel}`}>
       <Image
         source={image}
-        style={{ width: '100%', height: 100, resizeMode: 'cover', backgroundColor: '#fff' }}
+        style={{ backgroundColor: '#fff', height: 100, resizeMode: 'cover', width: '100%' }}
         resizeMode="contain"
       />
       <View className={`${selected ? 'bg-blue-50 dark:bg-blue-900/20' : 'bg-white dark:bg-gray-900'} p-2`}>
@@ -248,28 +243,28 @@ function OptionTileLite({
 }
 
 const DEFAULTS: SubData = {
+  linesSpots: { deadPixels: 'none', discoloration: 'none', lines: 'none' },
+  panelMissing: { bentScreen: 'none', panelCondition: 'intact' },
+  scratchesDents: { dents: 'none', scratches: 'none' },
   screenCracked: { option: 'none' },
-  linesSpots: { deadPixels: 'none', lines: 'none', discoloration: 'none' },
-  scratchesDents: { scratches: 'none', dents: 'none' },
-  panelMissing: { panelCondition: 'intact', bentScreen: 'none' },
 };
 
 function normalizeIn(v?: Partial<SubData>): SubData {
   return {
-    screenCracked: { option: v?.screenCracked?.option?.trim() || DEFAULTS.screenCracked.option },
     linesSpots: {
       deadPixels: v?.linesSpots?.deadPixels?.trim() || DEFAULTS.linesSpots.deadPixels,
-      lines: v?.linesSpots?.lines?.trim() || DEFAULTS.linesSpots.lines,
       discoloration: v?.linesSpots?.discoloration?.trim() || DEFAULTS.linesSpots.discoloration,
-    },
-    scratchesDents: {
-      scratches: v?.scratchesDents?.scratches?.trim() || DEFAULTS.scratchesDents.scratches,
-      dents: v?.scratchesDents?.dents?.trim() || DEFAULTS.scratchesDents.dents,
+      lines: v?.linesSpots?.lines?.trim() || DEFAULTS.linesSpots.lines,
     },
     panelMissing: {
-      panelCondition: v?.panelMissing?.panelCondition?.trim() || DEFAULTS.panelMissing.panelCondition,
       bentScreen: v?.panelMissing?.bentScreen?.trim() || DEFAULTS.panelMissing.bentScreen,
+      panelCondition: v?.panelMissing?.panelCondition?.trim() || DEFAULTS.panelMissing.panelCondition,
     },
+    scratchesDents: {
+      dents: v?.scratchesDents?.dents?.trim() || DEFAULTS.scratchesDents.dents,
+      scratches: v?.scratchesDents?.scratches?.trim() || DEFAULTS.scratchesDents.scratches,
+    },
+    screenCracked: { option: v?.screenCracked?.option?.trim() || DEFAULTS.screenCracked.option },
   };
 }
 
@@ -282,10 +277,10 @@ function isNoneGroup(k: GroupKey, s: SubData) {
 }
 
 function CustomModal({
-  visible,
+  children,
   onClose,
   title,
-  children,
+  visible,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -298,7 +293,7 @@ function CustomModal({
     <Modal transparent animationType="slide" visible={visible} onRequestClose={onClose}>
       <View className="absolute inset-0 z-50 bg-white dark:bg-gray-900">
         {/* If keyboard may overlap inputs, keep this */}
-        <KeyboardAvoidingView behavior={Platform.select({ ios: 'padding', android: undefined })} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.select({ android: undefined, ios: 'padding' })} style={{ flex: 1 }}>
           {/* Header */}
           <View className="px-4 py-6 border-b border-gray-200 dark:border-gray-700 flex-row items-center justify-between">
             <Text className="text-[16px] font-semibold text-gray-900 dark:text-gray-100">{title}</Text>
@@ -312,9 +307,9 @@ function CustomModal({
             <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{
+                paddingBottom: 32, // replaces the spacer view
                 paddingHorizontal: 16,
                 paddingTop: 16,
-                paddingBottom: 32, // replaces the spacer view
               }}
               keyboardShouldPersistTaps="handled"
             >
@@ -328,8 +323,8 @@ function CustomModal({
 }
 
 export default function Form3Step({
-  value,
   setField,
+  value,
 }: {
   value: OldPhoneFormData;
   setField: (k: keyof OldPhoneFormData, v: any) => void;
@@ -341,10 +336,10 @@ export default function Form3Step({
   }, [subData, setField]);
 
   const defects = {
-    screenCracked: !isNoneGroup('screenCracked', subData),
     linesSpots: !isNoneGroup('linesSpots', subData),
-    scratchesDents: !isNoneGroup('scratchesDents', subData),
     panelMissing: !isNoneGroup('panelMissing', subData),
+    scratchesDents: !isNoneGroup('scratchesDents', subData),
+    screenCracked: !isNoneGroup('screenCracked', subData),
   };
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -356,14 +351,14 @@ export default function Form3Step({
         ? [subData.screenCracked.option]
         : []
       : k === 'linesSpots'
-      ? [subData.linesSpots.deadPixels, subData.linesSpots.lines, subData.linesSpots.discoloration].filter(
-          x => x && x !== 'none',
-        )
-      : k === 'scratchesDents'
-      ? [subData.scratchesDents.scratches, subData.scratchesDents.dents].filter(x => x && x !== 'none')
-      : [subData.panelMissing.panelCondition, subData.panelMissing.bentScreen].filter(
-          x => x && !(x === 'intact' || x === 'none'),
-        );
+        ? [subData.linesSpots.deadPixels, subData.linesSpots.lines, subData.linesSpots.discoloration].filter(
+            x => x && x !== 'none',
+          )
+        : k === 'scratchesDents'
+          ? [subData.scratchesDents.scratches, subData.scratchesDents.dents].filter(x => x && x !== 'none')
+          : [subData.panelMissing.panelCondition, subData.panelMissing.bentScreen].filter(
+              x => x && !(x === 'intact' || x === 'none'),
+            );
 
   const openGroup = (k: GroupKey) => {
     setCurrentDefect(k);
@@ -375,9 +370,9 @@ export default function Form3Step({
       setSubData(sd => {
         const nn = { ...sd };
         if (k === 'screenCracked') nn.screenCracked = { option: 'none' };
-        if (k === 'linesSpots') nn.linesSpots = { deadPixels: 'none', lines: 'none', discoloration: 'none' };
-        if (k === 'scratchesDents') nn.scratchesDents = { scratches: 'none', dents: 'none' };
-        if (k === 'panelMissing') nn.panelMissing = { panelCondition: 'intact', bentScreen: 'none' };
+        if (k === 'linesSpots') nn.linesSpots = { deadPixels: 'none', discoloration: 'none', lines: 'none' };
+        if (k === 'scratchesDents') nn.scratchesDents = { dents: 'none', scratches: 'none' };
+        if (k === 'panelMissing') nn.panelMissing = { bentScreen: 'none', panelCondition: 'intact' };
         return nn;
       });
     } else {
@@ -402,10 +397,10 @@ export default function Form3Step({
     currentDefect === 'screenCracked'
       ? 'Screen damage'
       : currentDefect === 'linesSpots'
-      ? 'Display anomalies'
-      : currentDefect === 'scratchesDents'
-      ? 'Body condition'
-      : 'Panel / Frame';
+        ? 'Display anomalies'
+        : currentDefect === 'scratchesDents'
+          ? 'Body condition'
+          : 'Panel / Frame';
 
   const shouldCloseAfterSelect = (group: GroupKey, field: string, val: string) => {
     if (group === 'screenCracked') return val !== 'none';

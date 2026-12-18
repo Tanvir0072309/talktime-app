@@ -10,6 +10,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 
 import { get } from '@/lib/storage';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import PermissionScreenComponent from '@/screens/PermissionScreen';
 import OnboardingScreenComponent from '@/screens/OnboardingScreen';
 
@@ -26,14 +27,14 @@ const toastConfig = {
     <View
       style={{
         backgroundColor: '#B91C1C',
+        borderColor: '#FCA5A5',
         borderRadius: 12,
+        borderWidth: 1,
         marginBottom: 28,
         marginHorizontal: 14,
-        paddingVertical: 12,
         paddingHorizontal: 14,
+        paddingVertical: 12,
         width: '92%',
-        borderWidth: 1,
-        borderColor: '#FCA5A5',
       }}
     >
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{text1 || ''}</Text>
@@ -44,14 +45,14 @@ const toastConfig = {
     <View
       style={{
         backgroundColor: '#1D4ED8',
+        borderColor: '#93C5FD',
         borderRadius: 12,
+        borderWidth: 1,
         marginBottom: 28,
         marginHorizontal: 14,
-        paddingVertical: 12,
         paddingHorizontal: 14,
+        paddingVertical: 12,
         width: '92%',
-        borderWidth: 1,
-        borderColor: '#93C5FD',
       }}
     >
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{text1 || ''}</Text>
@@ -62,14 +63,14 @@ const toastConfig = {
     <View
       style={{
         backgroundColor: '#047857',
+        borderColor: '#6EE7B7',
         borderRadius: 12,
+        borderWidth: 1,
         marginBottom: 28,
         marginHorizontal: 14,
-        paddingVertical: 12,
         paddingHorizontal: 14,
+        paddingVertical: 12,
         width: '92%',
-        borderWidth: 1,
-        borderColor: '#6EE7B7',
       }}
     >
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{text1 || ''}</Text>
@@ -163,10 +164,12 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   // After Stack mounts (gateChecked + shouldNavigateHome), do the role redirect
   useEffect(() => {
-    if (gateChecked && shouldNavigateHome) {
-      setShouldNavigateHome(false);
-      navigateToRoleHome();
-    }
+    return scheduleAfterRender(() => {
+      if (gateChecked && shouldNavigateHome) {
+        setShouldNavigateHome(false);
+        navigateToRoleHome();
+      }
+    });
   }, [gateChecked, shouldNavigateHome, navigateToRoleHome]);
 
   useEffect(() => {

@@ -2,41 +2,46 @@ import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import { View, Text, Pressable, Modal, FlatList } from 'react-native';
-import { notifyError } from '@/lib/toast';
+
 import type { Discount, InventoryType } from '@/types/sale.types';
-import api from '@/services/discountRequest.service';
+
+import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
+import api from '@/services/discountRequest.service';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { DiscountRequestModal } from '@/components/sale/DiscountRequestModal';
+
 import { Button } from '../ui/Button';
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 interface DiscountSelectorProps {
   isDark: boolean;
-  selectedDiscount?: Discount;
-  inventoryType: InventoryType | '';
-  inventoryId: string;
-  inventoryName?: string;
   storeId?: string;
-  originalPrice?: number;
-  phoneVariantId?: string | null;
-  canCreateNew?: boolean;
-  createDisabledReason?: string;
+  inventoryId: string;
   pricingRoute?: string;
+  inventoryName?: string;
+  originalPrice?: number;
+  canCreateNew?: boolean;
+  selectedDiscount?: Discount;
+  createDisabledReason?: string;
+  phoneVariantId?: string | null;
+  inventoryType: InventoryType | '';
   onSelect: (discount?: Discount) => void;
 }
 
 export const DiscountSelector = ({
+  canCreateNew = true,
+  createDisabledReason,
+  inventoryId,
+  inventoryName,
   inventoryType,
   isDark,
   onSelect,
-  selectedDiscount,
-  inventoryId,
-  inventoryName,
-  storeId,
   originalPrice,
   phoneVariantId,
-  canCreateNew = true,
-  createDisabledReason,
   pricingRoute,
+  selectedDiscount,
+  storeId,
 }: DiscountSelectorProps) => {
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -54,34 +59,32 @@ export const DiscountSelector = ({
       const response = await api.get(`/discountRequests/inventory/${inventoryId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         params: {
-          inventoryType,
           inventoryId,
+          inventoryType,
           phoneVariantId: phoneVariantId ? Number(phoneVariantId) : undefined,
         },
       });
 
       const dr = response.data.discountRequest;
       if (dr) {
-        const effectivePrice =
-          dr.modifiedPrice != null ? Number(dr.modifiedPrice) : Number(dr.requestedPrice);
+        const effectivePrice = dr.modifiedPrice != null ? Number(dr.modifiedPrice) : Number(dr.requestedPrice);
         const discount: Discount = {
-          id: Number(dr.id),
-          requestId: Number(dr.id),
-          linkedDiscountId: dr.discountId != null ? Number(dr.discountId) : undefined,
-          discountType: 'FLAT',
-          companyDiscount:
-            Number(dr.originalPrice) - effectivePrice,
-          shopDiscount: undefined,
           applicableTo: [dr.inventoryType],
+          companyDiscount: Number(dr.originalPrice) - effectivePrice,
+          discountType: 'FLAT',
+          id: Number(dr.id),
+          linkedDiscountId: dr.discountId != null ? Number(dr.discountId) : undefined,
+          requestId: Number(dr.id),
+          shopDiscount: undefined,
           status: dr.status,
           // extra display fields (optional)
-          originalPrice: Number(dr.originalPrice),
-          requestedPrice: Number(dr.requestedPrice),
-          modifiedPrice: dr.modifiedPrice != null ? Number(dr.modifiedPrice) : undefined,
-          phoneVariantId: dr.phoneVariantId != null ? Number(dr.phoneVariantId) : undefined,
-          store: dr.store,
-          employee: dr.employee,
           createdAt: dr.createdAt,
+          employee: dr.employee,
+          modifiedPrice: dr.modifiedPrice != null ? Number(dr.modifiedPrice) : undefined,
+          originalPrice: Number(dr.originalPrice),
+          phoneVariantId: dr.phoneVariantId != null ? Number(dr.phoneVariantId) : undefined,
+          requestedPrice: Number(dr.requestedPrice),
+          store: dr.store,
         } as any;
         setDiscounts([discount]);
       } else {
@@ -97,11 +100,14 @@ export const DiscountSelector = ({
     }
   };
 
+  const fetchDiscountsEvent = useEventCallback((...args: Parameters<typeof fetchDiscounts>) => fetchDiscounts(...args));
   useEffect(() => {
-    if (modalVisible && inventoryType && inventoryId) {
-      fetchDiscounts();
-    }
-  }, [modalVisible, inventoryType, inventoryId, phoneVariantId, accessToken]);
+    return scheduleAfterRender(() => {
+      if (modalVisible && inventoryType && inventoryId) {
+        fetchDiscountsEvent();
+      }
+    });
+  }, [modalVisible, inventoryType, inventoryId, phoneVariantId, accessToken, fetchDiscountsEvent]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -119,8 +125,8 @@ export const DiscountSelector = ({
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '';
     return new Date(dateStr).toLocaleDateString(undefined, {
-      month: 'short',
       day: 'numeric',
+      month: 'short',
       year: 'numeric',
     });
   };

@@ -1,17 +1,12 @@
-import { createCrudService } from '@/services/core/request';
+import type { OldPhoneFormData } from '@/types/oldPhone.types';
 import type { RequestConfig, RequestOptions } from '@/services/core/types';
 
-import type { OldPhoneFormData } from '@/types/oldPhone.types';
+import { createCrudService } from '@/services/core/request';
 
 const crud = createCrudService('Old phone request failed');
 
 const oldPhoneService = {
   ...crud,
-  list: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/oldPhones', { params }, {
-      ...(options || {}),
-      context: { action: 'Load old phones failed', endpoint: '/oldPhones' },
-    }),
   add: <TResponse = any>(payload: Partial<OldPhoneFormData>, config?: RequestConfig, options?: RequestOptions) =>
     crud.post<TResponse>('/oldPhones/add', payload, config, {
       ...(options || {}),
@@ -22,7 +17,21 @@ const oldPhoneService = {
       ...(options || {}),
       context: { action: 'Load old phone failed', endpoint: `/oldPhones/${id}` },
     }),
-  updateById: <TResponse = any>(id: string | number, payload: unknown, config?: RequestConfig, options?: RequestOptions) =>
+  list: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/oldPhones',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load old phones failed', endpoint: '/oldPhones' },
+      },
+    ),
+  updateById: <TResponse = any>(
+    id: string | number,
+    payload: unknown,
+    config?: RequestConfig,
+    options?: RequestOptions,
+  ) =>
     crud.patch<TResponse>(`/oldPhones/${id}`, payload, config, {
       ...(options || {}),
       context: { action: 'Update old phone failed', endpoint: `/oldPhones/${id}` },

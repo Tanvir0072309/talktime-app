@@ -3,10 +3,7 @@
 // Sales Analytic Controller Tests
 import * as salesAnalyticController from '../../src/controllers/salesAnalyticController';
 import { prismaMock } from '../setup';
-import {
-  createMockRequest,
-  createMockResponse,
-} from '../utils/testHelpers';
+import { createMockRequest, createMockResponse } from '../utils/testHelpers';
 
 describe('SalesAnalyticController', () => {
   describe('getTotalSales', () => {
@@ -16,11 +13,17 @@ describe('SalesAnalyticController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.sale.aggregate.mockResolvedValue({
-        _sum: { totalPrice: 500000, quantity: 100 },
-        _count: { id: 50 },
-      } as any);
-
+      prismaMock.sale.findMany.mockResolvedValue([
+        {
+          id: 1,
+          storeId: 1,
+          inventoryType: 'OLD_PHONE',
+          quantity: 1,
+          totalPrice: 50000,
+          createdAt: new Date('2024-06-15'),
+        },
+      ] as any);
+      prismaMock.store.findMany.mockResolvedValue([{ id: 1, name: 'Test' }] as any);
       await salesAnalyticController.getTotalSales(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -34,10 +37,17 @@ describe('SalesAnalyticController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.sale.findMany.mockResolvedValue([
-        { id: 1, totalPrice: 50000, createdAt: new Date() },
-      ] as any);
-
+      prismaMock.$queryRaw.mockResolvedValue([
+        {
+          year: 2024,
+          month: 6,
+          period: new Date('2024-06-15'),
+          totalRevenue: 50000,
+          totalSales: 1,
+          totalQuantity: 1,
+          inventoryType: 'OLD_PHONE',
+        },
+      ]);
       await salesAnalyticController.getSalesTrends(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -51,10 +61,17 @@ describe('SalesAnalyticController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.sale.findMany.mockResolvedValue([
-        { id: 1, totalPrice: 50000, createdAt: new Date('2024-06-15') },
-      ] as any);
-
+      prismaMock.$queryRaw.mockResolvedValue([
+        {
+          year: 2024,
+          month: 6,
+          period: new Date('2024-06-15'),
+          totalRevenue: 50000,
+          totalSales: 1,
+          totalQuantity: 1,
+          inventoryType: 'OLD_PHONE',
+        },
+      ]);
       await salesAnalyticController.getSalesByMonth(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -66,13 +83,17 @@ describe('SalesAnalyticController', () => {
       const req = createMockRequest({ query: {} });
       const res = createMockResponse();
 
-      prismaMock.sale.groupBy.mockResolvedValue([
-        { storeId: 1, _sum: { totalPrice: 100000 }, _count: { id: 20 } },
+      prismaMock.sale.findMany.mockResolvedValue([
+        {
+          id: 1,
+          storeId: 1,
+          inventoryType: 'OLD_PHONE',
+          quantity: 1,
+          totalPrice: 50000,
+          createdAt: new Date('2024-06-15'),
+        },
       ] as any);
-      prismaMock.store.findMany.mockResolvedValue([
-        { id: 1, name: 'Store 1' },
-      ] as any);
-
+      prismaMock.store.findMany.mockResolvedValue([{ id: 1, name: 'Test' }] as any);
       await salesAnalyticController.getSalesByStore(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -82,14 +103,25 @@ describe('SalesAnalyticController', () => {
   describe('getSalesByBrand', () => {
     it('should return sales by brand', async () => {
       const req = createMockRequest({
-        query: { brand: 'Apple' },
+        params: { brandName: 'Apple' },
       });
       const res = createMockResponse();
 
-      prismaMock.sale.findMany.mockResolvedValue([
-        { id: 1, totalPrice: 90000, inventoryType: 'NEW_PHONE' },
-      ] as any);
-
+      prismaMock.$transaction.mockResolvedValue([
+        1,
+        { _sum: { totalPrice: 50000 } },
+        { _sum: { quantity: 1 } },
+        [
+          {
+            id: 1,
+            storeId: 1,
+            inventoryType: 'OLD_PHONE',
+            quantity: 1,
+            totalPrice: 50000,
+            createdAt: new Date('2024-06-15'),
+          },
+        ],
+      ]);
       await salesAnalyticController.getSalesByBrand(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -104,9 +136,7 @@ describe('SalesAnalyticController', () => {
       prismaMock.sale.groupBy.mockResolvedValue([
         { soldById: 1, _sum: { totalPrice: 200000 }, _count: { id: 30 } },
       ] as any);
-      prismaMock.user.findMany.mockResolvedValue([
-        { id: 1, name: 'John Doe' },
-      ] as any);
+      prismaMock.user.findMany.mockResolvedValue([{ id: 1, name: 'John Doe' }] as any);
 
       await salesAnalyticController.getSalesByEmployee(req as any, res as any);
 
@@ -119,15 +149,10 @@ describe('SalesAnalyticController', () => {
       const req = createMockRequest({ query: {} });
       const res = createMockResponse();
 
-      prismaMock.sale.aggregate.mockResolvedValue({
-        _sum: { totalPrice: 1000000, quantity: 200 },
-        _count: { id: 100 },
-      } as any);
-      prismaMock.sale.findMany.mockResolvedValue([
-        { inventoryType: 'NEW_PHONE', totalPrice: 600000 },
-        { inventoryType: 'OLD_PHONE', totalPrice: 400000 },
+      prismaMock.sale.groupBy.mockResolvedValue([
+        { storeId: 1, _sum: { totalPrice: 50000, quantity: 1 }, _count: { id: 1 } },
       ] as any);
-
+      prismaMock.store.findMany.mockResolvedValue([{ id: 1, name: 'Test' }] as any);
       await salesAnalyticController.getSalesSummary(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -141,14 +166,21 @@ describe('SalesAnalyticController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.sale.findMany.mockResolvedValue([
-        { id: 1, totalPrice: 50000 },
-      ] as any);
-      prismaMock.sale.aggregate.mockResolvedValue({
-        _sum: { totalPrice: 50000 },
-        _count: { id: 1 },
-      } as any);
-
+      prismaMock.$transaction.mockResolvedValue([
+        1,
+        { _sum: { totalPrice: 50000 } },
+        { _sum: { quantity: 1 } },
+        [
+          {
+            id: 1,
+            storeId: 1,
+            inventoryType: 'OLD_PHONE',
+            quantity: 1,
+            totalPrice: 50000,
+            createdAt: new Date('2024-06-15'),
+          },
+        ],
+      ]);
       await salesAnalyticController.getSalesByDate(req as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);

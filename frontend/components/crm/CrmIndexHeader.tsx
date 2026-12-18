@@ -1,4 +1,5 @@
 import type FontAwesome from '@expo/vector-icons/FontAwesome';
+
 import React from 'react';
 import { View } from 'react-native';
 
@@ -75,9 +76,9 @@ const renderAction = (action: ActionSlot, fallbackVariant: ButtonVariant) => {
 
 export function CrmIndexHeader({
   addAction,
-  importAction,
   exportAction,
   filterSlot,
+  importAction,
   isDark,
   onSearchChange,
   placeholder,

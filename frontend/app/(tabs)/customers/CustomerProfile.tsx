@@ -2,23 +2,23 @@ import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ScrollView, Pressable, View, Text, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { ScrollView, Pressable, View, Text } from 'react-native';
 
 import type { CustomerDetails } from '@/types/customer.types';
 
+import { notifyError } from '@/lib/toast';
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 const formatLabel = (value?: string | null) => (value ? value.replaceAll('_', ' ') : '');
 
 export default function CustomerProfile() {
   const [customer, setCustomer] = useState<CustomerDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [,] = useState(false);
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -48,11 +48,9 @@ export default function CustomerProfile() {
     if (accessToken && id) {
       fetchCustomer();
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!customer) {
     return null;
@@ -91,7 +89,9 @@ export default function CustomerProfile() {
           <Text className="text-xl font-bold text-gray-900 dark:text-white mb-4">CRM Relationship Summary</Text>
           <View className="flex-row flex-wrap mb-3">
             <View className="px-3 py-2 rounded-full bg-amber-100 dark:bg-amber-900 mr-2 mb-2">
-              <Text className="text-xs font-semibold text-amber-700 dark:text-amber-200">Open Leads: {openLeadCount}</Text>
+              <Text className="text-xs font-semibold text-amber-700 dark:text-amber-200">
+                Open Leads: {openLeadCount}
+              </Text>
             </View>
             <View className="px-3 py-2 rounded-full bg-emerald-100 dark:bg-emerald-900 mr-2 mb-2">
               <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-200">Won: {wonLeadCount}</Text>
@@ -221,11 +221,15 @@ export default function CustomerProfile() {
                   {lead.brand} {lead.model}
                 </Text>
                 <Text className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-2">Status</Text>
-                <Text className="text-base text-gray-900 dark:text-gray-200 mt-1">{formatLabel(lead.pipelineStage || lead.status)}</Text>
+                <Text className="text-base text-gray-900 dark:text-gray-200 mt-1">
+                  {formatLabel(lead.pipelineStage || lead.status)}
+                </Text>
                 {!!lead.leadSource && (
                   <>
                     <Text className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-2">Lead Source</Text>
-                    <Text className="text-base text-gray-900 dark:text-gray-200 mt-1">{formatLabel(lead.leadSource)}</Text>
+                    <Text className="text-base text-gray-900 dark:text-gray-200 mt-1">
+                      {formatLabel(lead.leadSource)}
+                    </Text>
                   </>
                 )}
                 {!!lead.nextFollowUp && (
@@ -258,4 +262,3 @@ export default function CustomerProfile() {
     </SafeAreaView>
   );
 }
-

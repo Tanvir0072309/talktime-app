@@ -373,8 +373,7 @@ export const getAllTasks = async (req: Request, res: Response): Promise<void> =>
       const requestedPriorities = priority
         .split(',')
         .map((s) => s.trim().toUpperCase())
-        .filter((s): s is keyof typeof TaskPriority => s in TaskPriority)
-        .map((s) => TaskPriority[s]);
+        .filter((s): s is keyof typeof TaskPriority => Object.hasOwn(TaskPriority, s));
       if (requestedPriorities.length > 0) {
         where.priority = { in: requestedPriorities };
       }
@@ -384,8 +383,7 @@ export const getAllTasks = async (req: Request, res: Response): Promise<void> =>
       const requestedStatuses = status
         .split(',')
         .map((s) => s.trim().toUpperCase())
-        .filter((s): s is keyof typeof TaskStatus => s in TaskStatus)
-        .map((s) => TaskStatus[s]);
+        .filter((s): s is keyof typeof TaskStatus => Object.hasOwn(TaskStatus, s));
       if (requestedStatuses.length > 0) {
         where.status = { in: requestedStatuses };
       }

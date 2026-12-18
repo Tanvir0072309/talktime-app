@@ -1,16 +1,17 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
+import { useMemo, useRef, useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
-import { ScrollView, Pressable, View, Text, TextInput, Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
+import { ScrollView, Pressable, View, Text, TextInput, Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
+
 import api from '@/services/sales.service';
 import { Button } from '@/components/ui/Button';
-import { InputField } from '@/components/ui/InputField';
 import { useAuth } from '@/context/AuthContext';
+import { InputField } from '@/components/ui/InputField';
 import { useSaleForm } from '@/context/SaleFormContext';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { PaymentMethod, InventoryType } from '@/types/sale.types';
 import { DiscountSelector } from '@/components/sale/DiscountSelector';
 
@@ -19,12 +20,12 @@ const cardTypes = ['VISA', 'MASTERCARD', 'AMEX', 'RUPAY', 'OTHER'];
 export default function PaymentSelectionStep() {
   const {
     formData,
-    setFormData,
     lineItems,
-    updateItemSaleUnitPrice,
-    updateItemDiscount,
     purchaseSubtotal,
     saleSubtotal,
+    setFormData,
+    updateItemDiscount,
+    updateItemSaleUnitPrice,
   } = useSaleForm();
   const [errors, setErrors] = useState<{ paymentMethod?: string; upiId?: string; card?: string; salePrice?: string }>(
     {},
@@ -53,9 +54,7 @@ export default function PaymentSelectionStep() {
       newErr.salePrice = 'Use a single inventory type per sale';
     }
 
-    const badOldPhoneQty = lineItems.find(
-      li => li.type === InventoryType.OLD_PHONE && Number(li.quantity) !== 1,
-    );
+    const badOldPhoneQty = lineItems.find(li => li.type === InventoryType.OLD_PHONE && Number(li.quantity) !== 1);
     if (badOldPhoneQty) {
       newErr.salePrice = 'Each old phone must have quantity = 1';
     }
@@ -87,7 +86,7 @@ export default function PaymentSelectionStep() {
 
     setErrors(newErr);
     if (Object.keys(newErr).length) {
-      notifyError('Please correct highlighted issues' , { title: 'Validation Error' });
+      notifyError('Please correct highlighted issues', { title: 'Validation Error' });
       return false;
     }
     return true;
@@ -99,10 +98,10 @@ export default function PaymentSelectionStep() {
       setLoading(true);
 
       const basePayload = {
+        cardDetails: formData.paymentMethod === PaymentMethod.CARD ? formData.cardDetails : undefined,
         customerId: Number(formData.customerId),
         paymentMethod: formData.paymentMethod,
         upiId: formData.paymentMethod === PaymentMethod.UPI ? formData.upiId : undefined,
-        cardDetails: formData.paymentMethod === PaymentMethod.CARD ? formData.cardDetails : undefined,
       };
 
       if (cartType === InventoryType.OLD_PHONE) {
@@ -137,8 +136,8 @@ export default function PaymentSelectionStep() {
             discountId: li.discount?.linkedDiscountId
               ? Number(li.discount.linkedDiscountId)
               : li.discount?.id
-              ? Number(li.discount.id)
-              : undefined,
+                ? Number(li.discount.id)
+                : undefined,
             inventoryId: Number(li.id),
             phoneVariantId: li.phoneVariantId ? Number(li.phoneVariantId) : undefined,
             quantity: Number(li.quantity),
@@ -152,11 +151,11 @@ export default function PaymentSelectionStep() {
         throw new Error('Unsupported inventory type');
       }
 
-      notifySuccess('Success', 'Sale created successfully' );
+      notifySuccess('Success', 'Sale created successfully');
       router.replace('/(tabs)/sales');
     } catch (error) {
       console.error('Error creating sale:', error);
-      notifyError('Failed to create sale. Please try again.' , { title: 'Error' });
+      notifyError('Failed to create sale. Please try again.', { title: 'Error' });
     } finally {
       setLoading(false);
     }
@@ -206,7 +205,7 @@ export default function PaymentSelectionStep() {
             {lineItems.map(li => {
               const price =
                 li.type === InventoryType.NEW_PHONE
-                  ? li.unitSalePrice ?? li.unitFinalPurchasePrice
+                  ? (li.unitSalePrice ?? li.unitFinalPurchasePrice)
                   : li.unitSalePrice || 0;
               const oldPhonePricePending =
                 li.type === InventoryType.OLD_PHONE &&
@@ -216,11 +215,12 @@ export default function PaymentSelectionStep() {
                   ? oldPhonePricePending
                     ? 'Pricing is pending for this old phone. Add pricing first before creating a discount request.'
                     : !li.unitSalePrice || li.unitSalePrice <= 0
-                    ? 'Enter the old phone sale price first, then create or apply a discount.'
-                    : undefined
-                  : !(li.unitSalePrice ?? li.unitFinalPurchasePrice) || (li.unitSalePrice ?? li.unitFinalPurchasePrice) <= 0
-                  ? 'A valid selling price is required before creating a discount request.'
-                  : undefined;
+                      ? 'Enter the old phone sale price first, then create or apply a discount.'
+                      : undefined
+                  : !(li.unitSalePrice ?? li.unitFinalPurchasePrice) ||
+                      (li.unitSalePrice ?? li.unitFinalPurchasePrice) <= 0
+                    ? 'A valid selling price is required before creating a discount request.'
+                    : undefined;
               let discountedPrice = price;
               if (li.discount && ['APPROVED', 'MODIFIED'].includes(li.discount.status || '')) {
                 const discVal = li.discount.companyDiscount || li.discount.shopDiscount || 0;
@@ -247,9 +247,7 @@ export default function PaymentSelectionStep() {
                   </Text>
                   {oldPhonePricePending ? (
                     <View className="mt-2 self-start rounded-full bg-yellow-100 px-3 py-1 dark:bg-yellow-900/30">
-                      <Text className="text-xs font-semibold text-yellow-800 dark:text-yellow-300">
-                        Price Pending
-                      </Text>
+                      <Text className="text-xs font-semibold text-yellow-800 dark:text-yellow-300">Price Pending</Text>
                     </View>
                   ) : null}
 
@@ -285,16 +283,14 @@ export default function PaymentSelectionStep() {
                       originalPrice={
                         li.type === InventoryType.OLD_PHONE
                           ? li.unitSalePrice
-                          : li.unitSalePrice ?? li.unitFinalPurchasePrice
+                          : (li.unitSalePrice ?? li.unitFinalPurchasePrice)
                       }
                       phoneVariantId={li.phoneVariantId}
                       isDark={isDark}
                       selectedDiscount={li.discount}
                       canCreateNew={!discountBlockedReason}
                       createDisabledReason={discountBlockedReason}
-                      pricingRoute={
-                        oldPhonePricePending ? `/(tabs)/oldPhone/OldPhoneProfile?id=${li.id}` : undefined
-                      }
+                      pricingRoute={oldPhonePricePending ? `/(tabs)/oldPhone/OldPhoneProfile?id=${li.id}` : undefined}
                       onSelect={discount => updateItemDiscount(li.id, discount)}
                     />
                   </View>
@@ -376,7 +372,6 @@ export default function PaymentSelectionStep() {
                   }`}
                   onPress={() =>
                     setFormData({
-                      paymentMethod: method,
                       cardDetails:
                         method === PaymentMethod.CARD
                           ? formData.cardDetails || {
@@ -388,6 +383,7 @@ export default function PaymentSelectionStep() {
                               expiryDate: '',
                             }
                           : null,
+                      paymentMethod: method,
                     })
                   }
                 >

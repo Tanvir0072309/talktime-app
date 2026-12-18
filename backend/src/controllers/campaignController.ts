@@ -1,3 +1,4 @@
+import { CampaignStatus, type Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
 
 import { prisma } from '../configs/database';
@@ -17,6 +18,7 @@ import {
   addFilteredCustomersToCampaign,
   type CustomerFilter,
 } from '../services/crm/customerFilterService';
+import { processPendingMessages } from '../services/whatsappSimulatorService';
 import {
   successResponse,
   createdResponse,
@@ -27,7 +29,6 @@ import {
   paginatedResponse,
 } from '../utils/apiResponse';
 import { buildExportPayload } from '../utils/exportFile';
-import { processPendingMessages } from '../services/whatsappSimulatorService';
 import { queueCampaignMessages } from '../workers/gupshup/gupshupDispatcher';
 
 export const createCampaign = async (req: Request, res: Response): Promise<void> => {
@@ -54,7 +55,7 @@ export const createCampaign = async (req: Request, res: Response): Promise<void>
     });
 
     createdResponse(res, campaign, 'Campaign created successfully');
-  } catch(error){
+  } catch (error) {
     if (
       (error as Error).message === 'Selected template not found' ||
       (error as Error).message === 'Selected template does not belong to this store'
@@ -62,7 +63,7 @@ export const createCampaign = async (req: Request, res: Response): Promise<void>
       badRequestResponse(res, (error as Error).message);
       return;
     }
-    errorResponse(res, 'Failed to create campaign', 500, 'INTERNAL_ERROR', error as Error) ;
+    errorResponse(res, 'Failed to create campaign', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -79,8 +80,8 @@ export const getCampaigns = async (req: Request, res: Response): Promise<void> =
     });
 
     successResponse(res, result, 'Campaigns retrieved successfully');
-  } catch(error){
-    errorResponse(res, 'Failed to fetch campaigns', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Failed to fetch campaigns', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -111,8 +112,8 @@ export const getCampaignById = async (req: Request, res: Response): Promise<void
       },
       'Campaign retrieved successfully'
     );
-  } catch(error){
-    errorResponse(res, 'Failed to fetch campaign', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Failed to fetch campaign', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -140,8 +141,8 @@ export const updateCampaign = async (req: Request, res: Response): Promise<void>
     });
 
     successResponse(res, campaign, 'Campaign updated successfully');
-  } catch(error){
-    errorResponse(res, 'Failed to update campaign', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Failed to update campaign', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -168,8 +169,8 @@ export const addRecipientsToCampaign = async (req: Request, res: Response): Prom
     const result = await addRecipientsService(campaignId, customerIds);
 
     successResponse(res, { added: result.added }, `${result.added} recipients added to campaign`);
-  } catch(error){
-    errorResponse(res, 'Failed to add recipients', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Failed to add recipients', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -185,13 +186,17 @@ export const sendCampaign = async (req: Request, res: Response): Promise<void> =
 
     const result = await sendCampaignService(campaignId, userId);
 
-    successResponse(res, { sentCount: result.sentCount }, `Campaign sent to ${result.sentCount} recipients`);
+    successResponse(
+      res,
+      { sentCount: result.sentCount },
+      `Campaign sent to ${result.sentCount} recipients`
+    );
   } catch (error) {
     if ((error as Error).message === 'Campaign not found') {
       notFoundResponse(res, 'Campaign not found');
       return;
     }
-    errorResponse(res, 'Failed to send campaign', 500, 'INTERNAL_ERROR', error as Error) ;
+    errorResponse(res, 'Failed to send campaign', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -211,8 +216,8 @@ export const deleteCampaign = async (req: Request, res: Response): Promise<void>
     await deleteCampaignService(id);
 
     successResponse(res, { id }, 'Campaign deleted successfully');
-  } catch(error){
-    errorResponse(res, 'Failed to delete campaign', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Failed to delete campaign', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -355,7 +360,8 @@ export const sendCampaignViaWhatsApp = async (req: Request, res: Response): Prom
     }
 
     // Get template name
-    const templateName = campaign.messageTemplate?.whatsappTemplateName || campaign.whatsappTemplateName;
+    const templateName =
+      campaign.messageTemplate?.whatsappTemplateName || campaign.whatsappTemplateName;
 
     if (!templateName) {
       badRequestResponse(res, 'Campaign has no WhatsApp template. Assign a template first.');
@@ -396,7 +402,10 @@ export const sendCampaignViaWhatsApp = async (req: Request, res: Response): Prom
     }
 
     void processPendingMessages().catch((error) => {
-      console.error(`Failed to process simulated WhatsApp messages for campaign ${campaignId}:`, error);
+      console.error(
+        `Failed to process simulated WhatsApp messages for campaign ${campaignId}:`,
+        error
+      );
     });
 
     successResponse(
@@ -410,7 +419,13 @@ export const sendCampaignViaWhatsApp = async (req: Request, res: Response): Prom
       `${queuedCount} messages queued for simulated WhatsApp delivery`
     );
   } catch (error) {
-    errorResponse(res, 'Failed to send campaign via WhatsApp', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to send campaign via WhatsApp',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };
 
@@ -423,19 +438,31 @@ export const exportCampaigns = async (req: Request, res: Response): Promise<void
       storeId?: number;
     };
 
-    const scopedStoreId = req.user?.role === 'ADMIN' ? (storeId ? Number(storeId) : undefined) : req.user?.storeId;
+    const scopedStoreId =
+      req.user?.role === 'ADMIN' ? (storeId ? Number(storeId) : undefined) : req.user?.storeId;
 
-    const where: any = {
+    const selected = Object.values(CampaignStatus).find((value) => value === status);
+    if (status && !selected) {
+      badRequestResponse(res, 'Invalid campaign status');
+      return;
+    }
+    const where: Prisma.CampaignWhereInput = {
       isActive: true,
       ...(scopedStoreId ? { storeId: Number(scopedStoreId) } : {}),
-      ...(status ? { status } : {}),
+      ...(selected ? { status: selected } : {}),
     };
 
     if (search?.trim()) {
       where.OR = [
         { title: { contains: search.trim(), mode: 'insensitive' } },
         { message: { contains: search.trim(), mode: 'insensitive' } },
-        { status: { contains: search.trim(), mode: 'insensitive' } },
+        {
+          status: {
+            in: Object.values(CampaignStatus).filter((value) =>
+              value.toLowerCase().includes(search.trim().toLowerCase())
+            ),
+          },
+        },
         { createdBy: { name: { contains: search.trim(), mode: 'insensitive' } } },
       ];
     }
@@ -461,7 +488,7 @@ export const exportCampaigns = async (req: Request, res: Response): Promise<void
       },
     });
 
-    const rows = campaigns.map(item => ({
+    const rows = campaigns.map((item) => ({
       campaignId: item.id,
       title: item.title,
       message: item.message,
@@ -480,7 +507,11 @@ export const exportCampaigns = async (req: Request, res: Response): Promise<void
       updatedAt: new Date(item.updatedAt).toISOString(),
     }));
 
-    successResponse(res, buildExportPayload(rows, format, 'campaigns-export'), 'Campaigns exported successfully');
+    successResponse(
+      res,
+      buildExportPayload(rows, format, 'campaigns-export'),
+      'Campaigns exported successfully'
+    );
   } catch (error) {
     errorResponse(res, 'Failed to export campaigns', 500, 'INTERNAL_ERROR', error as Error);
   }

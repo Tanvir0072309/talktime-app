@@ -1,5 +1,5 @@
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { View } from 'react-native';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 
 import { Button } from '@/components/ui/Button';
 
@@ -10,7 +10,16 @@ type ActionConfig = {
   icon: keyof typeof FontAwesome.glyphMap;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'ternary' | 'transparent' | 'outline' | 'success' | 'danger' | 'default' | 'disabled';
+  variant?:
+    | 'primary'
+    | 'secondary'
+    | 'ternary'
+    | 'transparent'
+    | 'outline'
+    | 'success'
+    | 'danger'
+    | 'default'
+    | 'disabled';
 };
 
 type ExportConfig = {

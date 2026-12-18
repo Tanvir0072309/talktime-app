@@ -1,10 +1,10 @@
-type RequestSample = {
+interface RequestSample {
   durationMs: number;
   method: string;
   route: string;
   statusCode: number;
   timestamp: number;
-};
+}
 
 const MAX_SAMPLES_PER_ROUTE = 500;
 const samplesByRoute = new Map<string, RequestSample[]>();
@@ -21,7 +21,7 @@ const percentile = (values: number[], p: number) => {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((p / 100) * sorted.length)));
-  return sorted[idx];
+  return sorted.at(idx) ?? 0;
 };
 
 const keyOf = (method: string, route: string) => `${method.toUpperCase()} ${route}`;
@@ -38,9 +38,9 @@ export const recordRequestMetric = (sample: RequestSample) => {
   samplesByRoute.set(key, list);
 
   const buckets = histogramByRoute.get(key) || new Array(bucketBounds.length + 1).fill(0);
-  const index = bucketBounds.findIndex(bound => sample.durationMs <= bound);
+  const index = bucketBounds.findIndex((bound) => sample.durationMs <= bound);
   if (index >= 0) {
-    buckets[index] += 1;
+    buckets.splice(index, 1, (buckets.at(index) ?? 0) + 1);
   } else {
     buckets[bucketBounds.length] += 1;
   }
@@ -57,7 +57,7 @@ export const incrementDashboardCacheMiss = () => {
 
 export const getPercentileSnapshot = () =>
   Array.from(samplesByRoute.entries()).map(([routeKey, samples]) => {
-    const durations = samples.map(sample => sample.durationMs);
+    const durations = samples.map((sample) => sample.durationMs);
     return {
       p50: percentile(durations, 50),
       p95: percentile(durations, 95),
@@ -84,11 +84,11 @@ export const getPrometheusMetrics = () => {
     const route = routeParts.join(' ');
     for (let i = 0; i < bucketBounds.length; i += 1) {
       lines.push(
-        `http_request_duration_ms_bucket{method="${method}",route="${route}",le="${bucketBounds[i]}"} ${buckets[i] || 0}`,
+        `http_request_duration_ms_bucket{method="${method}",route="${route}",le="${bucketBounds.at(i)}"} ${buckets.at(i) || 0}`
       );
     }
     lines.push(
-      `http_request_duration_ms_bucket{method="${method}",route="${route}",le="+Inf"} ${buckets[bucketBounds.length] || 0}`,
+      `http_request_duration_ms_bucket{method="${method}",route="${route}",le="+Inf"} ${buckets[bucketBounds.length] || 0}`
     );
   }
 
@@ -99,4 +99,3 @@ export const getPrometheusMetrics = () => {
 
   return lines.join('\n');
 };
-

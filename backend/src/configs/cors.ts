@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { envConfig } from './env';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

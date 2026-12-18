@@ -15,7 +15,7 @@ export function ActiveFilters({
   clearFilters,
   filterDisplay = {},
   filters,
-  isDark,
+
   onFilterRemove,
 }: ActiveFiltersProps) {
   const activeFilters = Object.entries(filters).filter(([_, value]) => value);

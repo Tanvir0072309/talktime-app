@@ -1,11 +1,10 @@
-import { ScrollView, View, Text, Pressable, StatusBar } from 'react-native';
-import { useColorScheme } from 'nativewind';
-import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import LowStockAlerts from '@/components/dashboard/LowStockAlerts';
-import PhonesByBrand from '@/components/dashboard/PhonesByBrand';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { useColorScheme } from 'nativewind';
+import { ScrollView, View, Text } from 'react-native';
+
 import { Button } from '@/components/ui/Button';
+import PhonesByBrand from '@/components/dashboard/PhonesByBrand';
+import LowStockAlerts from '@/components/dashboard/LowStockAlerts';
 
 const NewPhoneInventory = () => {
   const { colorScheme } = useColorScheme();
@@ -27,7 +26,7 @@ const NewPhoneInventory = () => {
         title="View Old Phone Inventory"
         variant="primary"
         size="small"
-        style={{ marginHorizontal: 6, marginBottom: 12 }}
+        style={{ marginBottom: 12, marginHorizontal: 6 }}
       />
 
       {/* Summary Card */}
@@ -46,7 +45,7 @@ const NewPhoneInventory = () => {
 
       {/* Bottom Section for Navigation */}
       <View className="mt-8 px-2">
-       <Button
+        <Button
           onPress={() => router.push('/(tabs)/admin-home/OldPhoneInventory')}
           title="View Old Phone Inventory"
           variant="primary"

@@ -65,7 +65,9 @@ export const addDiscountRequest = async (req: Request, res: Response): Promise<v
           !oldPhone.finalPurchasePrice ||
           Number(oldPhone.finalPurchasePrice) <= 0)
       ) {
-        res.status(400).json({ message: 'Discount requests are only allowed for priced, approved old phones' });
+        res
+          .status(400)
+          .json({ message: 'Discount requests are only allowed for priced, approved old phones' });
         return;
       }
     } else if (inventoryType === InventoryType.OTHER_INVENTORY) {
@@ -139,13 +141,13 @@ export const addDiscountRequest = async (req: Request, res: Response): Promise<v
 
     // Create Admin Task
     await createAdminTask({
-        title: 'Discount Approval Required',
-        description: `Employee ${discountRequest.employee.name} requested discount for ${inventoryType}.`,
-        priority: TaskPriority.HIGH,
-        storeId,
-        createdById: userId, // Employee who created it? Or system? The helper uses this as creator.
-        relatedEntity: 'DISCOUNT_REQUEST',
-        relatedId: discountRequest.id
+      title: 'Discount Approval Required',
+      description: `Employee ${discountRequest.employee.name} requested discount for ${inventoryType}.`,
+      priority: TaskPriority.HIGH,
+      storeId,
+      createdById: userId, // Employee who created it? Or system? The helper uses this as creator.
+      relatedEntity: 'DISCOUNT_REQUEST',
+      relatedId: discountRequest.id,
     });
 
     res.status(201).json({
@@ -160,20 +162,19 @@ export const addDiscountRequest = async (req: Request, res: Response): Promise<v
     });
 
     await logActivity({
-        action: 'DISCOUNT_REQUESTED',
-        entity: 'DiscountRequest',
-        entityId: discountRequest.id,
-        userId: userId,
-        storeId: storeId,
-        priority: TaskPriority.HIGH,
-        details: { 
-            inventoryType, 
-            inventoryId, 
-            originalPrice: Number(originalPrice), 
-            requestedPrice: Number(requestedPrice) 
-        }
+      action: 'DISCOUNT_REQUESTED',
+      entity: 'DiscountRequest',
+      entityId: discountRequest.id,
+      userId: userId,
+      storeId: storeId,
+      priority: TaskPriority.HIGH,
+      details: {
+        inventoryType,
+        inventoryId,
+        originalPrice: Number(originalPrice),
+        requestedPrice: Number(requestedPrice),
+      },
     });
-
   } catch (error) {
     res.status(500).json({ message: 'Internal server error', error: (error as Error).message });
   }
@@ -396,12 +397,16 @@ export const reviewDiscountRequest = async (req: Request, res: Response): Promis
     });
 
     // Auto-resolve task if it exists
-    if (status === DiscountStatus.APPROVED || status === DiscountStatus.REJECTED || status === DiscountStatus.MODIFIED) {
-        await resolveTaskByRelatedEntity(
-            'DISCOUNT_REQUEST',
-            updatedDiscountRequest.id,
-            `Discount request was ${status} by Admin.`
-        );
+    if (
+      status === DiscountStatus.APPROVED ||
+      status === DiscountStatus.REJECTED ||
+      status === DiscountStatus.MODIFIED
+    ) {
+      await resolveTaskByRelatedEntity(
+        'DISCOUNT_REQUEST',
+        updatedDiscountRequest.id,
+        `Discount request was ${status} by Admin.`
+      );
     }
 
     res.status(200).json({
@@ -480,8 +485,7 @@ export const getAllDiscountRequests = async (req: Request, res: Response): Promi
       const requestedTypes = inventoryType
         .split(',')
         .map((s) => s.trim().toUpperCase())
-        .filter((s): s is keyof typeof InventoryType => s in InventoryType)
-        .map((s) => InventoryType[s]);
+        .filter((s): s is keyof typeof InventoryType => Object.hasOwn(InventoryType, s));
       if (requestedTypes.length > 0) {
         where.inventoryType = { in: requestedTypes };
       }
@@ -491,8 +495,7 @@ export const getAllDiscountRequests = async (req: Request, res: Response): Promi
       const requestedStatuses = status
         .split(',')
         .map((s) => s.trim().toUpperCase())
-        .filter((s): s is keyof typeof DiscountStatus => s in DiscountStatus)
-        .map((s) => DiscountStatus[s]);
+        .filter((s): s is keyof typeof DiscountStatus => Object.hasOwn(DiscountStatus, s));
       if (requestedStatuses.length > 0) {
         where.status = { in: requestedStatuses };
       }

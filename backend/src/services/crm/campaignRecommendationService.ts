@@ -1,16 +1,17 @@
 import { Prisma } from '@prisma/client';
 
 import { prisma } from '../../configs/database';
+
 import { previewFilterCount, type CustomerFilter } from './customerFilterService';
 
-type SegmentRecommendation = {
+interface SegmentRecommendation {
   confidence: number;
   criteria: CustomerFilter;
   estimatedReach: number;
   recentConversionRate: number;
   recommendedUseCase: string;
   segmentName: string;
-};
+}
 
 const cap = (v: number, min = 0, max = 100) => Math.min(max, Math.max(min, Number(v.toFixed(2))));
 
@@ -51,7 +52,8 @@ const buildCandidates = (storeId?: number): SegmentRecommendation[] => [
     },
     estimatedReach: 0,
     recentConversionRate: 0,
-    recommendedUseCase: 'Price-sensitive push for pending leads likely to convert with simple offers.',
+    recommendedUseCase:
+      'Price-sensitive push for pending leads likely to convert with simple offers.',
     segmentName: 'UPI/Cash Value Leads',
   },
   {
@@ -118,9 +120,7 @@ export async function generateCampaignRecommendations(input: {
       : candidate.segmentName.includes('Repeat')
         ? cap(baseConversion + 4)
         : baseConversion;
-    candidate.confidence = cap(
-      candidate.confidence + (candidate.estimatedReach > 0 ? 5 : -20)
-    );
+    candidate.confidence = cap(candidate.confidence + (candidate.estimatedReach > 0 ? 5 : -20));
   }
 
   const topSegments = candidates

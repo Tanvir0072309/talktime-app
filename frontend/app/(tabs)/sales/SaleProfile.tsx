@@ -1,26 +1,25 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import { useState, useEffect, useMemo } from 'react';
-import { useColorScheme } from 'nativewind';
-import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ScrollView, Pressable, View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { ScrollView, Pressable, View, Text } from 'react-native';
 
 import type { Sale } from '@/types/sale.types';
 import type { DiscountRequestDetails } from '@/types/discountRequest.types';
 
 import api from '@/services/sales.service';
-import discountRequestApi from '@/services/discountRequest.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import discountRequestApi from '@/services/discountRequest.service';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
 
 const InfoCard = ({
   icon,
+  iconColor = '#8b5cf6',
   label,
   value,
-  iconColor = '#8b5cf6',
 }: {
   icon: any;
   label: string;
@@ -41,7 +40,7 @@ const InfoCard = ({
   );
 };
 
-const SectionHeader = ({ title, icon }: { title: string; icon: any }) => (
+const SectionHeader = ({ icon, title }: { title: string; icon: any }) => (
   <View className="flex-row items-center mb-4 mt-2">
     <MaterialIcons name={icon} size={22} color="#8b5cf6" />
     <Text className="text-lg font-bold text-gray-900 dark:text-white ml-2">{title}</Text>
@@ -82,7 +81,7 @@ const StatusBadge = ({ status }: { status: string }) => {
   );
 };
 
-const PriceCard = ({ label, amount, isProfit = false }: { label: string; amount: number; isProfit?: boolean }) => (
+const PriceCard = ({ amount, isProfit = false, label }: { label: string; amount: number; isProfit?: boolean }) => (
   <View className="flex-1 bg-gradient-to-br from-violet-50 to-purple-50 dark:from-gray-100 dark:to-gray-500 rounded-xl p-4 border border-violet-200 dark:border-gray-100">
     <Text className="text-xs font-medium text-gray-600 dark:text-gray-100 mb-1">{label}</Text>
     <Text
@@ -99,7 +98,7 @@ const PriceCard = ({ label, amount, isProfit = false }: { label: string; amount:
   </View>
 );
 
-const AccessoryBadge = ({ name, available }: { name: string; available: boolean }) => (
+const AccessoryBadge = ({ available, name }: { name: string; available: boolean }) => (
   <View
     className={`flex-row items-center px-3 py-2 rounded-lg ${
       available ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'bg-gray-100 dark:bg-gray-800'
@@ -122,8 +121,7 @@ export default function SaleProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const { accessToken } = useAuth();
@@ -168,14 +166,17 @@ export default function SaleProfileScreen() {
 
         if (!saleData.discount && saleData.inventoryType && saleData.inventoryId) {
           try {
-            const discountResponse = await discountRequestApi.get(`/discountRequests/inventory/${saleData.inventoryId}`, {
-              headers: { Authorization: `Bearer ${accessToken}` },
-              params: {
-                inventoryType: saleData.inventoryType,
-                inventoryId: saleData.inventoryId,
-                phoneVariantId: saleData.phoneVariantId || undefined,
+            const discountResponse = await discountRequestApi.get(
+              `/discountRequests/inventory/${saleData.inventoryId}`,
+              {
+                headers: { Authorization: `Bearer ${accessToken}` },
+                params: {
+                  inventoryId: saleData.inventoryId,
+                  inventoryType: saleData.inventoryType,
+                  phoneVariantId: saleData.phoneVariantId || undefined,
+                },
               },
-            });
+            );
 
             const request = discountResponse.data.discountRequest as DiscountRequestDetails | undefined;
             if (request && ['APPROVED', 'MODIFIED'].includes(request.status)) {
@@ -208,7 +209,7 @@ export default function SaleProfileScreen() {
     if (accessToken && id) {
       fetchSale();
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   const netProfit = useMemo(() => {
     if (!sale || !sale.inventory?.finalPurchasePrice) return null;
@@ -224,7 +225,7 @@ export default function SaleProfileScreen() {
       notifySuccess('Sale Deleted', 'Sale deleted successfully');
       setDeleteModalVisible(false);
       router.push('/(tabs)/sales');
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to delete sale', { title: 'Error' });
     } finally {
       setDeleteLoading(false);
@@ -232,8 +233,6 @@ export default function SaleProfileScreen() {
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!sale) {
     return null;
@@ -253,11 +252,11 @@ export default function SaleProfileScreen() {
 
   const getInventorySpecs = () => {
     if (sale.inventoryType === 'OLD_PHONE' && sale.inventory) {
-      const { ram, storage, color } = sale.inventory;
+      const { color, ram, storage } = sale.inventory;
       return `${ram} • ${storage} • ${color}`;
     }
     if (sale.inventoryType === 'NEW_PHONE' && sale.inventory?.newPhone) {
-      const { ram, storage, color } = sale.inventory;
+      const { color, ram, storage } = sale.inventory;
       return [ram, storage, color].filter(Boolean).join(' • ') || null;
     }
     return null;
@@ -268,9 +267,10 @@ export default function SaleProfileScreen() {
       {/* Header */}
       <View className="bg-white dark:bg-gray-900 shadow-sm border-b border-gray-100 dark:border-gray-800">
         <View className="flex-row items-center justify-between px-4 py-4 pt-2">
-        
           <View className="flex-1 items-center">
-            <Text className="text-base text-gray-900 font-extrabold dark:text-gray-300 mt-0.5">Sale Details : D: #{sale.id}</Text>
+            <Text className="text-base text-gray-900 font-extrabold dark:text-gray-300 mt-0.5">
+              Sale Details : D: #{sale.id}
+            </Text>
           </View>
         </View>
       </View>
@@ -353,10 +353,7 @@ export default function SaleProfileScreen() {
                   </Text>
                 </View>
                 <Text className="text-xs font-bold text-blue-700 dark:text-blue-300">
-                  ₹
-                  {(
-                    appliedDiscountRequest.modifiedPrice ?? appliedDiscountRequest.requestedPrice
-                  ).toLocaleString()}
+                  ₹{(appliedDiscountRequest.modifiedPrice ?? appliedDiscountRequest.requestedPrice).toLocaleString()}
                 </Text>
               </View>
             </View>
@@ -439,8 +436,8 @@ export default function SaleProfileScreen() {
                     sale.paymentMethod === 'CASH'
                       ? 'money'
                       : sale.paymentMethod === 'CARD'
-                      ? 'credit-card'
-                      : 'qr-code-2'
+                        ? 'credit-card'
+                        : 'qr-code-2'
                   }
                   size={24}
                   color="#3b82f6"

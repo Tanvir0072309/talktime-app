@@ -21,7 +21,7 @@ const withActionPrefix = (message: string, context?: ErrorContext) => {
 
 export const mapApiError = (error: unknown, context?: ErrorContext): AppError => {
   if (typeof error === 'string') {
-    return { code: 'UNKNOWN', message: withActionPrefix(error, context), endpoint: context?.endpoint };
+    return { code: 'UNKNOWN', endpoint: context?.endpoint, message: withActionPrefix(error, context) };
   }
 
   if (axios.isAxiosError(error)) {
@@ -39,20 +39,20 @@ export const mapApiError = (error: unknown, context?: ErrorContext): AppError =>
       const timeout = networkCode === 'ECONNABORTED' || /timeout/i.test(String(error.message || ''));
       return {
         code: timeout ? 'TIMEOUT' : 'NETWORK',
-        message: withActionPrefix('Unable to connect. Check your internet and try again.', context),
-        status,
-        rawMessage,
         endpoint,
+        message: withActionPrefix('Unable to connect. Check your internet and try again.', context),
+        rawMessage,
+        status,
       };
     }
 
     if (status && status >= 500) {
       return {
         code: 'SERVER',
-        message: withActionPrefix('Something went wrong on our side. Please try again.', context),
-        status,
-        rawMessage,
         endpoint,
+        message: withActionPrefix('Something went wrong on our side. Please try again.', context),
+        rawMessage,
+        status,
       };
     }
 
@@ -60,30 +60,30 @@ export const mapApiError = (error: unknown, context?: ErrorContext): AppError =>
     if (mapped) {
       return {
         code: mapped.code,
-        message: withActionPrefix(mapped.message, context),
-        status,
-        rawMessage,
         endpoint,
+        message: withActionPrefix(mapped.message, context),
+        rawMessage,
+        status,
       };
     }
 
     return {
       code: 'UNKNOWN',
-      message: withActionPrefix(DEFAULT_MESSAGE, context),
-      status,
-      rawMessage,
       endpoint,
+      message: withActionPrefix(DEFAULT_MESSAGE, context),
+      rawMessage,
+      status,
     };
   }
 
   if (error instanceof Error) {
     return {
       code: 'UNKNOWN',
+      endpoint: context?.endpoint,
       message: withActionPrefix(DEFAULT_MESSAGE, context),
       rawMessage: error.message,
-      endpoint: context?.endpoint,
     };
   }
 
-  return { code: 'UNKNOWN', message: withActionPrefix(DEFAULT_MESSAGE, context), endpoint: context?.endpoint };
+  return { code: 'UNKNOWN', endpoint: context?.endpoint, message: withActionPrefix(DEFAULT_MESSAGE, context) };
 };

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import { FontAwesome } from '@expo/vector-icons';
 import { FlatList, View, Text, Pressable } from 'react-native';
+
 import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 
 interface ItemListProps<T> {
@@ -23,7 +24,7 @@ export function ItemList<T>({
   emptyMessage,
   footer,
   header,
-  isDark,
+
   keyExtractor,
   onItemPress,
   onRefresh,
@@ -49,7 +50,7 @@ export function ItemList<T>({
           data={data}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
-          contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 20 }}
+          contentContainerStyle={{ paddingBottom: 20, paddingHorizontal: 4 }}
           ListHeaderComponent={header}
           ListFooterComponent={footer}
           ListEmptyComponent={

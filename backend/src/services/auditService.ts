@@ -47,10 +47,20 @@ export const logActivity = async (data: AuditLogData): Promise<void> => {
 };
 
 export const getAuditLogs = async (filters: AuditLogFilter) => {
-  const { storeId, userId, action, entity, priority, startDate, endDate, page = 1, limit = 20 } = filters;
+  const {
+    storeId,
+    userId,
+    action,
+    entity,
+    priority,
+    startDate,
+    endDate,
+    page = 1,
+    limit = 20,
+  } = filters;
   const skip = (page - 1) * limit;
 
-  const where: any = {};
+  const where: Prisma.AuditLogWhereInput = {};
 
   if (storeId) where.storeId = storeId;
   if (userId) where.userId = userId;

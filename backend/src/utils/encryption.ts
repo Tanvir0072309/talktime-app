@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /**
  * AES-256-GCM Encryption Utility
  * Used for securely storing WhatsApp credentials and other sensitive data
@@ -7,8 +6,6 @@ import crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 16; // 128 bits
-const AUTH_TAG_LENGTH = 16; // 128 bits
-const SALT_LENGTH = 64; // For key derivation if needed
 
 // Get encryption key from environment
 function getEncryptionKey(): Buffer {

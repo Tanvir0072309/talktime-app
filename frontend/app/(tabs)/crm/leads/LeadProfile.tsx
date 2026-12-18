@@ -3,20 +3,30 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import type { Lead, LeadIntelligence, LeadSource, PurchaseTimeline } from '@/types/crm/lead.types';
 import type { Customer } from '@/types/customer.types';
+import type { Lead, LeadIntelligence, LeadSource, PurchaseTimeline } from '@/types/crm/lead.types';
 
 import { useAuth } from '@/context/AuthContext';
-import leadsService from '@/services/crm/leads.service';
-import customersService from '@/services/crm/customers.service';
-import { LEAD_SOURCE_OPTIONS } from '@/constants/crm/leadSources';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
-import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
-import { LeadWorkflowPanel } from '@/components/crm/LeadWorkflowPanel';
 import { Button } from '@/components/ui/Button';
-import { EmployeeSelector } from '@/components/common/EmployeeSelector';
+import leadsService from '@/services/crm/leads.service';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import customersService from '@/services/crm/customers.service';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { LEAD_SOURCE_OPTIONS } from '@/constants/crm/leadSources';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { LeadWorkflowPanel } from '@/components/crm/LeadWorkflowPanel';
 import { PickerField, PickerModal } from '@/components/ui/PickerModal';
+import { EmployeeSelector } from '@/components/common/EmployeeSelector';
+import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
+const DetailRow = ({ label, value }: { label: string; value?: string | null }) =>
+  value ? (
+    <View className="flex-row justify-between py-2 border-b border-gray-100 dark:border-gray-800">
+      <Text className="text-xs text-gray-500 dark:text-gray-400 flex-1">{label}</Text>
+      <Text className="text-xs text-gray-900 dark:text-white font-medium flex-1 text-right">{value}</Text>
+    </View>
+  ) : null;
 
 const stages = ['NEW_LEAD', 'CONTACTED', 'INTERESTED', 'QUALIFIED', 'PROPOSAL_SENT', 'WON', 'LOST'] as const;
 const leadSourceItems: { label: string; value: LeadSource }[] = LEAD_SOURCE_OPTIONS;
@@ -66,7 +76,11 @@ export default function LeadProfileScreen() {
   const canReassignOwner = role === 'ADMIN' || role === 'STORE_MANAGER';
   const currentStage = lead?.pipelineStage || lead?.status || status;
   const stageIndex = stages.indexOf((currentStage as any) || 'NEW_LEAD');
-  const isOverdue = !!lead?.nextFollowUp && new Date(lead.nextFollowUp).getTime() < Date.now() && !['WON', 'LOST'].includes(currentStage);
+  const [checkedAt] = useState(Date.now);
+  const isOverdue =
+    !!lead?.nextFollowUp &&
+    new Date(lead.nextFollowUp).getTime() < checkedAt &&
+    !['WON', 'LOST'].includes(currentStage);
 
   const load = async () => {
     if (!accessToken || !id) return;
@@ -79,8 +93,12 @@ export default function LeadProfileScreen() {
       setLeadSource((loadedLead?.leadSource as LeadSource) || 'WALK_IN_ENTRY');
       setOwnerId(loadedLead?.ownerId ? String(loadedLead.ownerId) : undefined);
       setOwnerName(loadedLead?.owner?.name || '');
-      setBudgetMin(loadedLead?.budgetMin !== null && loadedLead?.budgetMin !== undefined ? String(loadedLead.budgetMin) : '');
-      setBudgetMax(loadedLead?.budgetMax !== null && loadedLead?.budgetMax !== undefined ? String(loadedLead.budgetMax) : '');
+      setBudgetMin(
+        loadedLead?.budgetMin !== null && loadedLead?.budgetMin !== undefined ? String(loadedLead.budgetMin) : '',
+      );
+      setBudgetMax(
+        loadedLead?.budgetMax !== null && loadedLead?.budgetMax !== undefined ? String(loadedLead.budgetMax) : '',
+      );
       setBudgetNotes(loadedLead?.budgetNotes || '');
       setWinReason(loadedLead?.winReason || '');
       setLossReason(loadedLead?.lossReason || '');
@@ -97,9 +115,12 @@ export default function LeadProfileScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [id, accessToken]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [id, accessToken, loadEvent]);
 
   const selectedLeadSourceLabel = useMemo(
     () => leadSourceItems.find(item => item.value === leadSource)?.label,
@@ -140,16 +161,16 @@ export default function LeadProfileScreen() {
       await leadsService.update(
         id,
         {
-          leadSource: leadSource || undefined,
-          ownerId: canReassignOwner ? (ownerId ? Number(ownerId) : null) : undefined,
-          budgetMin: budgetMin ? Number(budgetMin) : undefined,
           budgetMax: budgetMax ? Number(budgetMax) : undefined,
+          budgetMin: budgetMin ? Number(budgetMin) : undefined,
           budgetNotes: budgetNotes || undefined,
-          winReason: winReason || undefined,
-          lossReason: lossReason || undefined,
-          purchaseTimeline: purchaseTimeline || undefined,
           isDecisionMaker: typeof isDecisionMaker === 'boolean' ? isDecisionMaker : undefined,
+          leadSource: leadSource || undefined,
+          lossReason: lossReason || undefined,
+          ownerId: canReassignOwner ? (ownerId ? Number(ownerId) : null) : undefined,
+          purchaseTimeline: purchaseTimeline || undefined,
           qualificationNotes: qualificationNotes || undefined,
+          winReason: winReason || undefined,
         },
         { accessToken },
       );
@@ -237,8 +258,8 @@ export default function LeadProfileScreen() {
         intelligence.latestRecommendation.id,
         {
           action,
-          note: action === 'CREATE_TASK' ? 'Created from lead intelligence panel' : 'Dismissed in lead profile',
           assigneeId: canReassignOwner && ownerId ? Number(ownerId) : undefined,
+          note: action === 'CREATE_TASK' ? 'Created from lead intelligence panel' : 'Dismissed in lead profile',
         },
         { accessToken },
       );
@@ -250,14 +271,6 @@ export default function LeadProfileScreen() {
       setActingRecommendationId(null);
     }
   };
-
-  const DetailRow = ({ label, value }: { label: string; value?: string | null }) =>
-    value ? (
-      <View className="flex-row justify-between py-2 border-b border-gray-100 dark:border-gray-800">
-        <Text className="text-xs text-gray-500 dark:text-gray-400 flex-1">{label}</Text>
-        <Text className="text-xs text-gray-900 dark:text-white font-medium flex-1 text-right">{value}</Text>
-      </View>
-    ) : null;
 
   return (
     <View className="flex-1 bg-gray-50 dark:bg-gray-950">
@@ -367,7 +380,8 @@ export default function LeadProfileScreen() {
                     Next Action: {intelligence.latestRecommendation.recommendedAction}
                   </Text>
                   <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Confidence {intelligence.latestRecommendation.confidence}% • Priority {intelligence.latestRecommendation.priority}
+                    Confidence {intelligence.latestRecommendation.confidence}% • Priority{' '}
+                    {intelligence.latestRecommendation.priority}
                   </Text>
                 </>
               ) : (
@@ -378,7 +392,9 @@ export default function LeadProfileScreen() {
                 <View className="flex-row mt-3">
                   <View className="flex-1 mr-2">
                     <Button
-                      title={actingRecommendationId === intelligence.latestRecommendation.id ? 'Working...' : 'Create Task'}
+                      title={
+                        actingRecommendationId === intelligence.latestRecommendation.id ? 'Working...' : 'Create Task'
+                      }
                       variant="primary"
                       size="extra-small"
                       onPress={() => actRecommendation('CREATE_TASK')}
@@ -414,7 +430,9 @@ export default function LeadProfileScreen() {
                         onPress={() => setStatus(stage)}
                         className={`mr-2 px-3 py-2 rounded-lg ${status === stage ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'} ${disabled ? 'opacity-40' : ''}`}
                       >
-                        <Text className={`${status === stage ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}>
+                        <Text
+                          className={`${status === stage ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}
+                        >
                           {formatLabel(stage)}
                         </Text>
                       </Pressable>
@@ -451,7 +469,9 @@ export default function LeadProfileScreen() {
             </View>
 
             <View className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-200 dark:border-gray-800 mb-4">
-              <Text className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Qualification & Ownership</Text>
+              <Text className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+                Qualification & Ownership
+              </Text>
 
               <PickerField
                 label="Lead Source"
@@ -471,9 +491,13 @@ export default function LeadProfileScreen() {
                   }}
                 />
                 {!canReassignOwner && (
-                  <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">Employees cannot reassign lead owners.</Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                    Employees cannot reassign lead owners.
+                  </Text>
                 )}
-                {!!ownerName && <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">Current owner: {ownerName}</Text>}
+                {!!ownerName && (
+                  <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">Current owner: {ownerName}</Text>
+                )}
               </View>
 
               <View className="flex-row mt-3">
@@ -658,9 +682,7 @@ export default function LeadProfileScreen() {
                 ))
               ) : (
                 <View className="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-200 dark:border-gray-800">
-                  <Text className="text-xs text-gray-500 dark:text-gray-400">
-                    No lead timeline activity yet.
-                  </Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400">No lead timeline activity yet.</Text>
                 </View>
               )}
             </View>

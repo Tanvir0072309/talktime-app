@@ -21,6 +21,53 @@ import { useAuth } from '@/context/AuthContext';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { uploadFileToSupabaseStorage } from '@/lib/supabaseStorage';
 import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+const Field = ({
+  hint,
+  isDark,
+  keyboardType = 'default',
+  label,
+  maxLength,
+  onChangeText,
+  placeholder,
+  value,
+}: {
+  isDark: boolean;
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+  keyboardType?: any;
+  hint?: string;
+  maxLength?: number;
+}) => (
+  <View className="mb-4">
+    <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wide">{label}</Text>
+    <TextInput
+      className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-base text-gray-900 dark:text-white"
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder || label}
+      placeholderTextColor={isDark ? '#6B7280' : '#9CA3AF'}
+      keyboardType={keyboardType}
+      maxLength={maxLength}
+    />
+    {hint && <Text className="text-xs text-gray-400 dark:text-gray-500 mt-1 ml-1">{hint}</Text>}
+  </View>
+);
+const ReadOnlyField = ({ icon, label, value }: { label: string; value: string; icon: string }) => (
+  <View className="flex-row items-center py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
+    <View className="w-8 items-center mr-3">
+      <FontAwesome name={icon as any} size={15} color="#9CA3AF" />
+    </View>
+    <View className="flex-1">
+      <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-0.5">{label}</Text>
+      <Text className="text-base font-medium text-gray-700 dark:text-gray-300">{value || '—'}</Text>
+    </View>
+    <View className="bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full">
+      <Text className="text-[10px] text-gray-400 font-medium">Read-only</Text>
+    </View>
+  </View>
+);
 
 interface ProfileData {
   id: number;
@@ -96,7 +143,7 @@ export default function EditProfileScreen() {
           profilePicture: u.profilePicture || '',
           state: u.state || '',
         });
-      } catch (err: any) {
+      } catch {
         notifyError('Failed to load profile', { title: 'Error' });
       } finally {
         setLoading(false);
@@ -181,54 +228,6 @@ export default function EditProfileScreen() {
   };
 
   // ─── UI helpers ───────────────────────────────────────────────────────────
-  const Field = ({
-    hint,
-    keyboardType = 'default',
-    label,
-    maxLength,
-    onChangeText,
-    placeholder,
-    value,
-  }: {
-    label: string;
-    value: string;
-    onChangeText: (text: string) => void;
-    placeholder?: string;
-    keyboardType?: any;
-    hint?: string;
-    maxLength?: number;
-  }) => (
-    <View className="mb-4">
-      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wide">
-        {label}
-      </Text>
-      <TextInput
-        className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-base text-gray-900 dark:text-white"
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder || label}
-        placeholderTextColor={isDark ? '#6B7280' : '#9CA3AF'}
-        keyboardType={keyboardType}
-        maxLength={maxLength}
-      />
-      {hint && <Text className="text-xs text-gray-400 dark:text-gray-500 mt-1 ml-1">{hint}</Text>}
-    </View>
-  );
-
-  const ReadOnlyField = ({ icon, label, value }: { label: string; value: string; icon: string }) => (
-    <View className="flex-row items-center py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
-      <View className="w-8 items-center mr-3">
-        <FontAwesome name={icon as any} size={15} color="#9CA3AF" />
-      </View>
-      <View className="flex-1">
-        <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-0.5">{label}</Text>
-        <Text className="text-base font-medium text-gray-700 dark:text-gray-300">{value || '—'}</Text>
-      </View>
-      <View className="bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full">
-        <Text className="text-[10px] text-gray-400 font-medium">Read-only</Text>
-      </View>
-    </View>
-  );
 
   // ─── Loading state ────────────────────────────────────────────────────────
   if (loading) return <DetailSkeleton />;
@@ -312,12 +311,14 @@ export default function EditProfileScreen() {
             </Text>
             <View className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm p-4">
               <Field
+                isDark={isDark}
                 label="Full Name"
                 value={form.name}
                 onChangeText={v => setForm(p => ({ ...p, name: v }))}
                 placeholder="Your full name"
               />
               <Field
+                isDark={isDark}
                 label="Date of Birth"
                 value={form.dateOfBirth}
                 onChangeText={v => setForm(p => ({ ...p, dateOfBirth: v }))}
@@ -333,6 +334,7 @@ export default function EditProfileScreen() {
             </Text>
             <View className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm p-4">
               <Field
+                isDark={isDark}
                 label="Street Address"
                 value={form.address}
                 onChangeText={v => setForm(p => ({ ...p, address: v }))}
@@ -341,6 +343,7 @@ export default function EditProfileScreen() {
               <View className="flex-row gap-3">
                 <View className="flex-1">
                   <Field
+                    isDark={isDark}
                     label="City"
                     value={form.city}
                     onChangeText={v => setForm(p => ({ ...p, city: v }))}
@@ -349,6 +352,7 @@ export default function EditProfileScreen() {
                 </View>
                 <View className="flex-1">
                   <Field
+                    isDark={isDark}
                     label="State"
                     value={form.state}
                     onChangeText={v => setForm(p => ({ ...p, state: v }))}
@@ -357,6 +361,7 @@ export default function EditProfileScreen() {
                 </View>
               </View>
               <Field
+                isDark={isDark}
                 label="Pin Code"
                 value={form.pinCode}
                 onChangeText={v => setForm(p => ({ ...p, pinCode: v }))}

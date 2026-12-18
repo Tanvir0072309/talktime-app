@@ -1,8 +1,9 @@
+import { Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, Text, View } from 'react-native';
 
 import type { AdminTask } from '@/types/task.types';
+
 import { Button } from '../ui/Button';
 
 type HomeTaskPreviewProps = {
@@ -19,9 +20,9 @@ const statusLabelMap = {
 } as const;
 
 const priorityConfig: Record<string, { color: string; bg: string; darkBg: string }> = {
-  HIGH: { color: '#EF4444', bg: 'bg-red-50', darkBg: 'dark:bg-red-900/20' },
-  MEDIUM: { color: '#F59E0B', bg: 'bg-amber-50', darkBg: 'dark:bg-amber-900/20' },
-  LOW: { color: '#10B981', bg: 'bg-emerald-50', darkBg: 'dark:bg-emerald-900/20' },
+  HIGH: { bg: 'bg-red-50', color: '#EF4444', darkBg: 'dark:bg-red-900/20' },
+  LOW: { bg: 'bg-emerald-50', color: '#10B981', darkBg: 'dark:bg-emerald-900/20' },
+  MEDIUM: { bg: 'bg-amber-50', color: '#F59E0B', darkBg: 'dark:bg-amber-900/20' },
 };
 
 function PriorityDot({ priority }: { priority?: string }) {
@@ -31,9 +32,9 @@ function PriorityDot({ priority }: { priority?: string }) {
 }
 
 function StatChip({
+  gradientColors,
   label,
   value,
-  gradientColors,
 }: {
   label: string;
   value: number;
@@ -46,11 +47,11 @@ function StatChip({
       end={{ x: 1, y: 1 }}
       className="flex-1 rounded-2xl px-4 py-3"
       style={{
+        elevation: 4,
         shadowColor: gradientColors[0],
-        shadowOffset: { width: 0, height: 4 },
+        shadowOffset: { height: 4, width: 0 },
         shadowOpacity: 0.2,
         shadowRadius: 8,
-        elevation: 4,
       }}
     >
       <Text className="text-2xl font-bold text-white">{value}</Text>
@@ -67,11 +68,11 @@ function FeaturedTaskCard({ task }: { task: AdminTask }) {
       end={{ x: 1, y: 1 }}
       className="rounded-2xl p-4 mb-2 overflow-hidden"
       style={{
+        elevation: 6,
         shadowColor: '#6D00D9',
-        shadowOffset: { width: 0, height: 6 },
+        shadowOffset: { height: 6, width: 0 },
         shadowOpacity: 0.25,
         shadowRadius: 12,
-        elevation: 6,
       }}
     >
       {/* Decorative circle */}
@@ -107,11 +108,11 @@ function ActiveTaskRow({ task }: { task: AdminTask }) {
     <View
       className="flex-row items-center rounded-xl px-3 py-3 mb-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800"
       style={{
+        elevation: 1,
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
+        shadowOffset: { height: 1, width: 0 },
         shadowOpacity: 0.05,
         shadowRadius: 4,
-        elevation: 1,
       }}
     >
       <View className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-900/30 items-center justify-center mr-3">
@@ -146,7 +147,7 @@ function ResolvedTaskRow({ task }: { task: AdminTask }) {
   );
 }
 
-export function HomeTaskPreview({ tasks, loading = false, onViewAll }: HomeTaskPreviewProps) {
+export function HomeTaskPreview({ loading = false, onViewAll, tasks }: HomeTaskPreviewProps) {
   const activeTasks = tasks.filter(t => t.status === 'PENDING' || t.status === 'IN_PROGRESS');
   const resolvedTasks = tasks.filter(t => t.status === 'RESOLVED');
   const featuredTask = activeTasks[0];
@@ -155,11 +156,11 @@ export function HomeTaskPreview({ tasks, loading = false, onViewAll }: HomeTaskP
     <View
       className="bg-gray-50 dark:bg-gray-950 rounded-3xl p-4 border border-gray-100 dark:border-gray-800"
       style={{
+        elevation: 3,
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { height: 2, width: 0 },
         shadowOpacity: 0.07,
         shadowRadius: 12,
-        elevation: 3,
       }}
     >
       {/* Header */}
@@ -167,7 +168,13 @@ export function HomeTaskPreview({ tasks, loading = false, onViewAll }: HomeTaskP
         <View className="flex-row items-center gap-2">
           <Text className="text-base font-bold text-gray-900 dark:text-white tracking-tight">Task Center</Text>
         </View>
-       <Button title="View All" variant="transparent" size="extra-small" onPress={onViewAll} accessibilityLabel="View all tasks" />
+        <Button
+          title="View All"
+          variant="transparent"
+          size="extra-small"
+          onPress={onViewAll}
+          accessibilityLabel="View all tasks"
+        />
       </View>
 
       {/* Stats row */}

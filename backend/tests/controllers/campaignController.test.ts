@@ -3,6 +3,7 @@
 import { jest } from '@jest/globals';
 
 import * as campaignController from '@src/controllers/campaignController';
+
 import { prismaMock } from '../setup';
 import {
   createMockRequest,
@@ -117,7 +118,10 @@ describe('CampaignController', () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ campaigns: expect.any(Array) })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ campaigns: expect.any(Array) }),
+        })
       );
     });
   });
@@ -132,8 +136,11 @@ describe('CampaignController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          campaign: expect.any(Object),
-          stats: expect.any(Object),
+          success: true,
+          data: expect.objectContaining({
+            campaign: expect.any(Object),
+            stats: expect.any(Object),
+          }),
         })
       );
     });
@@ -245,8 +252,11 @@ describe('CampaignController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          added: 45,
-          skipped: 5,
+          success: true,
+          data: expect.objectContaining({
+            added: 45,
+            skipped: 5,
+          }),
         })
       );
     });
@@ -272,7 +282,9 @@ describe('CampaignController', () => {
       });
       const res = createMockResponse();
 
-      prismaMock.campaign.findUnique.mockResolvedValue(sampleCampaign({ status: 'SENDING' }) as any);
+      prismaMock.campaign.findUnique.mockResolvedValue(
+        sampleCampaign({ status: 'SENDING' }) as any
+      );
 
       await campaignController.addFilteredRecipients(req as any, res as any);
 
@@ -304,8 +316,11 @@ describe('CampaignController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          cities: expect.any(Array),
-          states: expect.any(Array),
+          success: true,
+          data: expect.objectContaining({
+            cities: expect.any(Array),
+            states: expect.any(Array),
+          }),
         })
       );
     });
@@ -329,8 +344,11 @@ describe('CampaignController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          queuedCount: 50,
-          status: 'SENDING',
+          success: true,
+          data: expect.objectContaining({
+            queuedCount: 50,
+            status: 'SENDING',
+          }),
         })
       );
     });

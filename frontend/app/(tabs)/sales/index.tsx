@@ -1,21 +1,20 @@
 import { useRouter } from 'expo-router';
+import { View, Text } from 'react-native';
 import { useColorScheme } from 'nativewind';
-import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, View, Text } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { notifyError } from '@/lib/toast';
 import api from '@/services/sales.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
-import { IndexActionBar, getAnalysisRoute } from '@/components/common/IndexActionBar';
+import { IndexActionBar } from '@/components/common/IndexActionBar';
 import { PaginationControls } from '@/components/common/PaginationControls';
 import { InventoryType, PaymentMethod, SaleStatus } from '@/types/sale.types';
 
@@ -114,7 +113,7 @@ const filterConfig = [
 ];
 
 export default function SalesIndex() {
-  const { accessToken, role } = useAuth();
+  const { accessToken } = useAuth();
   const [sales, setSales] = useState<UISale[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -178,10 +177,12 @@ export default function SalesIndex() {
     } finally {
       setLoading(false);
     }
-  }, [accessToken, page, filters]);
+  }, [accessToken, page, filters, router]);
 
   useEffect(() => {
-    fetchSales();
+    return scheduleAfterRender(() => {
+      fetchSales();
+    });
   }, [fetchSales]);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
@@ -226,10 +227,10 @@ export default function SalesIndex() {
           <>
             <IndexActionBar
               addAction={{
-                title: 'Add',
                 icon: 'plus',
                 onPress: () => router.push('/(tabs)/sales/add'),
-              }}              
+                title: 'Add',
+              }}
               exportAction={{
                 buttonLabel: 'Export',
                 endpoint: '/sales/export',
@@ -300,7 +301,7 @@ export default function SalesIndex() {
       <FilterModal
         visible={filterModalVisible}
         filters={Object.fromEntries(
-          Object.entries(filters).map(([k, v]) => [k, k === 'search' ? searchInput : v === null ? '' : v])
+          Object.entries(filters).map(([k, v]) => [k, k === 'search' ? searchInput : v === null ? '' : v]),
         )}
         filterConfig={filterConfig}
         handleFilterChange={handleFilterChange}

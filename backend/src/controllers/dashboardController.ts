@@ -5,9 +5,13 @@ import type { Request, Response } from 'express';
 
 import { prisma } from '../configs/database';
 import { getDashboardCache, setDashboardCache } from '../services/dashboardCacheService';
-import { incrementDashboardCacheHit, incrementDashboardCacheMiss } from '../services/metricsService';
+import {
+  incrementDashboardCacheHit,
+  incrementDashboardCacheMiss,
+} from '../services/metricsService';
 import { querySummaryDailyRows, querySummaryMonthlyRows } from '../services/salesSummaryService';
 import { decodeCursor, encodeCursor } from '../utils/cursor';
+import { requiredValue } from '../utils/ownValue';
 
 const ALLOWED_INCLUDES = new Set([
   'kpis',
@@ -33,7 +37,9 @@ const CACHE_TTL_SECONDS = 60;
 const PERF_WARN_MS = 300;
 const PERF_CRITICAL_MS = 1000;
 
-const normalizeInventoryType = (inventoryType: string | null): 'NEW_PHONE' | 'OLD_PHONE' | 'OTHER_INVENTORY' => {
+const normalizeInventoryType = (
+  inventoryType: string | null
+): 'NEW_PHONE' | 'OLD_PHONE' | 'OTHER_INVENTORY' => {
   if (inventoryType === 'NEW_PHONE') return 'NEW_PHONE';
   if (inventoryType === 'OLD_PHONE') return 'OLD_PHONE';
   return 'OTHER_INVENTORY';
@@ -47,9 +53,12 @@ const emptyTypeTotals = () => ({
 
 const parseIncludes = (value: unknown): IncludeKey[] => {
   if (!value || typeof value !== 'string') return DEFAULT_INCLUDES;
-  const tokens = value.split(',').map(token => token.trim()).filter(Boolean);
+  const tokens = value
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean);
   if (!tokens.length) return DEFAULT_INCLUDES;
-  const invalid = tokens.filter(token => !ALLOWED_INCLUDES.has(token as IncludeKey));
+  const invalid = tokens.filter((token) => !ALLOWED_INCLUDES.has(token as IncludeKey));
   if (invalid.length) {
     throw new Error(`Invalid include value(s): ${invalid.join(', ')}`);
   }
@@ -99,7 +108,8 @@ const cacheKeyOf = ({
   includes: IncludeKey[];
   period: Period;
   limit: number;
-}) => `dashboard:${role}:${scopedStoreId || 'global'}:${includes.sort().join(',')}:${period}:${limit}`;
+}) =>
+  `dashboard:${role}:${scopedStoreId || 'global'}:${includes.sort().join(',')}:${period}:${limit}`;
 
 const makeEtag = (payload: Record<string, unknown>) =>
   `"${createHash('sha1').update(JSON.stringify(payload)).digest('hex')}"`;
@@ -107,14 +117,14 @@ const makeEtag = (payload: Record<string, unknown>) =>
 const toDateKey = (value: Date) => value.toISOString().slice(0, 10);
 
 const buildTrendDataFromDaily = (
-  rows: Array<{
+  rows: {
     salesDate: Date;
     inventoryType: string;
     totalSales: number;
     totalQuantity: number;
     totalRevenue: number;
-  }>,
-  interval: 'daily' | 'weekly' | 'monthly',
+  }[],
+  interval: 'daily' | 'weekly' | 'monthly'
 ) => {
   const grouped = new Map<
     string,
@@ -149,9 +159,9 @@ const buildTrendDataFromDaily = (
     existing.totalRevenue += Number(row.totalRevenue || 0);
     existing.totalQuantity += Number(row.totalQuantity || 0);
     existing.totalSales += Number(row.totalSales || 0);
-    existing.byType[bucket].revenue += Number(row.totalRevenue || 0);
-    existing.byType[bucket].quantity += Number(row.totalQuantity || 0);
-    existing.byType[bucket].sales += Number(row.totalSales || 0);
+    requiredValue(existing.byType, bucket).revenue += Number(row.totalRevenue || 0);
+    requiredValue(existing.byType, bucket).quantity += Number(row.totalQuantity || 0);
+    requiredValue(existing.byType, bucket).sales += Number(row.totalSales || 0);
     grouped.set(key, existing);
   }
 
@@ -161,14 +171,16 @@ const buildTrendDataFromDaily = (
       acc.totalRevenue += item.totalRevenue;
       acc.totalQuantity += item.totalQuantity;
       acc.totalSales += item.totalSales;
-      for (const bucket of Object.keys(acc.byType) as (keyof ReturnType<typeof emptyTypeTotals>)[]) {
-        acc.byType[bucket].revenue += item.byType[bucket].revenue;
-        acc.byType[bucket].quantity += item.byType[bucket].quantity;
-        acc.byType[bucket].sales += item.byType[bucket].sales;
+      for (const bucket of Object.keys(acc.byType) as (keyof ReturnType<
+        typeof emptyTypeTotals
+      >)[]) {
+        requiredValue(acc.byType, bucket).revenue += requiredValue(item.byType, bucket).revenue;
+        requiredValue(acc.byType, bucket).quantity += requiredValue(item.byType, bucket).quantity;
+        requiredValue(acc.byType, bucket).sales += requiredValue(item.byType, bucket).sales;
       }
       return acc;
     },
-    { totalRevenue: 0, totalQuantity: 0, totalSales: 0, byType: emptyTypeTotals() },
+    { totalRevenue: 0, totalQuantity: 0, totalSales: 0, byType: emptyTypeTotals() }
   );
 
   return { interval, totalSummary, trends };
@@ -216,7 +228,7 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
     }
 
     const roleAllowedSet = new Set(ROLE_ALLOWED_INCLUDES[req.user.role]);
-    const disallowed = requestedIncludes.filter(include => !roleAllowedSet.has(include));
+    const disallowed = requestedIncludes.filter((include) => !roleAllowedSet.has(include));
     if (disallowed.length) {
       res.status(403).json({
         success: false,
@@ -224,7 +236,7 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
       });
       return;
     }
-    const includes = requestedIncludes.filter(include => roleAllowedSet.has(include));
+    const includes = requestedIncludes.filter((include) => roleAllowedSet.has(include));
 
     const cacheKey = cacheKeyOf({
       includes,
@@ -265,11 +277,12 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
 
     const safeLoad = async <T>(section: IncludeKey, loader: () => Promise<T>) => {
       try {
-        response[section] = await loader();
+        Object.assign(response, { [section]: await loader() });
       } catch (error) {
         (response.meta as { partials: boolean }).partials = true;
-        (response.meta as { sectionErrors: Record<string, string> }).sectionErrors[section] =
-          (error as Error).message || 'Failed to load section';
+        Object.assign((response.meta as { sectionErrors: Record<string, string> }).sectionErrors, {
+          [section]: (error as Error).message || 'Failed to load section',
+        });
       }
     };
 
@@ -278,23 +291,37 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
     if (includes.includes('kpis')) {
       tasks.push(
         safeLoad('kpis', async () => {
-          const [salesAgg, totalSales, totalNewPhones, totalOldPhones, pendingTasks, pendingDiscountRequests] =
-            await prisma.$transaction([
-              prisma.sale.aggregate({ where: whereSale, _sum: { quantity: true, totalPrice: true } }),
-              prisma.sale.count({ where: whereSale }),
-              prisma.newPhone.count({ where: { isActive: true, ...(scopedStoreId ? { storeId: scopedStoreId } : {}) } }),
-              prisma.oldPhone.count({ where: { isActive: true, ...(scopedStoreId ? { storeId: scopedStoreId } : {}) } }),
-              prisma.task.count({
-                where: {
-                  isActive: true,
-                  status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
-                  ...(scopedStoreId ? { storeId: scopedStoreId } : {}),
-                },
-              }),
-              prisma.discountRequest.count({
-                where: { isActive: true, status: 'PENDING', ...(scopedStoreId ? { storeId: scopedStoreId } : {}) },
-              }),
-            ]);
+          const [
+            salesAgg,
+            totalSales,
+            totalNewPhones,
+            totalOldPhones,
+            pendingTasks,
+            pendingDiscountRequests,
+          ] = await prisma.$transaction([
+            prisma.sale.aggregate({ where: whereSale, _sum: { quantity: true, totalPrice: true } }),
+            prisma.sale.count({ where: whereSale }),
+            prisma.newPhone.count({
+              where: { isActive: true, ...(scopedStoreId ? { storeId: scopedStoreId } : {}) },
+            }),
+            prisma.oldPhone.count({
+              where: { isActive: true, ...(scopedStoreId ? { storeId: scopedStoreId } : {}) },
+            }),
+            prisma.task.count({
+              where: {
+                isActive: true,
+                status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
+                ...(scopedStoreId ? { storeId: scopedStoreId } : {}),
+              },
+            }),
+            prisma.discountRequest.count({
+              where: {
+                isActive: true,
+                status: 'PENDING',
+                ...(scopedStoreId ? { storeId: scopedStoreId } : {}),
+              },
+            }),
+          ]);
 
           return {
             endDate: endDate.toISOString(),
@@ -308,7 +335,7 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
               totalSales,
             },
           };
-        }),
+        })
       );
     }
 
@@ -320,14 +347,14 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             querySummaryMonthlyRows(scopedStoreId, new Date().getFullYear()),
           ]);
 
-          const uniqueStoreIds = Array.from(new Set(dailyRows.map(row => row.storeId)));
+          const uniqueStoreIds = Array.from(new Set(dailyRows.map((row) => row.storeId)));
           const stores = uniqueStoreIds.length
             ? await prisma.store.findMany({
                 where: { id: { in: uniqueStoreIds }, isActive: true },
                 select: { id: true, name: true },
               })
             : [];
-          const storeNameMap = new Map(stores.map(store => [store.id, store.name]));
+          const storeNameMap = new Map(stores.map((store) => [store.id, store.name]));
 
           const summaryFromDaily = dailyRows.reduce(
             (acc, row) => {
@@ -335,7 +362,7 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
               acc.totalSummary.totalSales += row.totalSales;
               acc.totalSummary.totalQuantity += row.totalQuantity;
               acc.totalSummary.totalRevenue += row.totalRevenue;
-              const slot = acc.breakdownByType[bucket];
+              const slot = requiredValue(acc.breakdownByType, bucket);
               slot.totalSales += row.totalSales;
               slot.totalQuantity += row.totalQuantity;
               slot.totalRevenue += row.totalRevenue;
@@ -357,19 +384,37 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             {
               totalSummary: { totalSales: 0, totalQuantity: 0, totalRevenue: 0 },
               breakdownByType: {
-                NEW_PHONE: { totalSales: 0, totalQuantity: 0, totalRevenue: 0, stores: [] as unknown[] },
-                OLD_PHONE: { totalSales: 0, totalQuantity: 0, totalRevenue: 0, stores: [] as unknown[] },
-                OTHER_INVENTORY: { totalSales: 0, totalQuantity: 0, totalRevenue: 0, stores: [] as unknown[] },
+                NEW_PHONE: {
+                  totalSales: 0,
+                  totalQuantity: 0,
+                  totalRevenue: 0,
+                  stores: [] as unknown[],
+                },
+                OLD_PHONE: {
+                  totalSales: 0,
+                  totalQuantity: 0,
+                  totalRevenue: 0,
+                  stores: [] as unknown[],
+                },
+                OTHER_INVENTORY: {
+                  totalSales: 0,
+                  totalQuantity: 0,
+                  totalRevenue: 0,
+                  stores: [] as unknown[],
+                },
               },
-              storeBreakdownMap: new Map<string, {
-                storeId: number;
-                storeName: string;
-                inventoryType: string;
-                totalSales: number;
-                totalQuantity: number;
-                totalRevenue: number;
-              }>(),
-            },
+              storeBreakdownMap: new Map<
+                string,
+                {
+                  storeId: number;
+                  storeName: string;
+                  inventoryType: string;
+                  totalSales: number;
+                  totalQuantity: number;
+                  totalRevenue: number;
+                }
+              >(),
+            }
           );
 
           if (!dailyRows.length) {
@@ -387,32 +432,32 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
               summaryFromDaily.totalSummary.totalSales += sales;
               summaryFromDaily.totalSummary.totalQuantity += quantity;
               summaryFromDaily.totalSummary.totalRevenue += revenue;
-              summaryFromDaily.breakdownByType[bucket].totalSales += sales;
-              summaryFromDaily.breakdownByType[bucket].totalQuantity += quantity;
-              summaryFromDaily.breakdownByType[bucket].totalRevenue += revenue;
+              requiredValue(summaryFromDaily.breakdownByType, bucket).totalSales += sales;
+              requiredValue(summaryFromDaily.breakdownByType, bucket).totalQuantity += quantity;
+              requiredValue(summaryFromDaily.breakdownByType, bucket).totalRevenue += revenue;
             }
           }
 
           const breakdownStores = Array.from(summaryFromDaily.storeBreakdownMap.values());
           summaryFromDaily.breakdownByType.NEW_PHONE.stores = breakdownStores.filter(
-            item => item.inventoryType === 'NEW_PHONE',
+            (item) => item.inventoryType === 'NEW_PHONE'
           );
           summaryFromDaily.breakdownByType.OLD_PHONE.stores = breakdownStores.filter(
-            item => item.inventoryType === 'OLD_PHONE',
+            (item) => item.inventoryType === 'OLD_PHONE'
           );
           summaryFromDaily.breakdownByType.OTHER_INVENTORY.stores = breakdownStores.filter(
-            item => item.inventoryType === 'OTHER_INVENTORY',
+            (item) => item.inventoryType === 'OTHER_INVENTORY'
           );
 
           const trends = buildTrendDataFromDaily(
-            dailyRows.map(row => ({
+            dailyRows.map((row) => ({
               salesDate: row.salesDate,
               inventoryType: row.inventoryType,
               totalRevenue: row.totalRevenue,
               totalQuantity: row.totalQuantity,
               totalSales: row.totalSales,
             })),
-            interval,
+            interval
           );
 
           const byMonthMap = new Map<
@@ -443,15 +488,17 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             existing.totalRevenue += row.totalRevenue;
             existing.totalQuantity += row.totalQuantity;
             existing.totalSales += row.totalSales;
-            existing.byType[bucket].revenue += row.totalRevenue;
-            existing.byType[bucket].quantity += row.totalQuantity;
-            existing.byType[bucket].sales += row.totalSales;
+            requiredValue(existing.byType, bucket).revenue += row.totalRevenue;
+            requiredValue(existing.byType, bucket).quantity += row.totalQuantity;
+            requiredValue(existing.byType, bucket).sales += row.totalSales;
             byMonthMap.set(key, existing);
           }
 
           return {
             byMonth: {
-              sales: Array.from(byMonthMap.values()).sort((a, b) => (a.year === b.year ? a.month - b.month : a.year - b.year)),
+              sales: Array.from(byMonthMap.values()).sort((a, b) =>
+                a.year === b.year ? a.month - b.month : a.year - b.year
+              ),
             },
             summary: {
               breakdownByType: {
@@ -465,7 +512,7 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             },
             trends,
           };
-        }),
+        })
       );
     }
 
@@ -498,10 +545,12 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             items: page,
             pageInfo: {
               hasNextPage,
-              nextCursor: tail ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id }) : null,
+              nextCursor: tail
+                ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id })
+                : null,
             },
           };
-        }),
+        })
       );
     }
 
@@ -519,7 +568,14 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
               },
               orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
               take: limit + 1,
-              select: { id: true, brand: true, model: true, basePrice: true, basePhoto: true, createdAt: true },
+              select: {
+                id: true,
+                brand: true,
+                model: true,
+                basePrice: true,
+                basePhoto: true,
+                createdAt: true,
+              },
             }),
             prisma.oldPhone.findMany({
               where: {
@@ -529,7 +585,14 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
               },
               orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
               take: limit + 1,
-              select: { id: true, brand: true, model: true, finalPurchasePrice: true, photos: true, createdAt: true },
+              select: {
+                id: true,
+                brand: true,
+                model: true,
+                finalPurchasePrice: true,
+                photos: true,
+                createdAt: true,
+              },
             }),
           ]);
 
@@ -537,7 +600,9 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
           const newPhones = newRows.slice(0, limit);
           const oldPhones = oldRows.slice(0, limit);
           const tails = [...newPhones, ...oldPhones].sort((a, b) =>
-            a.createdAt.getTime() === b.createdAt.getTime() ? b.id - a.id : b.createdAt.getTime() - a.createdAt.getTime(),
+            a.createdAt.getTime() === b.createdAt.getTime()
+              ? b.id - a.id
+              : b.createdAt.getTime() - a.createdAt.getTime()
           );
           const tail = tails[tails.length - 1];
 
@@ -545,10 +610,12 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             items: { newPhones, oldPhones },
             pageInfo: {
               hasNextPage,
-              nextCursor: tail ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id }) : null,
+              nextCursor: tail
+                ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id })
+                : null,
             },
           };
-        }),
+        })
       );
     }
 
@@ -591,10 +658,12 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             items: page,
             pageInfo: {
               hasNextPage,
-              nextCursor: tail ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id }) : null,
+              nextCursor: tail
+                ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id })
+                : null,
             },
           };
-        }),
+        })
       );
     }
 
@@ -631,10 +700,12 @@ export const getAdminDashboard = async (req: Request, res: Response): Promise<vo
             items: page,
             pageInfo: {
               hasNextPage,
-              nextCursor: tail ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id }) : null,
+              nextCursor: tail
+                ? encodeCursor({ createdAt: tail.createdAt.toISOString(), id: tail.id })
+                : null,
             },
           };
-        }),
+        })
       );
     }
 

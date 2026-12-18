@@ -1,17 +1,21 @@
 // components/common/EmployeeSelector.tsx
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, FlatList, TextInput, Modal, ActivityIndicator, Platform } from 'react-native';
 import { useColorScheme } from 'nativewind';
-import { useAuth } from '@/context/AuthContext';
-import api from '@/services/users.service';
+import { View, Text, Pressable, FlatList, TextInput, Modal, ActivityIndicator } from 'react-native';
+
 import { notifyError } from '@/lib/toast';
+import api from '@/services/users.service';
+import { useAuth } from '@/context/AuthContext';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 interface User {
   id: number;
   name: string;
+  email: string;
   storeId: number;
   storeName: string;
-  email: string;
 }
 
 interface EmployeeSelectorProps {
@@ -19,7 +23,7 @@ interface EmployeeSelectorProps {
   onSelectEmployee: (employeeId: string | undefined, employeeName?: string) => void;
 }
 
-const EmployeeSelector = ({ selectedEmployee, onSelectEmployee }: EmployeeSelectorProps) => {
+const EmployeeSelector = ({ onSelectEmployee, selectedEmployee }: EmployeeSelectorProps) => {
   const { accessToken, role, storeId } = useAuth();
   const [employees, setEmployees] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,7 +50,7 @@ const EmployeeSelector = ({ selectedEmployee, onSelectEmployee }: EmployeeSelect
 
       const response = await api.get(endpoint, {
         headers: { Authorization: `Bearer ${accessToken}` },
-        params: { search, limit, page: pageNum },
+        params: { limit, page: pageNum, search },
       });
 
       const users = response.data?.users || [];
@@ -54,7 +58,7 @@ const EmployeeSelector = ({ selectedEmployee, onSelectEmployee }: EmployeeSelect
 
       setEmployees(users);
       setTotalPages(pages);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to fetch employees', { title: 'Error' });
       setEmployees([]);
     } finally {
@@ -62,9 +66,12 @@ const EmployeeSelector = ({ selectedEmployee, onSelectEmployee }: EmployeeSelect
     }
   };
 
+  const fetchUsersEvent = useEventCallback((...args: Parameters<typeof fetchUsers>) => fetchUsers(...args));
   useEffect(() => {
-    fetchUsers(searchQuery, page);
-  }, [accessToken, page, role, storeId]);
+    return scheduleAfterRender(() => {
+      fetchUsersEvent(searchQuery, page);
+    });
+  }, [accessToken, page, role, storeId, fetchUsersEvent, searchQuery]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);

@@ -4,13 +4,16 @@ import { Text, TextInput, View } from 'react-native';
 import type { Lead } from '@/types/crm/lead.types';
 import type { CustomerJourney, InventoryReservation, InventoryWaitlist, Quote } from '@/types/ops.types';
 
-import { FormModal } from '@/components/common/FormModal';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
+import quotesService from '@/services/quotes.service';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { FormModal } from '@/components/common/FormModal';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import customerJourneysService from '@/services/customerJourneys.service';
 import inventoryWorkflowService from '@/services/inventoryWorkflow.service';
-import quotesService from '@/services/quotes.service';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 type Props = {
   lead: Lead;
@@ -56,9 +59,12 @@ export function LeadWorkflowPanel({ lead }: Props) {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [accessToken, lead.id]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [accessToken, lead.id, loadEvent]);
 
   const createQuote = async () => {
     if (!accessToken) return;
@@ -67,17 +73,17 @@ export function LeadWorkflowPanel({ lead }: Props) {
       await quotesService.create(
         {
           customerId: lead.customerId,
-          leadId: lead.id,
-          inventoryType: lead.inventoryType,
+          discountAmount: Number(discountAmount || 0),
           inventoryId: lead.inventoryId,
+          inventoryType: lead.inventoryType,
+          leadId: lead.id,
+          notes,
+          paymentMethod: paymentMethod || undefined,
           phoneVariantId: lead.phoneVariantId,
+          quantity: 1,
           title: `${lead.brand || 'Lead'} ${lead.model || ''}`.trim(),
           unitPrice: Number(unitPrice || 0),
-          quantity: 1,
-          discountAmount: Number(discountAmount || 0),
-          paymentMethod: paymentMethod || undefined,
           validUntil,
-          notes,
         },
         { accessToken },
       );
@@ -101,12 +107,12 @@ export function LeadWorkflowPanel({ lead }: Props) {
       await inventoryWorkflowService.createReservation(
         {
           customerId: lead.customerId,
-          leadId: lead.id,
-          inventoryType: lead.inventoryType,
           inventoryId: lead.inventoryId,
+          inventoryType: lead.inventoryType,
+          leadId: lead.id,
+          note: reservationNote || undefined,
           phoneVariantId: lead.phoneVariantId,
           reservedUntil,
-          note: reservationNote || undefined,
         },
         { accessToken },
       );
@@ -126,13 +132,13 @@ export function LeadWorkflowPanel({ lead }: Props) {
     try {
       await inventoryWorkflowService.createWaitlist(
         {
-          customerId: lead.customerId,
-          leadId: lead.id,
-          inventoryType: lead.inventoryType,
           brand: lead.brand,
-          model: lead.model,
-          budgetMin: lead.budgetMin,
           budgetMax: lead.budgetMax,
+          budgetMin: lead.budgetMin,
+          customerId: lead.customerId,
+          inventoryType: lead.inventoryType,
+          leadId: lead.id,
+          model: lead.model,
           note: waitlistNote || undefined,
         },
         { accessToken },
@@ -188,87 +194,186 @@ export function LeadWorkflowPanel({ lead }: Props) {
       </View>
       <Button title="Add Waitlist Entry" variant="outline" size="small" onPress={() => setWaitlistModal(true)} />
 
-      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">Quotes</Text>
-      {quotes.length ? quotes.map(quote => (
-        <View key={quote.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-semibold text-gray-900 dark:text-white">{quote.quoteNumber}</Text>
-            <Text className="text-[10px] px-2 py-1 rounded-full bg-indigo-100 text-indigo-700">{quote.status}</Text>
+      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">
+        Quotes
+      </Text>
+      {quotes.length ? (
+        quotes.map(quote => (
+          <View key={quote.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs font-semibold text-gray-900 dark:text-white">{quote.quoteNumber}</Text>
+              <Text className="text-[10px] px-2 py-1 rounded-full bg-indigo-100 text-indigo-700">{quote.status}</Text>
+            </View>
+            <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Total ₹{quote.totalAmount.toLocaleString('en-IN')} {quote.paymentLink ? `• ${quote.paymentLink}` : ''}
+            </Text>
+            <View className="flex-row mt-2">
+              {['SENT', 'VIEWED', 'ACCEPTED', 'CONVERTED'].map(status => (
+                <View key={status} className="mr-2 mb-2">
+                  <Button
+                    title={busy === `quote-${quote.id}` ? 'Updating...' : status}
+                    variant="outline"
+                    size="extra-small"
+                    onPress={() => updateQuoteStatus(quote.id, status)}
+                    disabled={busy === `quote-${quote.id}`}
+                  />
+                </View>
+              ))}
+            </View>
           </View>
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Total ₹{quote.totalAmount.toLocaleString('en-IN')} {quote.paymentLink ? `• ${quote.paymentLink}` : ''}
-          </Text>
-          <View className="flex-row mt-2">
-            {['SENT', 'VIEWED', 'ACCEPTED', 'CONVERTED'].map(status => (
-              <View key={status} className="mr-2 mb-2">
-                <Button
-                  title={busy === `quote-${quote.id}` ? 'Updating...' : status}
-                  variant="outline"
-                  size="extra-small"
-                  onPress={() => updateQuoteStatus(quote.id, status)}
-                  disabled={busy === `quote-${quote.id}`}
-                />
-              </View>
-            ))}
+        ))
+      ) : (
+        <Text className="text-xs text-gray-500 dark:text-gray-400">No quotes yet.</Text>
+      )}
+
+      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">
+        Reservations
+      </Text>
+      {reservations.length ? (
+        reservations.map(reservation => (
+          <View key={reservation.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
+            <Text className="text-xs font-semibold text-gray-900 dark:text-white">
+              {reservation.inventoryType.replaceAll('_', ' ')}
+            </Text>
+            <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Reserved until {new Date(reservation.reservedUntil).toLocaleString()} • {reservation.status}
+            </Text>
           </View>
-        </View>
-      )) : <Text className="text-xs text-gray-500 dark:text-gray-400">No quotes yet.</Text>}
+        ))
+      ) : (
+        <Text className="text-xs text-gray-500 dark:text-gray-400">No reservations yet.</Text>
+      )}
 
-      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">Reservations</Text>
-      {reservations.length ? reservations.map(reservation => (
-        <View key={reservation.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
-          <Text className="text-xs font-semibold text-gray-900 dark:text-white">{reservation.inventoryType.replaceAll('_', ' ')}</Text>
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Reserved until {new Date(reservation.reservedUntil).toLocaleString()} • {reservation.status}
-          </Text>
-        </View>
-      )) : <Text className="text-xs text-gray-500 dark:text-gray-400">No reservations yet.</Text>}
-
-      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">Waitlist</Text>
-      {waitlists.length ? waitlists.map(waitlist => (
-        <View key={waitlist.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
-          <Text className="text-xs font-semibold text-gray-900 dark:text-white">{waitlist.brand || 'Inventory'} {waitlist.model || ''}</Text>
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">{waitlist.status}</Text>
-        </View>
-      )) : <Text className="text-xs text-gray-500 dark:text-gray-400">No waitlist entries yet.</Text>}
-
-      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">Post-Sale Journeys</Text>
-      {journeys.length ? journeys.map(journey => (
-        <View key={journey.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-semibold text-gray-900 dark:text-white">{journey.journeyType.replaceAll('_', ' ')}</Text>
-            <Button
-              title={busy === `journey-${journey.id}` ? '...' : journey.status === 'COMPLETED' ? 'Done' : 'Complete'}
-              variant="outline"
-              size="extra-small"
-              onPress={() => completeJourney(journey.id)}
-              disabled={journey.status === 'COMPLETED' || busy === `journey-${journey.id}`}
-            />
+      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">
+        Waitlist
+      </Text>
+      {waitlists.length ? (
+        waitlists.map(waitlist => (
+          <View key={waitlist.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
+            <Text className="text-xs font-semibold text-gray-900 dark:text-white">
+              {waitlist.brand || 'Inventory'} {waitlist.model || ''}
+            </Text>
+            <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">{waitlist.status}</Text>
           </View>
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            {journey.scheduledFor ? new Date(journey.scheduledFor).toLocaleString() : 'No schedule'} • {journey.status}
-          </Text>
-        </View>
-      )) : <Text className="text-xs text-gray-500 dark:text-gray-400">No journeys yet.</Text>}
+        ))
+      ) : (
+        <Text className="text-xs text-gray-500 dark:text-gray-400">No waitlist entries yet.</Text>
+      )}
+
+      <Text className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-4 mb-2">
+        Post-Sale Journeys
+      </Text>
+      {journeys.length ? (
+        journeys.map(journey => (
+          <View key={journey.id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3 mb-2">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs font-semibold text-gray-900 dark:text-white">
+                {journey.journeyType.replaceAll('_', ' ')}
+              </Text>
+              <Button
+                title={busy === `journey-${journey.id}` ? '...' : journey.status === 'COMPLETED' ? 'Done' : 'Complete'}
+                variant="outline"
+                size="extra-small"
+                onPress={() => completeJourney(journey.id)}
+                disabled={journey.status === 'COMPLETED' || busy === `journey-${journey.id}`}
+              />
+            </View>
+            <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              {journey.scheduledFor ? new Date(journey.scheduledFor).toLocaleString() : 'No schedule'} •{' '}
+              {journey.status}
+            </Text>
+          </View>
+        ))
+      ) : (
+        <Text className="text-xs text-gray-500 dark:text-gray-400">No journeys yet.</Text>
+      )}
 
       <FormModal visible={quoteModal} title="Create Quote" onClose={() => setQuoteModal(false)}>
-        <TextInput value={unitPrice} onChangeText={setUnitPrice} placeholder="Unit Price" keyboardType="numeric" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <TextInput value={discountAmount} onChangeText={setDiscountAmount} placeholder="Discount Amount" keyboardType="numeric" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <TextInput value={paymentMethod} onChangeText={setPaymentMethod} placeholder="Payment Method" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <TextInput value={validUntil} onChangeText={setValidUntil} placeholder="Valid Until ISO" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <TextInput value={notes} onChangeText={setNotes} placeholder="Notes" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <Button title={busy === 'quote' ? 'Creating...' : 'Create Quote'} variant="primary" size="small" onPress={createQuote} loading={busy === 'quote'} />
+        <TextInput
+          value={unitPrice}
+          onChangeText={setUnitPrice}
+          placeholder="Unit Price"
+          keyboardType="numeric"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <TextInput
+          value={discountAmount}
+          onChangeText={setDiscountAmount}
+          placeholder="Discount Amount"
+          keyboardType="numeric"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <TextInput
+          value={paymentMethod}
+          onChangeText={setPaymentMethod}
+          placeholder="Payment Method"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <TextInput
+          value={validUntil}
+          onChangeText={setValidUntil}
+          placeholder="Valid Until ISO"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <TextInput
+          value={notes}
+          onChangeText={setNotes}
+          placeholder="Notes"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <Button
+          title={busy === 'quote' ? 'Creating...' : 'Create Quote'}
+          variant="primary"
+          size="small"
+          onPress={createQuote}
+          loading={busy === 'quote'}
+        />
       </FormModal>
 
       <FormModal visible={reservationModal} title="Reserve Inventory" onClose={() => setReservationModal(false)}>
-        <TextInput value={reservedUntil} onChangeText={setReservedUntil} placeholder="Reserved Until ISO" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <TextInput value={reservationNote} onChangeText={setReservationNote} placeholder="Reservation note" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <Button title={busy === 'reservation' ? 'Creating...' : 'Create Reservation'} variant="primary" size="small" onPress={createReservation} loading={busy === 'reservation'} />
+        <TextInput
+          value={reservedUntil}
+          onChangeText={setReservedUntil}
+          placeholder="Reserved Until ISO"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <TextInput
+          value={reservationNote}
+          onChangeText={setReservationNote}
+          placeholder="Reservation note"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <Button
+          title={busy === 'reservation' ? 'Creating...' : 'Create Reservation'}
+          variant="primary"
+          size="small"
+          onPress={createReservation}
+          loading={busy === 'reservation'}
+        />
       </FormModal>
 
       <FormModal visible={waitlistModal} title="Add Waitlist Entry" onClose={() => setWaitlistModal(false)}>
-        <TextInput value={waitlistNote} onChangeText={setWaitlistNote} placeholder="Waitlist note" placeholderTextColor="#9CA3AF" className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700" />
-        <Button title={busy === 'waitlist' ? 'Creating...' : 'Add Waitlist'} variant="primary" size="small" onPress={createWaitlist} loading={busy === 'waitlist'} />
+        <TextInput
+          value={waitlistNote}
+          onChangeText={setWaitlistNote}
+          placeholder="Waitlist note"
+          placeholderTextColor="#9CA3AF"
+          className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg px-4 py-3 mb-3 border border-gray-200 dark:border-gray-700"
+        />
+        <Button
+          title={busy === 'waitlist' ? 'Creating...' : 'Add Waitlist'}
+          variant="primary"
+          size="small"
+          onPress={createWaitlist}
+          loading={busy === 'waitlist'}
+        />
       </FormModal>
     </View>
   );

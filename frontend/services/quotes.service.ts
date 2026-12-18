@@ -11,10 +11,14 @@ const quotesService = {
       context: { action: 'Create quote failed', endpoint: '/quotes' },
     }),
   list: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/quotes', { params }, {
-      ...(options || {}),
-      context: { action: 'Load quotes failed', endpoint: '/quotes' },
-    }),
+    crud.get<TResponse>(
+      '/quotes',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load quotes failed', endpoint: '/quotes' },
+      },
+    ),
   updateStatus: <TResponse = any>(id: number | string, payload: Record<string, unknown>, options?: RequestOptions) =>
     crud.patch<TResponse>(`/quotes/${id}/status`, payload, undefined, {
       ...(options || {}),

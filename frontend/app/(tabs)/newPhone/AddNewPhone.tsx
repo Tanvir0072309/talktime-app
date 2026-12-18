@@ -1,15 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState, useRef } from 'react';
-import { useColorScheme } from 'nativewind';
 import { View, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
+
 import type { Variant } from '@/types/newPhone.types';
 import type { NewPhoneFormData as FormData } from '@/types/newPhone.types';
 
 import api from '@/services/newPhone.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { VariantModal } from '@/components/newPhone/VariantModal';
 import { DiscountSection } from '@/components/newPhone/DiscountSection';
 import { VariantsSection } from '@/components/newPhone/VariantsSection';
@@ -71,8 +71,7 @@ export default function AddNewPhone() {
     storage: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const router = useRouter();
   const { accessToken } = useAuth();
 
@@ -108,8 +107,7 @@ export default function AddNewPhone() {
   const numericVariantFields = new Set<keyof Variant>(['price', 'stock', 'stockThreshold']);
 
   const handleInputChange = (key: keyof Omit<FormData, 'spec' | 'discount' | 'variants'>, value: string | boolean) => {
-    const nextValue =
-      typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
+    const nextValue = typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
     setFormData(prev => ({ ...prev, [key]: nextValue }));
     setErrors(prev => ({ ...prev, [key]: '' }));
   };
@@ -132,8 +130,7 @@ export default function AddNewPhone() {
   };
 
   const handleVariantChange = (key: keyof Variant, value: string | boolean) => {
-    const nextValue =
-      typeof value === 'string' && numericVariantFields.has(key) ? sanitizeNumericInput(value) : value;
+    const nextValue = typeof value === 'string' && numericVariantFields.has(key) ? sanitizeNumericInput(value) : value;
     setCurrentVariant(prev => ({ ...prev, [key]: nextValue }));
   };
 
@@ -227,11 +224,11 @@ export default function AddNewPhone() {
         discount: formData.discount.discountType
           ? {
               ...formData.discount,
+              companyDiscount: Number(formData.discount.companyDiscount) || 0,
               discountCardType: formData.discount.discountCardType || undefined,
               discountDuration: formData.discount.discountDuration
                 ? Number(formData.discount.discountDuration)
                 : undefined,
-              companyDiscount: Number(formData.discount.companyDiscount) || 0,
               shopDiscount: Number(formData.discount.shopDiscount) || 0,
             }
           : undefined,
@@ -263,7 +260,7 @@ export default function AddNewPhone() {
       });
       notifySuccess('Phone Added', response.data.message || 'Phone added successfully');
       router.push('/(tabs)/newPhone');
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to add phone.', { title: 'Error' });
     } finally {
       setLoading(false);

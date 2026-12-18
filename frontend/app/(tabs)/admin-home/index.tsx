@@ -1,32 +1,50 @@
-import { ScrollView, Text, View, RefreshControl, Pressable, Image, FlatList, InteractionManager } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { notifyError } from '@/lib/toast';
-import { SkeletonBlock } from '@/components/feedback/SkeletonBlock';
-import { useAuth } from '@/context/AuthContext';
-import { Button } from '@/components/ui/Button';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, Text, View, RefreshControl, Pressable, Image, FlatList, InteractionManager } from 'react-native';
+
 import type { AdminTask } from '@/types/task.types';
 import type { DiscountRequest } from '@/types/discountRequest.types';
-import { HomeTaskPreview } from '@/components/tasks/HomeTaskPreview';
+
+import { notifyError } from '@/lib/toast';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 import { useDashboardSection } from '@/hooks/useDashboardSection';
+import { SkeletonBlock } from '@/components/feedback/SkeletonBlock';
+import { HomeTaskPreview } from '@/components/tasks/HomeTaskPreview';
+const ActionIcon = ({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof FontAwesome>['name'];
+  label: string;
+  onPress: () => void;
+}) => (
+  <Pressable onPress={onPress} className="items-center mx-2 active:opacity-90">
+    <View className="w-14 h-14 rounded-full bg-primary items-center justify-center">
+      <FontAwesome name={icon} size={24} color="#f0f0f0" />
+    </View>
+    <Text className="text-[11px] font-medium text-gray-900 dark:text-white mt-2 text-center">{label}</Text>
+  </Pressable>
+);
 interface Phone {
   id: number;
   brand: string;
   model: string;
-  basePrice?: number;
-  finalPurchasePrice?: number;
-  basePhoto?: string;
   photos?: string[];
+  basePrice?: number;
+  basePhoto?: string;
+  finalPurchasePrice?: number;
 }
 
 interface Sale {
   id: number;
-  customer?: { name: string };
   status: string;
   totalPrice?: number;
+  customer?: { name: string };
 }
 
 type AdminHomeDashboardResponse = {
@@ -66,8 +84,8 @@ export default function AdminHome() {
   });
   const deferredSections = useDashboardSection<AdminHomeDashboardResponse>({
     accessToken,
-    include: ['tasks', 'discountRequests'],
     immediate: false,
+    include: ['tasks', 'discountRequests'],
     limit: 8,
     revalidateIntervalMs: 20000,
   });
@@ -89,7 +107,7 @@ export default function AdminHome() {
     return () => {
       handle.cancel();
     };
-  }, [accessToken, deferredSections.fetchSection]);
+  }, [accessToken, deferredSections.fetchSection, deferredSections]);
 
   useEffect(() => {
     if (criticalSections.error) notifyError('Error fetching dashboard data');
@@ -105,23 +123,6 @@ export default function AdminHome() {
     await Promise.all([criticalSections.refresh(), deferredSections.refresh()]);
     setRefreshing(false);
   };
-
-  const ActionIcon = ({
-    icon,
-    label,
-    onPress,
-  }: {
-    icon: React.ComponentProps<typeof FontAwesome>['name'];
-    label: string;
-    onPress: () => void;
-  }) => (
-    <Pressable onPress={onPress} className="items-center mx-2 active:opacity-90">
-      <View className="w-14 h-14 rounded-full bg-primary items-center justify-center">
-        <FontAwesome name={icon} size={24} color="#f0f0f0" />
-      </View>
-      <Text className="text-[11px] font-medium text-gray-900 dark:text-white mt-2 text-center">{label}</Text>
-    </Pressable>
-  );
 
   const ItemCard = ({ item, type }: { item: any; type: 'old' | 'new' | 'sale' }) => {
     const handlePress = () => {
@@ -268,11 +269,7 @@ export default function AdminHome() {
             </View>
             <View className="flex-row justify-around">
               <ActionIcon icon="mobile" label="New Phone" onPress={() => router.push('/(tabs)/newPhone')} />
-              <ActionIcon
-                icon="mobile-phone"
-                label="Old Phone"
-                onPress={() => router.push('/(tabs)/oldPhone')}
-              />
+              <ActionIcon icon="mobile-phone" label="Old Phone" onPress={() => router.push('/(tabs)/oldPhone')} />
               <ActionIcon icon="dollar" label="Sale" onPress={() => router.push('/(tabs)/sales')} />
               <ActionIcon icon="tasks" label="Actions" onPress={() => router.push('/settings/action-center' as any)} />
             </View>

@@ -1,11 +1,12 @@
-import { ScrollView, View, Text, Pressable, StatusBar } from 'react-native';
-import { useColorScheme } from 'nativewind';
-import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import LowStockAlerts from '@/components/dashboard/LowStockAlerts';
-import PhonesByBrand from '@/components/dashboard/PhonesByBrand';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { useColorScheme } from 'nativewind';
+import { FontAwesome } from '@expo/vector-icons';
+import { ScrollView, View, Text, Pressable } from 'react-native';
+
 import { Button } from '@/components/ui/Button';
+import { CommonHeader } from '@/components/common/CommonHeader';
+import PhonesByBrand from '@/components/dashboard/PhonesByBrand';
+import LowStockAlerts from '@/components/dashboard/LowStockAlerts';
 
 const NewPhoneInventory = () => {
   const { colorScheme } = useColorScheme();

@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Prisma } from '@prisma/client';
+import { Prisma, type Lead, type InventoryType } from '@prisma/client';
 
 import { prisma } from '../../configs/database';
-import { InventoryType, NotificationType, PreferredPaymentMethod } from '../../utils/constants';
+import { NotificationType, PreferredPaymentMethod } from '../../utils/constants';
+import { ownValue } from '../../utils/ownValue';
 
 // interface CreateLeadInput {
 //   customerId: number;
 
-//   inventoryType?: keyof typeof InventoryType;
+//   inventoryType?: InventoryType;
 //   inventoryId?: number;
 
 //   newPhoneId?: number;
@@ -84,7 +85,7 @@ interface CreateLeadInput {
   leadSource: LeadSource;
   pipelineStage?: LeadPipelineStage;
   ownerId?: number;
-  inventoryType?: keyof typeof InventoryType;
+  inventoryType?: InventoryType;
   inventoryId?: number;
   phoneVariantId?: number;
   preferredPaymentMethod?: (typeof PreferredPaymentMethod)[keyof typeof PreferredPaymentMethod];
@@ -105,16 +106,8 @@ interface CreateLeadInput {
   createdById: number;
 }
 
-type LeadSource =
-  | 'WEBSITE_FORM'
-  | 'WHATSAPP_MESSAGE'
-  | 'INSTAGRAM_DM'
-  | 'FACEBOOK_AD'
-  | 'GOOGLE_LEADS'
-  | 'FACEBOOK_META_LEADS'
-  | 'PHONE_CALL'
-  | 'WALK_IN_ENTRY'
-  | 'REFERRAL';
+// Imported leads can also use provider-specific source codes.
+type LeadSource = Lead['leadSource'];
 
 type LeadPipelineStage =
   | 'NEW_LEAD'
@@ -125,13 +118,7 @@ type LeadPipelineStage =
   | 'WON'
   | 'LOST';
 
-type PurchaseTimeline =
-  | 'IMMEDIATE'
-  | 'WITHIN_7_DAYS'
-  | 'WITHIN_30_DAYS'
-  | 'WITHIN_90_DAYS'
-  | 'EXPLORING'
-  | 'UNKNOWN';
+type PurchaseTimeline = NonNullable<Lead['purchaseTimeline']>;
 
 const LEGACY_TO_PIPELINE: Record<string, LeadPipelineStage> = {
   PENDING: 'NEW_LEAD',
@@ -153,10 +140,13 @@ const normalizePhone = (value: string | undefined | null) => {
 
 const toPipelineStage = (value?: string | null): LeadPipelineStage => {
   if (!value) return 'NEW_LEAD';
-  return LEGACY_TO_PIPELINE[value] || (value as LeadPipelineStage);
+  return ownValue(LEGACY_TO_PIPELINE, value) || (value as LeadPipelineStage);
 };
 
-const pickMissingCustomerFields = (existing: Record<string, any>, incoming: Record<string, any>) => {
+const pickMissingCustomerFields = (
+  existing: Record<string, any>,
+  incoming: Record<string, any>
+) => {
   const updates: Record<string, unknown> = {};
 
   Object.entries(incoming).forEach(([key, value]) => {
@@ -164,9 +154,14 @@ const pickMissingCustomerFields = (existing: Record<string, any>, incoming: Reco
       return;
     }
 
-    const current = existing[key];
+    const current = ownValue(existing, key);
     if (current === undefined || current === null || current === '') {
-      updates[key] = value;
+      Object.defineProperty(updates, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
   });
 
@@ -468,7 +463,7 @@ interface ListLeadQuery {
   purchaseTimeline?: PurchaseTimeline;
   budgetQualified?: boolean;
   search?: string;
-  inventoryType?: keyof typeof InventoryType;
+  inventoryType?: InventoryType;
   dateFrom?: string;
   dateTo?: string;
 }
@@ -496,8 +491,7 @@ const buildLeadWhere = (query: ListLeadQuery) => {
     inventoryType,
     dateFrom,
     dateTo,
-  } =
-    query;
+  } = query;
   const where: any = { isActive: true };
 
   if (status) {
@@ -549,17 +543,9 @@ const buildLeadWhere = (query: ListLeadQuery) => {
   }
   if (typeof budgetQualified === 'boolean') {
     if (budgetQualified) {
-      where.OR = [
-        ...(where.OR || []),
-        { budgetMin: { not: null } },
-        { budgetMax: { not: null } },
-      ];
+      where.OR = [...(where.OR || []), { budgetMin: { not: null } }, { budgetMax: { not: null } }];
     } else {
-      where.AND = [
-        ...(where.AND || []),
-        { budgetMin: null },
-        { budgetMax: null },
-      ];
+      where.AND = [...(where.AND || []), { budgetMin: null }, { budgetMax: null }];
     }
   }
   if (search) {

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Platform, Pressable, Text } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { Platform, Pressable, Text } from 'react-native';
 import { Link, useRootNavigationState } from 'expo-router';
 
 type Props = {
@@ -9,7 +9,7 @@ type Props = {
   // any other styling props you pass today
 };
 
-export default function SafeLink({ href, children, ...rest }: Props) {
+export default function SafeLink({ children, href, ...rest }: Props) {
   const navState = useRootNavigationState();
   const routerReady = Boolean(navState?.key);
   const isExternal = /^https?:\/\//i.test(href);

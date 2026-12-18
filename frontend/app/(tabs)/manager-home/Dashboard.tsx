@@ -1,17 +1,18 @@
-import { ScrollView, Text, View, RefreshControl, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, Text, View, RefreshControl } from 'react-native';
 
-import { SalesSummary } from '@/components/dashboard/SalesSummary';
-import { SalesTrends } from '@/components/dashboard/SalesTrends';
-import { SalesByMonth } from '@/components/dashboard/SalesByMonth';
-import { CommonHeader } from '@/components/common/CommonHeader';
-import { Button } from '@/components/ui/Button';
-import dashboardService from '@/services/dashboard.service';
-import { useAuth } from '@/context/AuthContext';
 import { notifyError } from '@/lib/toast';
+import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/context/AuthContext';
+import dashboardService from '@/services/dashboard.service';
+import { CommonHeader } from '@/components/common/CommonHeader';
+import { SalesTrends } from '@/components/dashboard/SalesTrends';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { SalesSummary } from '@/components/dashboard/SalesSummary';
+import { SalesByMonth } from '@/components/dashboard/SalesByMonth';
 
 type DashboardAnalyticsResponse = {
   analytics?: {
@@ -30,24 +31,29 @@ export default function Dashboard() {
   const router = useRouter();
   const { accessToken } = useAuth();
 
-  const loadAnalytics = useCallback(async (forceRefresh = false) => {
-    if (!accessToken) return;
-    setLoading(true);
-    try {
-      const payload = await dashboardService.getAdminDashboard<DashboardAnalyticsResponse>(
-        { include: ['kpis', 'analytics'], period: '30d' },
-        { accessToken, forceRefresh },
-      );
-      setAnalytics(payload.analytics || null);
-    } catch (error) {
-      notifyError('Failed to load dashboard analytics');
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken]);
+  const loadAnalytics = useCallback(
+    async (forceRefresh = false) => {
+      if (!accessToken) return;
+      setLoading(true);
+      try {
+        const payload = await dashboardService.getAdminDashboard<DashboardAnalyticsResponse>(
+          { include: ['kpis', 'analytics'], period: '30d' },
+          { accessToken, forceRefresh },
+        );
+        setAnalytics(payload.analytics || null);
+      } catch {
+        notifyError('Failed to load dashboard analytics');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [accessToken],
+  );
 
   useEffect(() => {
-    void loadAnalytics();
+    return scheduleAfterRender(() => {
+      void loadAnalytics();
+    });
   }, [loadAnalytics]);
 
   const onRefresh = async () => {
@@ -60,10 +66,10 @@ export default function Dashboard() {
 
   const getCurrentDate = () => {
     const options: Intl.DateTimeFormatOptions = {
+      day: 'numeric',
+      month: 'long',
       weekday: 'long',
       year: 'numeric',
-      month: 'long',
-      day: 'numeric',
     };
     return new Date().toLocaleDateString('en-US', options);
   };
@@ -77,7 +83,7 @@ export default function Dashboard() {
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 24, paddingHorizontal: 16, paddingTop: 16 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -105,7 +111,11 @@ export default function Dashboard() {
         </View>
         {/* Dashboard Components */}
         <View className="gap-4">
-          <SalesSummary initialSummary={analytics?.summary ?? null} loading={loading} onRefresh={() => void loadAnalytics(true)} />
+          <SalesSummary
+            initialSummary={analytics?.summary ?? null}
+            loading={loading}
+            onRefresh={() => void loadAnalytics(true)}
+          />
           <SalesTrends initialData={analytics?.trends ?? null} loading={loading} />
           <SalesByMonth initialData={analytics?.byMonth ?? null} loading={loading} />
         </View>

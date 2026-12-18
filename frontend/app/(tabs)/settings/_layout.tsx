@@ -12,23 +12,23 @@ export default function SettingsLayout() {
   return (
     <Stack
       screenOptions={{
-        headerTitleAlign: 'left',
+        contentStyle: {
+          backgroundColor: colorScheme === 'dark' ? '#020617' : '#f9fafb',
+        },
         headerShown: true,
         headerStyle: {
           backgroundColor: colorScheme === 'dark' ? '#0f172a' : '#f9fafb',
         },
         headerTintColor: colorScheme === 'dark' ? '#fff' : '#111827',
+        headerTitleAlign: 'left',
         headerTitleStyle: {
           fontWeight: '600',
         },
-        contentStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#020617' : '#f9fafb',
-        },
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Settings' }}  />
+      <Stack.Screen name="index" options={{ title: 'Settings' }} />
       <Stack.Screen name="action-center" options={{ title: 'Action Center' }} />
-      <Stack.Screen name="profile" options={{ title: 'My Profile' }}  />
+      <Stack.Screen name="profile" options={{ title: 'My Profile' }} />
       <Stack.Screen name="export-jobs" options={{ title: 'Download Center' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit Profile' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />

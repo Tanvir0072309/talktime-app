@@ -1,22 +1,25 @@
 import { useRouter } from 'expo-router';
 import { View, Text } from 'react-native';
 import { useColorScheme } from 'nativewind';
-import { FontAwesome } from '@expo/vector-icons';
 import { useState, useEffect } from 'react';
+import { FontAwesome } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { notifyError } from '@/lib/toast';
 import api from '@/services/oldPhone.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { OldPhone } from '@/types/oldPhone.types';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
 import { IndexActionBar } from '@/components/common/IndexActionBar';
 import { PaginationControls } from '@/components/common/PaginationControls';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 interface FilterState {
   ram: string;
@@ -93,8 +96,8 @@ export default function OldPhoneIndex() {
     isActive: '',
     isPurchased: '',
     model: '',
-    purchaseStatus: '',
     pricingStatus: '',
+    purchaseStatus: '',
     ram: '',
     search: '',
     storage: '',
@@ -104,7 +107,7 @@ export default function OldPhoneIndex() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
-  const { accessToken, role } = useAuth();
+  const { accessToken } = useAuth();
   const { handleSearchInput, resetSearch, searchInput } = useDebouncedSearch({
     onDebouncedChange: value => {
       setFilters(prev => ({ ...prev, search: value }));
@@ -140,16 +143,19 @@ export default function OldPhoneIndex() {
       setPhones(response.data.oldPhones);
       setTotalPages(response.data.totalPages);
       if (resetPage) setPage(1);
-    } catch (error: any) {
+    } catch {
       notifyError('Failed to load old phone inventory.', { title: 'Error' });
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchPhonesEvent = useEventCallback((...args: Parameters<typeof fetchPhones>) => fetchPhones(...args));
   useEffect(() => {
-    fetchPhones();
-  }, [page, filters]);
+    return scheduleAfterRender(() => {
+      fetchPhonesEvent();
+    });
+  }, [page, filters, fetchPhonesEvent]);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
     if (key === 'search') {
@@ -173,8 +179,8 @@ export default function OldPhoneIndex() {
       isActive: '',
       isPurchased: '',
       model: '',
-      purchaseStatus: '',
       pricingStatus: '',
+      purchaseStatus: '',
       ram: '',
       search: '',
       storage: '',
@@ -247,9 +253,9 @@ export default function OldPhoneIndex() {
           <>
             <IndexActionBar
               addAction={{
-                title: 'Add',
                 icon: 'plus',
                 onPress: () => router.push('/(tabs)/oldPhone/AddOldPhone'),
+                title: 'Add',
               }}
               exportAction={{
                 buttonLabel: 'Export',
@@ -293,8 +299,8 @@ export default function OldPhoneIndex() {
               filterDisplay={{
                 isActive: value => (value === 'true' ? 'Active' : 'Inactive'),
                 isPurchased: value => (value === 'true' ? 'Purchased' : 'Not Purchased'),
-                purchaseStatus: value => value,
                 pricingStatus: value => (value === 'PENDING' ? 'Price Pending' : 'Priced'),
+                purchaseStatus: value => value,
                 ram: value => `${value} RAM`,
                 storage: value => `${value} Storage`,
               }}

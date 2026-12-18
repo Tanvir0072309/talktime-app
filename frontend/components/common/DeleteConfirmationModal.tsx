@@ -1,5 +1,5 @@
-import { Modal, Pressable, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 
@@ -14,13 +14,13 @@ type DeleteConfirmationModalProps = {
 };
 
 export function DeleteConfirmationModal({
-  visible,
-  title = 'Confirm Delete',
-  message,
   confirmLabel = 'Delete',
   loading = false,
+  message,
   onCancel,
   onConfirm,
+  title = 'Confirm Delete',
+  visible,
 }: DeleteConfirmationModalProps) {
   return (
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onCancel}>
@@ -41,13 +41,7 @@ export function DeleteConfirmationModal({
 
           <View className="flex-row justify-end gap-3 mt-6">
             <View className="flex-1">
-              <Button
-                title="Cancel"
-                variant="outline"
-                size="small"
-                onPress={onCancel}
-                disabled={loading}
-              />
+              <Button title="Cancel" variant="outline" size="small" onPress={onCancel} disabled={loading} />
             </View>
             <View className="flex-1">
               <Button

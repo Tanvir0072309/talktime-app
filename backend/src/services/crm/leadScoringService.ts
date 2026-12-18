@@ -6,16 +6,17 @@ import {
 } from '@prisma/client';
 
 import { prisma } from '../../configs/database';
+
 import { resolveEffectiveRuleConfig, type ScoreWeights } from './crmRuleConfigService';
 import { upsertLeadRecommendation } from './recommendationService';
 
-type ScoreReason = {
+interface ScoreReason {
   code: string;
   delta: number;
   description: string;
-};
+}
 
-type ScoreResult = {
+interface ScoreResult {
   nextBestAction: {
     confidence: number;
     priority: LeadRecommendationPriority;
@@ -24,7 +25,7 @@ type ScoreResult = {
   reasonBreakdown: Record<string, unknown>;
   reasonCodes: string[];
   score: number;
-};
+}
 
 const terminalStatuses = new Set(['LOST', 'CANCELLED', 'CLOSED']);
 
@@ -104,7 +105,9 @@ const calculateScore = (input: {
     description: `Lead status contribution (${lead.status})`,
   });
 
-  const createdDaysAgo = Math.floor((Date.now() - lead.createdAt.getTime()) / (1000 * 60 * 60 * 24));
+  const createdDaysAgo = Math.floor(
+    (Date.now() - lead.createdAt.getTime()) / (1000 * 60 * 60 * 24)
+  );
   if (createdDaysAgo < 7) {
     reasons.push({
       code: 'RECENT_LEAD_7D',
@@ -125,7 +128,7 @@ const calculateScore = (input: {
     });
   }
 
-  const missed = followUps.filter(f => f.status === 'MISSED').length;
+  const missed = followUps.filter((f) => f.status === 'MISSED').length;
   if (missed > 0) {
     reasons.push({
       code: 'FOLLOWUP_MISSED',
@@ -135,9 +138,8 @@ const calculateScore = (input: {
   }
 
   const completedRecently = followUps.some(
-    f =>
-      f.status === 'COMPLETED' &&
-      Date.now() - f.followUpDate.getTime() <= 3 * 24 * 60 * 60 * 1000
+    (f) =>
+      f.status === 'COMPLETED' && Date.now() - f.followUpDate.getTime() <= 3 * 24 * 60 * 60 * 1000
   );
   if (completedRecently) {
     reasons.push({
@@ -172,7 +174,8 @@ const calculateScore = (input: {
   }
 
   const recentInteraction =
-    customer.lastInteraction && Date.now() - customer.lastInteraction.getTime() <= 14 * 24 * 60 * 60 * 1000;
+    customer.lastInteraction &&
+    Date.now() - customer.lastInteraction.getTime() <= 14 * 24 * 60 * 60 * 1000;
   if (recentInteraction) {
     reasons.push({
       code: 'RECENT_INTERACTION',
@@ -182,7 +185,9 @@ const calculateScore = (input: {
   }
 
   const hasRequiredData = Boolean(customer.phoneNumber && customer.name);
-  const hasCompleteData = Boolean(customer.phoneNumber && customer.name && customer.city && customer.email);
+  const hasCompleteData = Boolean(
+    customer.phoneNumber && customer.name && customer.city && customer.email
+  );
   if (!hasRequiredData) {
     reasons.push({
       code: 'DATA_INCOMPLETE',
@@ -199,7 +204,7 @@ const calculateScore = (input: {
 
   const preferredMethod = customer.preferredPaymentMethod;
   if (preferredMethod) {
-    const matchedCampaign = activeCampaigns.some(c => {
+    const matchedCampaign = activeCampaigns.some((c) => {
       const criteria = c.filterCriteria as Record<string, unknown> | null;
       if (!criteria) return false;
       const methods = criteria.preferredPaymentMethods;
@@ -224,7 +229,7 @@ const calculateScore = (input: {
       rawScore,
       status: lead.status,
     },
-    reasonCodes: reasons.map(reason => reason.code),
+    reasonCodes: reasons.map((reason) => reason.code),
     score,
   };
 };
@@ -260,11 +265,13 @@ export async function recomputeLeadScore(leadId: number) {
   }
 
   const storeIdFromFollowUp =
-    (await prisma.followUp.findFirst({
-      where: { isActive: true, leadId },
-      orderBy: { createdAt: 'desc' },
-      select: { storeId: true },
-    }))?.storeId || undefined;
+    (
+      await prisma.followUp.findFirst({
+        where: { isActive: true, leadId },
+        orderBy: { createdAt: 'desc' },
+        select: { storeId: true },
+      })
+    )?.storeId || undefined;
 
   const config = await resolveEffectiveRuleConfig(storeIdFromFollowUp);
 
@@ -301,7 +308,7 @@ export async function recomputeLeadScore(leadId: number) {
 
   const finalScore = terminalStatuses.has(lead.status) ? 0 : scoreResult.score;
 
-  await prisma.$transaction(async tx => {
+  await prisma.$transaction(async (tx) => {
     await tx.lead.update({
       where: { id: leadId },
       data: {

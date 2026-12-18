@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { createCrudService } from '@/services/core/request';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { FormModal } from '@/components/common/FormModal';
+import { createCrudService } from '@/services/core/request';
 
 type ExportFormat = 'csv' | 'xlsx' | 'json';
 
@@ -54,11 +54,7 @@ export function AdminExportModal({
         : ` Scope: this export includes only store-wide analytics for Store #${storeId || 'N/A'}.`;
   const resolvedDescription = `${description}${scopeNote}`;
   const scopeBadgeLabel =
-    !isAnalyticsExport || role === 'ADMIN'
-      ? null
-      : role === 'EMPLOYEE'
-        ? 'My Analytics'
-        : `Store #${storeId || 'N/A'}`;
+    !isAnalyticsExport || role === 'ADMIN' ? null : role === 'EMPLOYEE' ? 'My Analytics' : `Store #${storeId || 'N/A'}`;
 
   const onExport = async () => {
     if (!accessToken) return;
@@ -69,19 +65,17 @@ export function AdminExportModal({
         try {
           const asyncPayload = {
             exportType: endpoint,
-            format,
             filters: {
               ...(filters || {}),
               filePrefix: endpoint.replace(/\//g, '-').replace(/^-+/, ''),
             },
+            format,
           };
 
-          const jobResponse = await crud.post<any>(
-            '/exports/jobs',
-            asyncPayload,
-            undefined,
-            { accessToken, context: { action: 'Queue export failed', endpoint: '/exports/jobs' } },
-          );
+          const jobResponse = await crud.post<any>('/exports/jobs', asyncPayload, undefined, {
+            accessToken,
+            context: { action: 'Queue export failed', endpoint: '/exports/jobs' },
+          });
 
           const jobId = Number(jobResponse?.data?.data?.jobId || 0);
           if (jobId > 0) {
@@ -91,11 +85,10 @@ export function AdminExportModal({
 
             while (Date.now() - startedAt < 120000) {
               await new Promise(resolve => setTimeout(resolve, 2500));
-              const statusResponse = await crud.get<any>(
-                `/exports/jobs/${jobId}`,
-                undefined,
-                { accessToken, context: { action: 'Load export status failed', endpoint: `/exports/jobs/${jobId}` } },
-              );
+              const statusResponse = await crud.get<any>(`/exports/jobs/${jobId}`, undefined, {
+                accessToken,
+                context: { action: 'Load export status failed', endpoint: `/exports/jobs/${jobId}` },
+              });
               const statusData = statusResponse?.data?.data;
               if (statusData?.status === 'FAILED') {
                 throw new Error(statusData?.error || 'Export job failed');
@@ -113,7 +106,7 @@ export function AdminExportModal({
               return;
             }
           }
-        } catch (asyncError) {
+        } catch {
           // Backward-compatible fallback to synchronous export response.
         }
       }
@@ -164,12 +157,7 @@ export function AdminExportModal({
         style={fullWidth ? { width: '100%' } : undefined}
       />
 
-      <FormModal
-        visible={visible}
-        title={title}
-        description={resolvedDescription}
-        onClose={() => setVisible(false)}
-      >
+      <FormModal visible={visible} title={title} description={resolvedDescription} onClose={() => setVisible(false)}>
         {scopeBadgeLabel && (
           <View className="mb-4 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-800 dark:bg-violet-900/20">
             <Text className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
@@ -195,10 +183,15 @@ export function AdminExportModal({
 
         <View className="mb-5 gap-3">
           {[
-            { key: 'csv', label: 'CSV', helper: 'Spreadsheet-friendly export', iconName: 'table' as const },
-            { key: 'xlsx', label: 'Excel (.xlsx)', helper: 'Best for rich workbook sharing', iconName: 'file-excel-o' as const },
-            { key: 'json', label: 'JSON', helper: 'Structured raw data export', iconName: 'code' as const },
-          ].map((option) => {
+            { helper: 'Spreadsheet-friendly export', iconName: 'table' as const, key: 'csv', label: 'CSV' },
+            {
+              helper: 'Best for rich workbook sharing',
+              iconName: 'file-excel-o' as const,
+              key: 'xlsx',
+              label: 'Excel (.xlsx)',
+            },
+            { helper: 'Structured raw data export', iconName: 'code' as const, key: 'json', label: 'JSON' },
+          ].map(option => {
             const selected = format === option.key;
             return (
               <Pressable
@@ -216,11 +209,7 @@ export function AdminExportModal({
                       selected ? 'bg-emerald-500' : 'bg-gray-100 dark:bg-gray-800'
                     }`}
                   >
-                    <FontAwesome
-                      name={option.iconName}
-                      size={16}
-                      color={selected ? '#ffffff' : '#4B5563'}
-                    />
+                    <FontAwesome name={option.iconName} size={16} color={selected ? '#ffffff' : '#4B5563'} />
                   </View>
                   <View className="flex-1">
                     <Text

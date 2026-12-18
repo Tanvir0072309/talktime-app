@@ -8,22 +8,21 @@ export const unstable_settings = {
 
 export default function CustomerLayout() {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
 
   return (
     <Stack
       screenOptions={{
-        headerTitleAlign: 'left',
+        contentStyle: {
+          backgroundColor: colorScheme === 'dark' ? '#020617' : '#f9fafb',
+        },
         headerShown: false,
         headerStyle: {
           backgroundColor: colorScheme === 'dark' ? '#0f172a' : '#f9fafb',
         },
         headerTintColor: colorScheme === 'dark' ? '#fff' : '#111827',
+        headerTitleAlign: 'left',
         headerTitleStyle: {
           fontWeight: '600',
-        },
-        contentStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#020617' : '#f9fafb',
         },
       }}
     >

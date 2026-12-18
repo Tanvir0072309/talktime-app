@@ -6,15 +6,6 @@ import { createCrudService } from '@/services/core/request';
 const crud = createCrudService('Admin tasks request failed');
 
 const adminTasksService = {
-  list: <TResponse = any>(params?: { status?: string; includeResolved?: boolean }, options?: RequestOptions) =>
-    crud.get<TResponse>(
-      '/admin-tasks',
-      { params },
-      {
-        ...(options || {}),
-        context: { action: 'Load tasks failed', endpoint: '/admin-tasks' },
-      },
-    ),
   board: <TResponse = any>(params?: { assigneeId?: number }, options?: RequestOptions) =>
     crud.get<TResponse>(
       '/admin-tasks/board',
@@ -32,15 +23,24 @@ const adminTasksService = {
       ...(options || {}),
       context: { action: 'Bulk update tasks failed', endpoint: '/admin-tasks/bulk' },
     }),
-  update: <TResponse = any>(id: number | string, payload: UpdateAdminTaskInput, options?: RequestOptions) =>
-    crud.patch<TResponse>(`/admin-tasks/${id}`, payload, undefined, {
-      ...(options || {}),
-      context: { action: 'Update task failed', endpoint: `/admin-tasks/${id}` },
-    }),
+  list: <TResponse = any>(params?: { status?: string; includeResolved?: boolean }, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/admin-tasks',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load tasks failed', endpoint: '/admin-tasks' },
+      },
+    ),
   remove: <TResponse = any>(id: number | string, options?: RequestOptions) =>
     crud.delete<TResponse>(`/admin-tasks/${id}`, undefined, {
       ...(options || {}),
       context: { action: 'Delete task failed', endpoint: `/admin-tasks/${id}` },
+    }),
+  update: <TResponse = any>(id: number | string, payload: UpdateAdminTaskInput, options?: RequestOptions) =>
+    crud.patch<TResponse>(`/admin-tasks/${id}`, payload, undefined, {
+      ...(options || {}),
+      context: { action: 'Update task failed', endpoint: `/admin-tasks/${id}` },
     }),
 };
 

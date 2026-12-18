@@ -1,17 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-
 // Customer Controller Tests
 import { describe, it, expect } from '@jest/globals';
 
-
 import * as customerController from '../../src/controllers/customerController';
 import { prismaMock } from '../setup';
-import {
-  createMockRequest,
-  createMockResponse,
-  sampleCustomer,
-} from '../utils/testHelpers';
+import { createMockRequest, createMockResponse, sampleCustomer } from '../utils/testHelpers';
 
 describe('CustomerController', () => {
   describe('createCustomer', () => {
@@ -39,7 +33,7 @@ describe('CustomerController', () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'Customer created successfully',
-          customer: expect.any(Object),
+          data: expect.objectContaining({ id: 1 }),
         })
       );
     });
@@ -127,7 +121,7 @@ describe('CustomerController', () => {
       expect(res.status).toHaveBeenCalledWith(404);
     });
 
-    it('should return 400 if customer has associated records', async () => {
+    it('should soft delete without removing associated sales', async () => {
       const req = createMockRequest({ params: { id: '1' } });
       const res = createMockResponse();
 
@@ -140,7 +134,12 @@ describe('CustomerController', () => {
 
       await customerController.deleteCustomer(req as any, res as any);
 
-      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(prismaMock.customer.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { isActive: false },
+      });
+      expect(prismaMock.customer.delete).not.toHaveBeenCalled();
     });
   });
 
@@ -155,7 +154,7 @@ describe('CustomerController', () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ customer: expect.any(Object) })
+        expect.objectContaining({ data: expect.objectContaining({ id: 1 }) })
       );
     });
 
@@ -186,13 +185,13 @@ describe('CustomerController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          customers: expect.any(Array),
-          total: 1,
+          data: expect.arrayContaining([expect.objectContaining({ id: 1 })]),
+          pagination: expect.objectContaining({ total: 1 }),
         })
       );
     });
 
-    it('should return 404 if no customers found', async () => {
+    it('should return an empty page if no customers found', async () => {
       const req = createMockRequest({ query: {} });
       const res = createMockResponse();
 
@@ -201,7 +200,10 @@ describe('CustomerController', () => {
 
       await customerController.getCustomers(req as any, res as any);
 
-      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ data: [], pagination: expect.objectContaining({ total: 0 }) })
+      );
     });
 
     it('should filter customers by search term', async () => {

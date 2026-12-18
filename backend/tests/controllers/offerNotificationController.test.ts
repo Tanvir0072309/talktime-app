@@ -11,15 +11,19 @@ import {
 
 // Mock offer notification service
 jest.mock('../../src/services/crm/offerNotificationService', () => ({
-  triggerOfferNotification: jest.fn().mockResolvedValue({
-    campaignId: 1,
-    recipientCount: 50,
-    queuedCount: 50,
-  }),
-  scheduleOfferNotification: jest.fn().mockResolvedValue({
-    campaignId: 2,
-    scheduledAt: new Date('2026-01-20T10:00:00Z'),
-  }),
+  triggerOfferNotification: jest
+    .fn<() => Promise<Record<string, number | Date>>>()
+    .mockResolvedValue({
+      campaignId: 1,
+      recipientCount: 50,
+      queuedCount: 50,
+    }),
+  scheduleOfferNotification: jest
+    .fn<() => Promise<Record<string, number | Date>>>()
+    .mockResolvedValue({
+      campaignId: 2,
+      scheduledAt: new Date('2026-01-20T10:00:00Z'),
+    }),
 }));
 
 describe('OfferNotificationController', () => {
@@ -39,9 +43,12 @@ describe('OfferNotificationController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          campaignId: 1,
-          queuedCount: 50,
-          status: 'SENDING',
+          success: true,
+          data: expect.objectContaining({
+            campaignId: 1,
+            queuedCount: 50,
+            status: 'SENDING',
+          }),
         })
       );
     });
@@ -91,7 +98,9 @@ describe('OfferNotificationController', () => {
     });
 
     it('should use storeId from body if provided', async () => {
-      const { triggerOfferNotification } = require('../../src/services/crm/offerNotificationService');
+      const { triggerOfferNotification } = jest.requireMock<{
+        triggerOfferNotification: jest.Mock;
+      }>('../../src/services/crm/offerNotificationService');
 
       const req = createAuthenticatedRequest(1, 'ADMIN', 1, {
         body: {
@@ -111,7 +120,9 @@ describe('OfferNotificationController', () => {
     });
 
     it('should pass customer filter if provided', async () => {
-      const { triggerOfferNotification } = require('../../src/services/crm/offerNotificationService');
+      const { triggerOfferNotification } = jest.requireMock<{
+        triggerOfferNotification: jest.Mock;
+      }>('../../src/services/crm/offerNotificationService');
 
       const customerFilter = { cities: ['Mumbai'], hasPurchased: true };
       const req = createAuthenticatedRequest(1, 'ADMIN', 1, {
@@ -152,8 +163,11 @@ describe('OfferNotificationController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          campaignId: 2,
-          status: 'SCHEDULED',
+          success: true,
+          data: expect.objectContaining({
+            campaignId: 2,
+            status: 'SCHEDULED',
+          }),
         })
       );
     });

@@ -1,10 +1,7 @@
-import { useColorScheme } from 'nativewind';
 import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 import type { StoreForm } from '@/types/store.types';
 
@@ -12,6 +9,8 @@ import api from '@/services/stores.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
 
 const EditStoreProfile = () => {
@@ -19,18 +18,17 @@ const EditStoreProfile = () => {
   const { id } = useLocalSearchParams();
   const effectiveStoreId = role === 'STORE_MANAGER' && storeId ? storeId : (id as string);
   const router = useRouter();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState<StoreForm>({
     address: '',
     city: '',
     googleMapsLink: '',
-    whatsappLink: '',
     isActive: true,
     name: '',
     pinCode: '',
     state: '',
+    whatsappLink: '',
   });
   const [initialFormData, setInitialFormData] = useState<StoreForm | null>(null);
   const [error, setError] = useState('');
@@ -48,15 +46,15 @@ const EditStoreProfile = () => {
           address: store.address || '',
           city: store.city || '',
           googleMapsLink: store.googleMapsLink || '',
-          whatsappLink: store.whatsappLink || '',
           isActive: store.isActive,
           name: store.name || '',
           pinCode: store.pinCode || '',
           state: store.state || '',
+          whatsappLink: store.whatsappLink || '',
         };
         setFormData(nextFormData);
         setInitialFormData(nextFormData);
-      } catch (err) {
+      } catch {
         notifyError('Failed to fetch store', { title: 'Error' });
       } finally {
         setLoading(false);
@@ -89,13 +87,9 @@ const EditStoreProfile = () => {
         return;
       }
 
-      const response = await api.put(
-        `/stores/${effectiveStoreId}`,
-        payload,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
+      const response = await api.put(`/stores/${effectiveStoreId}`, payload, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
       notifySuccess('Success', response.data.message);
       router.back();
     } catch (err: any) {
@@ -111,14 +105,14 @@ const EditStoreProfile = () => {
       });
       notifySuccess('Success', response.data.message);
       router.replace('/(tabs)/stores');
-    } catch (err: any) {
+    } catch {
       notifyError('Failed to delete store', { title: 'Error' });
     }
   };
 
   const handleReactivate = async () => {
     try {
-      const response = await api.put(
+      await api.put(
         `/stores/reactivate/${effectiveStoreId}`,
         {},
         {
@@ -128,7 +122,7 @@ const EditStoreProfile = () => {
       notifySuccess('Success', 'Store reactivated');
       setFormData(prev => ({ ...prev, isActive: true }));
       router.replace('/(tabs)/stores/DeactivatedStores');
-    } catch (err: any) {
+    } catch {
       notifyError('Failed to reactivate store', { title: 'Error' });
     }
   };
@@ -140,8 +134,6 @@ const EditStoreProfile = () => {
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">

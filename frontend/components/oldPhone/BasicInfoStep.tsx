@@ -1,13 +1,14 @@
+import { useColorScheme } from 'nativewind';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState } from 'react';
-import { useColorScheme } from 'nativewind';
 import { View, Text, TextInput, ScrollView, Pressable } from 'react-native';
 
+import type { OldPhoneFormData } from '@/types/oldPhone.types';
+
+import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import { Card, Section } from '@/components/ui/Kit';
-import { notifyError } from '@/lib/toast';
 import { uploadFileToSupabaseStorage, uploadFilesToSupabaseStorage } from '@/lib/supabaseStorage';
-import type { OldPhoneFormData } from '@/types/oldPhone.types';
 
 /* ---------- helpers & validator (exported) ---------- */
 function isValidIMEI(imei: string) {

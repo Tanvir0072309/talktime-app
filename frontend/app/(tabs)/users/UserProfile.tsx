@@ -3,15 +3,15 @@ import React, { useEffect, useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { notifyError } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 
 import type { UserForm } from '@/types/user.types';
 
+import { notifyError } from '@/lib/toast';
 import api from '@/services/users.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 const UserProfile = () => {
   const { accessToken, role } = useAuth();
@@ -21,19 +21,19 @@ const UserProfile = () => {
   const isDark = colorScheme === 'dark';
   const [loading, setLoading] = useState(true);
   const [userData, setUserData] = useState<UserForm>({
+    aadharImage: [],
+    aadharNumber: '',
     address: '',
     city: '',
     dateOfBirth: '',
     email: '',
     isActive: true,
     name: '',
+    panCardImage: '',
+    panCardNumber: '',
     phoneNumber: '',
     pinCode: '',
     profilePicture: '',
-    aadharImage: [],
-    aadharNumber: '',
-    panCardImage: '',
-    panCardNumber: '',
     role: 'EMPLOYEE',
     state: '',
     storeId: null,
@@ -49,12 +49,16 @@ const UserProfile = () => {
         });
         const user = response.data.user;
         setUserData({
+          aadharImage: user?.aadharImage || [],
+          aadharNumber: user?.aadharNumber || '',
           address: user.address || '',
           city: user.city || '',
           dateOfBirth: user.dateOfBirth || '',
           email: user.email || '',
           isActive: user.isActive,
           name: user.name || '',
+          panCardImage: user?.panCardImage || '',
+          panCardNumber: user?.panCardNumber || '',
           phoneNumber: user.phoneNumber || '',
           pinCode: user.pinCode || '',
           profilePicture: user.profilePicture || '',
@@ -62,12 +66,8 @@ const UserProfile = () => {
           state: user.state || '',
           storeId: user.storeId?.toString() || null,
           storeName: user.store?.name || '',
-          aadharNumber: user?.aadharNumber || '',
-          aadharImage: user?.aadharImage || [],
-          panCardImage: user?.panCardImage || '',
-          panCardNumber: user?.panCardNumber || '',
         });
-      } catch (err) {
+      } catch {
         notifyError('Failed to fetch user', { title: 'Error' });
       } finally {
         setLoading(false);
@@ -78,8 +78,6 @@ const UserProfile = () => {
   }, [id, accessToken]);
 
   if (loading) return <DetailSkeleton />;
-
-
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
