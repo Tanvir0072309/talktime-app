@@ -1,0 +1,43 @@
+flowchart TB
+    subgraph API["API process"]
+        direction TB
+        C1["every 1 min<br/>scheduled notifications<br/>+ drain up to 120 summary-refresh tasks"]
+        C2["every 10 min<br/>processMissedFollowUps()"]
+        C3["every 30 min<br/>runOpsAutomation() per store"]
+        C4["daily 01:30<br/>lead-score backfill (500)<br/>+ sales-summary reconcile"]
+    end
+
+    DB[("PostgreSQL")]
+    C1 --> DB
+    C2 --> DB
+    C3 --> DB
+    C4 --> DB
+
+    subgraph WORK["Worker processes"]
+        W1["worker: notifications"]
+        W2["worker: whatsapp (Meta)"]
+        W3["worker: gupshup"]
+        W4["worker: exports"]
+    end
+    DB <--> W1
+    DB <--> W2
+    DB <--> W3
+    DB <--> W4
+    W1 --> EXPO["Expo Push"]
+    W2 --> META["Meta Cloud API"]
+    W3 --> GS["Gupshup"]
+    W4 --> SB["Supabase Storage"]
+
+    subgraph SYNC["POS ingestion — no auth"]
+        POS["Shop POS system"] -->|"POST /sync/inventory"| RI[("RawInventory")]
+        POS -->|"POST /sync/sales"| RS[("RawSales")]
+    end
+    RI --> DB
+    RS --> DB
+
+    subgraph OBS["Observability — public"]
+        H1["/health · /ready · /live"]
+        H2["/health/metrics · /metrics/prom"]
+    end
+    API --> H1
+    API --> H2

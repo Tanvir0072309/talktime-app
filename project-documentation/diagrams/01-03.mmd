@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph src["Emitting modules"]
+        DR["Discount approval"]
+        OP["Old phone / trade-in"]
+        FU["Follow-ups"]
+        SA["Sales"]
+        INV["Inventory"]
+    end
+
+    subgraph ev["events/eventTypes.ts — 9 event types"]
+        E1["DISCOUNT_REQUEST_CREATED"]
+        E2["DISCOUNT_REQUEST_UPDATED"]
+        E3["OLD_PHONE_PRICE_REQUESTED"]
+        E4["OLD_PHONE_SALE_REQUESTED"]
+        E5["FOLLOW_UP_CREATED"]
+        E6["FOLLOW_UP_OVERDUE"]
+        E7["SALE_COMPLETED"]
+        E8["INVENTORY_ADDED"]
+    end
+
+    DR --> E1 & E2
+    OP --> E3 & E4
+    FU --> E5 & E6
+    SA --> E7
+    INV --> E8
+
+    E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 --> FAN["NotificationEvent queue<br/>+ recipientResolver"]
+
+    FAN --> N1["In-app Notification<br/>bell badge"]
+    FAN --> N2["Expo push<br/>worker: notifications"]
+    FAN --> N3["Task / AdminTask<br/>action center item"]
+    FAN --> N4["WhatsApp message<br/>worker: whatsapp / gupshup"]
+
+    E7 --> ROLL["salesSummaryService<br/>DailyStoreSales + MonthlyStoreSales"]
+    E7 --> CJ["CustomerJourney<br/>post-purchase sequence"]

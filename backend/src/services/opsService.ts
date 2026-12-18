@@ -585,16 +585,28 @@ export const runOpsAutomation = async (user: OpsUser) => {
       });
     }
     if (managerUsers.length) {
-      await createAdminTask({
-        title: 'Follow-up SLA breached',
-        description: `Missed follow-up #${followUp.id} for ${followUp.customer.name}.`,
-        priority: TaskPriority.HIGH,
-        storeId: followUp.storeId,
-        createdById: user.id,
-        relatedEntity: 'FOLLOW_UP',
-        relatedId: followUp.id,
-        assignedToId: managerUsers[0]?.id,
+      const existingTask = await prisma.task.findFirst({
+        where: {
+          storeId: followUp.storeId,
+          relatedEntity: 'FOLLOW_UP',
+          relatedId: followUp.id,
+          status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
+          isActive: true,
+        },
+        select: { id: true },
       });
+      if (!existingTask) {
+        await createAdminTask({
+          title: 'Follow-up SLA breached',
+          description: `Missed follow-up #${followUp.id} for ${followUp.customer.name}.`,
+          priority: TaskPriority.HIGH,
+          storeId: followUp.storeId,
+          createdById: user.id,
+          relatedEntity: 'FOLLOW_UP',
+          relatedId: followUp.id,
+          assignedToId: managerUsers[0]?.id,
+        });
+      }
     }
     summary.escalatedFollowUps += 1;
   }

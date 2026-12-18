@@ -1,0 +1,29 @@
+flowchart LR
+    EH[" employee-home<br/>my sales · my new phones · my old phones"]
+    EH --> EH1["Recent Sales → View All"]
+    EH --> EH2["New Phones → View All"]
+    EH --> EH3["Old Phones → View All"]
+    EH --> EH4["Quick Actions row"]
+
+    NP[" newPhone"]
+    NP --> NP1["Catalogue list + search"]
+    NP --> NP2["Phone profile (all variants)"]
+    NP --> NP3["Add New Phone · Edit"]
+
+    OP[" oldPhone"]
+    OP --> OP1["Trade-in list"]
+    OP --> OP2["Old phone profile"]
+    OP --> OP3["Add Old Phone (intake) · Edit"]
+
+    QA[" quick-action<br/>master search: phones · customers · sales<br/>Add: New Phone · Old Phone · Sale · Lead · Follow-up · Customer"]
+
+    SA[" sales"]
+    SA --> SA1["Sale list · profile · edit"]
+    SA --> SA2["New sale wizard (4 steps)"]
+    SA --> SA3["Leads · Follow-ups · Customers"]
+    SA --> SA4["Discount Requests — raise + view"]
+    SA --> SA5["Campaigns · Templates · Activities · Notifications"]
+
+    CRM[" crm<br/>Dashboard · Leads · Follow-ups<br/>Campaigns · Templates · Activities · Notifications"]
+
+    SE[" settings<br/>Profile · Edit profile · Action Center<br/>Export Jobs · Notifications · Privacy · Storage · Help · About"]

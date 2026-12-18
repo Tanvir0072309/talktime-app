@@ -143,8 +143,8 @@ export default function OldPhoneIndex() {
       setPhones(response.data.oldPhones);
       setTotalPages(response.data.totalPages);
       if (resetPage) setPage(1);
-    } catch {
-      notifyError('Failed to load old phone inventory.', { title: 'Error' });
+    } catch (error: any) {
+      notifyError(error, { fallbackMessage: 'Failed to load old phone inventory.', title: 'Error' });
     } finally {
       setLoading(false);
     }

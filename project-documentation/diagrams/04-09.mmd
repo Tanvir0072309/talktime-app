@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor Cust as  Customer
+    actor Emp as  EMPLOYEE
+    participant API as API
+    participant SB as Supabase Storage
+    participant Mgr as  STORE_MANAGER / ADMIN
+
+    Cust->>Emp: "I want to sell my old phone"
+    Emp->>API: POST /media/upload/sign (×6)
+    API-->>Emp: signed upload URLs
+    Emp->>SB: upload 6 photos
+    Emp->>API: POST /oldPhones/add<br/>{ imei, brand, model, ram, storage, colour,<br/>photos[], cashifyForm1..4, cashifyPrice }
+    API->>API: purchaseStatus = PENDING · isPurchased = false<br/>event OLD_PHONE_PRICE_REQUESTED
+    API-->>Mgr:  notification + Action Center item
+
+    Note over Mgr: Opens the profile, inspects photos,<br/>compares the third-party valuations
+    Mgr->>API: PATCH /oldPhones/assign-price/:id<br/>{ pricingMin, pricingMax }
+    API-->>Emp:  price range available
+    Emp->>Cust: "We can offer ₹X – ₹Y"
+
+    alt Customer accepts
+        Emp->>API: POST /customers/add + identity (Aadhaar, PAN)
+        Emp->>API: PATCH /oldPhones/finalize/:id<br/>{ finalPurchasePrice, receipt, accessories, paymentProof }
+        API->>API: isPurchased = true · purchasedAt · enters Old Phone Inventory
+    else Customer declines
+        Note over API: stays PENDING, or Mgr sets REJECTED
+    end
+    opt Price needs revising later
+        Mgr->>API: PATCH /oldPhones/update-pricing/:id
+    end

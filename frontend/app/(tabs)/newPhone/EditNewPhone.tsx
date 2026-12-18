@@ -230,7 +230,7 @@ export default function EditNewPhone() {
           response: error.response?.data,
           status: error.response?.status,
         });
-        notifyError('Failed to load phone details.', { title: 'Error' });
+        notifyError(error, { fallbackMessage: 'Failed to load phone details.', title: 'Error' });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -252,7 +252,11 @@ export default function EditNewPhone() {
   const handleInputChange = (key: keyof FormData, value: string | boolean | string[] | { [key: string]: string }) => {
     const nextValue = typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
     setFormData(prev => ({ ...prev, [key]: nextValue }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const handleSpecChange = (key: keyof FormData['spec'], value: string | number | boolean | string[]) => {
@@ -260,7 +264,11 @@ export default function EditNewPhone() {
       ...prev,
       spec: { ...prev.spec, [key]: value },
     }));
-    setErrors(prev => ({ ...prev, spec: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.spec;
+      return next;
+    });
   };
 
   const handleVariantChange = (key: keyof Variant, value: string | boolean) => {
@@ -422,7 +430,7 @@ export default function EditNewPhone() {
       router.push(`/(tabs)/newPhone/NewPhoneProfile?id=${id}`);
     } catch (error: any) {
       console.error('Update Error:', error.response?.data);
-      notifyError('Failed to update phone.', { title: 'Error' });
+      notifyError(error, { fallbackMessage: 'Failed to update phone.', title: 'Error' });
     } finally {
       setLoading(false);
     }
@@ -436,8 +444,8 @@ export default function EditNewPhone() {
       notifySuccess('Phone Deleted', 'Phone deactivated successfully');
       setDeleteModalVisible(false);
       router.push('/(tabs)/newPhone');
-    } catch {
-      notifyError('Failed to delete phone.', { title: 'Error' });
+    } catch (error: any) {
+      notifyError(error, { fallbackMessage: 'Failed to delete phone.', title: 'Error' });
     }
   };
 

@@ -1,5 +1,5 @@
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
 import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -123,9 +123,10 @@ export default function CustomerIndex() {
       setTotalPages(response.data.pagination?.totalPages ?? 1);
     } catch (error: any) {
       if (error.response?.status === 404) {
-        Alert.alert('Error', 'Customers not available with the given filters', [{ text: 'OK' }]);
+        notifyError('Customers not available with the given filters', { title: 'Not Found' });
+      } else {
+        notifyError(error, { title: 'Failed to load customers' });
       }
-      notifyError('Failed to load customers', { title: 'Error' });
     } finally {
       setLoading(false);
     }

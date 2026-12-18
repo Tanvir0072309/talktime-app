@@ -57,8 +57,11 @@ export default function DiscountRequestReviewModal({
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         setDiscountRequest(response.data.discountRequest);
-      } catch {
-        notifyError('Failed to load discount request details', { title: 'Error' });
+      } catch (error: any) {
+        notifyError(error, {
+          fallbackMessage: 'Failed to load discount request details',
+          title: 'Load Failed',
+        });
         onCloseEvent();
       } finally {
         setLoading(false);
@@ -89,8 +92,11 @@ export default function DiscountRequestReviewModal({
       notifySuccess('Success', 'Discount request reviewed successfully');
       onReviewSuccess();
       onClose();
-    } catch {
-      notifyError('Failed to review discount request', { title: 'Error' });
+    } catch (error: any) {
+      notifyError(error, {
+        fallbackMessage: 'Failed to review discount request',
+        title: 'Review Failed',
+      });
     } finally {
       setLoading(false);
     }

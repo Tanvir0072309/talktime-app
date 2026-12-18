@@ -23,10 +23,11 @@ const Login = () => {
 
   const handleLogin = async () => {
     try {
-      loginSchema.parse({ identifier, password });
+      const trimmedIdentifier = identifier.trim();
+      loginSchema.parse({ identifier: trimmedIdentifier, password });
 
       setLoading(true);
-      const response = await api.login({ identifier, password });
+      const response = await api.login({ identifier: trimmedIdentifier, password });
 
       const { accessToken, refreshToken, user } = response.data.data;
       const userId = String(user.id);
@@ -48,11 +49,20 @@ const Login = () => {
       if (error.name === 'ZodError') {
         notifyError(error.errors[0].message, { title: 'Validation Error' });
       } else if (error.response?.status === 401) {
-        notifyError('Please check your email or password.', { title: 'Invalid Credentials' });
+        notifyError(error, {
+          fallbackMessage: 'Please check your email or password.',
+          title: 'Invalid Credentials',
+        });
       } else if (error.response?.status === 429) {
-        notifyError('Please try again after some time.', { title: 'Too Many Requests' });
+        notifyError(error, {
+          fallbackMessage: 'Please try again after some time.',
+          title: 'Too Many Requests',
+        });
       } else {
-        notifyError('Please try again later.', { title: 'Something went wrong' });
+        notifyError(error, {
+          fallbackMessage: 'Unable to log in. Please try again.',
+          title: 'Login Failed',
+        });
       }
     } finally {
       setLoading(false);

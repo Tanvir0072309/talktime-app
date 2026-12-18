@@ -5,11 +5,15 @@ import { envConfig } from '../configs/env';
 const sendEmail = async (email: string, subject: string, htmlContent: string): Promise<void> => {
   const { EMAIL_HOST, EMAIL_PORT, EMAIL_USERNAME, EMAIL_PASSWORD } = envConfig;
 
+  if (!EMAIL_HOST?.trim() || !EMAIL_USERNAME?.trim() || !EMAIL_PASSWORD?.trim()) {
+    throw new Error('Email service is not connected: SMTP configuration is missing.');
+  }
+
   try {
     const transporter = nodemailer.createTransport({
       host: EMAIL_HOST,
       port: EMAIL_PORT,
-      secure: true,
+      secure: Number(EMAIL_PORT) === 465,
       auth: {
         user: EMAIL_USERNAME,
         pass: EMAIL_PASSWORD,
@@ -31,9 +35,14 @@ const sendEmail = async (email: string, subject: string, htmlContent: string): P
 
     await transporter.sendMail(mailOptions);
   } catch (error) {
-    throw new Error(
-      'Email could not be sent: ' + (error instanceof Error ? error.message : 'Unknown error')
-    );
+    const raw = error instanceof Error ? error.message : 'Unknown error';
+    if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|ECONNRESET/i.test(raw)) {
+      throw new Error(`Email service is not connected: unable to reach SMTP server (${raw})`);
+    }
+    if (/EAUTH|Invalid login|535/i.test(raw)) {
+      throw new Error(`Email authentication failed: check SMTP username and password (${raw})`);
+    }
+    throw new Error(`Email could not be sent: ${raw}`);
   }
 };
 

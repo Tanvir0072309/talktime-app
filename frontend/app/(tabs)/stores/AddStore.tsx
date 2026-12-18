@@ -47,7 +47,8 @@ const AddStore = () => {
         setErrors(fieldErrors);
         notifyError('Please check the form for errors', { title: 'Validation Error' });
       } else {
-        notifyError('Failed to add store', { title: 'Error' });
+        const msg = error?.response?.data?.message || error?.message || 'Failed to add store';
+        notifyError(msg, { title: 'Error' });
       }
     } finally {
       setLoading(false);

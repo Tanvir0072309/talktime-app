@@ -42,8 +42,8 @@ const DeactivatedStores = () => {
       });
       setStores(res.data.data ?? []);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
-    } catch {
-      notifyError('Failed to fetch deactivated stores', { title: 'Error' });
+    } catch (err) {
+      notifyError(err, { fallbackMessage: 'Failed to fetch deactivated stores', title: 'Error' });
       setStores([]);
     } finally {
       setLoading(false);
@@ -61,8 +61,8 @@ const DeactivatedStores = () => {
       );
       notifySuccess('Success', 'Store restored');
       fetchDeactivatedStores();
-    } catch {
-      notifyError('Failed to restore store', { title: 'Error' });
+    } catch (err: any) {
+      notifyError(err, { fallbackMessage: 'Failed to restore store', title: 'Error' });
     }
   };
 

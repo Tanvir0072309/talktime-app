@@ -1,0 +1,28 @@
+stateDiagram-v2
+    [*] --> QUEUED: POST /exports/jobs (or a module's /export)
+    note right of QUEUED
+        type · format · filtersJson captured
+        owned by the requesting user
+    end note
+
+    QUEUED --> PROCESSING: worker claims it
+    note right of PROCESSING
+        startedAt set · progress 0 to 100
+        rows streamed · totalRows counted
+    end note
+
+    PROCESSING --> COMPLETED: file written to Supabase
+    note right of COMPLETED
+        objectPath · fileName · mimeType · finishedAt
+        downloadable by signed URL
+    end note
+
+    PROCESSING --> FAILED: query or write error
+    note right of FAILED
+        error recorded
+        appears in the Action Center as EXPORT_RETRY
+    end note
+
+    FAILED --> QUEUED: POST /exports/jobs/:jobId/retry
+    COMPLETED --> [*]: DELETE /exports/jobs/:jobId
+    FAILED --> [*]: DELETE /exports/jobs/:jobId

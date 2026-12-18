@@ -1,0 +1,6 @@
+flowchart LR
+    REQ["Authenticated request<br/>req.user = { id, role, storeId }"] --> Q{"role === 'ADMIN'?"}
+    Q -->|yes| ALL["scopedStoreId = null<br/>→ no WHERE storeId<br/>→ data from every store"]
+    Q -->|no| ONE{"storeId set?"}
+    ONE -->|yes| MINE["scopedStoreId = user.storeId<br/>→ WHERE storeId = &lt;their store&gt;"]
+    ONE -->|no| ERR["400 — a non-admin<br/>without a store cannot read data"]

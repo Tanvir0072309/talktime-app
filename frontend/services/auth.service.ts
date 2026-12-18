@@ -62,9 +62,9 @@ const authService = {
       context: { action: 'OTP verification failed', endpoint: '/auth/verify-forgot-password-otp' },
     }),
   verifySignupOtp: (email: string, otp: string, options?: RequestOptions) =>
-    crud.post('/auth/verify-otp', { email, otp }, undefined, {
+    crud.post('/auth/confirm-registration', { email, otp }, undefined, {
       ...(options || {}),
-      context: { action: 'OTP verification failed', endpoint: '/auth/verify-otp' },
+      context: { action: 'OTP verification failed', endpoint: '/auth/confirm-registration' },
     }),
   withConfigGet: <TResponse = unknown, TData = unknown>(
     url: string,

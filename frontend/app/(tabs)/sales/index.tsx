@@ -169,7 +169,7 @@ export default function SalesIndex() {
       setTotalPages(response.data?.totalPages || 1);
     } catch (error: any) {
       console.error('Error fetching sales:', error?.message, error?.stack);
-      notifyError('Failed to load sales', { title: 'Error' });
+      notifyError(error, { fallbackMessage: 'Failed to load sales', title: 'Error' });
       if (error?.response?.status === 401) {
         router.push('/auth/login');
       }

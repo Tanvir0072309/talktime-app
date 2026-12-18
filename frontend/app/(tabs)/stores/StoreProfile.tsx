@@ -47,8 +47,8 @@ const StoreProfile = () => {
           state: store.state || '',
           whatsappLink: store.whatsappLink || '',
         });
-      } catch {
-        notifyError('Failed to fetch store', { title: 'Error' });
+      } catch (err) {
+        notifyError(err, { fallbackMessage: 'Failed to fetch store', title: 'Error' });
       } finally {
         setLoading(false);
       }

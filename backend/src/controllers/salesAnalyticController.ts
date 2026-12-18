@@ -445,17 +445,13 @@ export const getSalesByStore = async (req: Request, res: Response): Promise<void
     >();
 
     for (const sale of sales) {
-      const type = sale.inventoryType || 'OTHER_INVENTORY';
+      const type = normalizeInventoryTypeBucket(sale.inventoryType);
       const key = sale.storeId || 0;
       const existing = storeMap.get(key) || {
         totalRevenue: 0,
         totalQuantity: 0,
         totalSales: 0,
-        byType: {
-          NEW_PHONE: { revenue: 0, quantity: 0, sales: 0 },
-          OLD_PHONE: { revenue: 0, quantity: 0, sales: 0 },
-          OTHER_INVENTORY: { revenue: 0, quantity: 0, sales: 0 },
-        },
+        byType: emptyInventoryTypeTotals(),
       };
 
       existing.totalRevenue += sale.totalPrice || 0;

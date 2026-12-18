@@ -143,8 +143,8 @@ export default function EditProfileScreen() {
           profilePicture: u.profilePicture || '',
           state: u.state || '',
         });
-      } catch {
-        notifyError('Failed to load profile', { title: 'Error' });
+      } catch (err: any) {
+        notifyError(err, { fallbackMessage: 'Failed to load profile', title: 'Error' });
       } finally {
         setLoading(false);
       }

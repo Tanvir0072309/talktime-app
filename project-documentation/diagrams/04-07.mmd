@@ -1,0 +1,33 @@
+flowchart TD
+    L(["Sign in"]) --> H["employee-home<br/>my sales count · new phones · old phones"]
+    H --> FU["Follow-ups → Today's queue<br/>call / message the customers due today"]
+    FU --> FLOOR
+
+    FLOOR([" Customer walks in"]) --> SRCH["Master search the phone they ask about<br/>price · stock · colour · active discount"]
+    SRCH --> OUT{"Outcome"}
+
+    OUT -->|"Buys"| B1["Sale wizard<br/>1 Customer → 2 Inventory → 3 Payment → 4 Success"]
+    B1 --> B2["Sale recorded under my name<br/>stock decremented"]
+
+    OUT -->|"Wants a bigger discount"| C1["Raise a discount request<br/>variant · original price · requested price · reason"]
+    C1 --> C2[" Wait for manager/admin"]
+    C2 --> C3{"Decision arrives<br/>(notification)"}
+    C3 -->|"approved / modified"| B1
+    C3 -->|"rejected"| D1
+
+    OUT -->|"Has an old phone to sell"| T1["Intake: IMEI · brand · model · RAM/storage/colour<br/>6 photos · valuation forms"]
+    T1 --> T2["Submit → PENDING<br/> wait for a price range"]
+    T2 --> T3{"Customer accepts<br/>the price?"}
+    T3 -->|yes| T4["Collect Aadhaar + PAN + receipt + accessories<br/>finalise purchase"]
+    T3 -->|no| D1
+
+    OUT -->|"Just looking"| D1["Log a lead<br/>interest · budget · timeline · next follow-up"]
+
+    B2 --> LOG
+    T4 --> LOG
+    D1 --> LOG
+    LOG["Log the interaction on the customer timeline"]
+    LOG --> MORE{"Another customer?"}
+    MORE -->|yes| FLOOR
+    MORE -->|no| EOD["Check Action Center for anything assigned to me"]
+    EOD --> END(["End of shift"])

@@ -81,8 +81,8 @@ export const SalesByMonth = ({ initialData = null, loading: externalLoading = fa
           params: { endMonth, inventoryType, startMonth, year },
         });
         setMonthlySales(response.data);
-      } catch {
-        notifyError('Failed to load monthly sales', { title: 'Error' });
+      } catch (error: any) {
+        notifyError(error, { fallbackMessage: 'Failed to load monthly sales', title: 'Error' });
       } finally {
         setLoading(false);
       }

@@ -1,0 +1,18 @@
+stateDiagram-v2
+    [*] --> Registered: POST /auth/signup
+    Registered --> Registered: POST /auth/resend-signup-otp
+    Registered --> Verified: POST /auth/confirm-registration (valid OTP)
+    Registered --> [*]: OTP expires, never confirmed
+
+    Verified --> SignedIn: POST /auth/login
+    SignedIn --> SignedIn: POST /auth/refresh-token
+    SignedIn --> SignedIn: POST /auth/change-password
+    SignedIn --> Verified: POST /auth/logout
+
+    Verified --> ResetRequested: POST /auth/forgot-password
+    ResetRequested --> ResetRequested: resend OTP
+    ResetRequested --> ResetAllowed: POST /auth/verify-forgot-password-otp
+    ResetAllowed --> Verified: POST /auth/reset-password
+
+    SignedIn --> Deactivated: isActive set to false
+    Deactivated --> [*]: next request returns 401 "User not found"

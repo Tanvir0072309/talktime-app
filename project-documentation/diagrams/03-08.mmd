@@ -1,0 +1,33 @@
+flowchart TD
+    START(["Start a sale"]) --> S1
+
+    subgraph W["The four-step wizard"]
+        S1["1 · Customer<br/>search by phone, or create"]
+        S2["2 · Inventory<br/>new phone variant / old phone / accessory<br/>+ quantity"]
+        S3["3 · Payment<br/>CARD · UPI · CASH<br/>+ apply approved discount"]
+        S4["4 · Success"]
+        S1 --> S2 --> S3 --> S4
+    end
+
+    S2 --> CHK{"Enough stock?"}
+    CHK -->|no| ALT["Offer a reservation<br/>or a waitlist entry"]
+    CHK -->|yes| S3
+
+    S3 --> DISC{"Discount<br/>requested?"}
+    DISC -->|yes, not yet approved| DR["Raise a discount request<br/>→ wait for a decision"]
+    DISC -->|approved or none| S4
+
+    S4 --> POST["POST /sales/&lt;type&gt;"]
+    POST --> W1["Sale row written<br/>employeeId · storeId · totalPrice"]
+    POST --> W2["Stock decremented<br/>variant.stock − qty · accessory.sold + qty"]
+    POST --> W3[" event SALE_COMPLETED"]
+
+    W3 --> R1["DailyStoreSales + MonthlyStoreSales refresh<br/>(queued, drained every minute)"]
+    W3 --> R2["CustomerJourney created"]
+    W3 --> R3["Lead marked WON, if it came from one"]
+
+    R1 --> DASH["Dashboards & analytics"]
+    W1 --> EDIT{"Needs changing?"}
+    EDIT -->|"correction"| E1["PATCH /sales/:id"]
+    EDIT -->|"void"| E2["DELETE /sales/:id → isActive = false"]
+    E2 --> E3["DELETE /sales/:id/permanent (ADMIN)"]

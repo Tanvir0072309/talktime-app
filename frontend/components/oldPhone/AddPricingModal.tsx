@@ -72,7 +72,7 @@ export function AddPricingModal({ isDark, onClose, onSuccess, phoneId, phoneName
     try {
       setLoading(true);
       await api.patch(
-        `/oldPhones/assign-Price/${phoneId}`,
+        `/oldPhones/assign-price/${phoneId}`,
         {
           pricingMax: parseFloat(pricingMax),
           pricingMin: parseFloat(pricingMin),
@@ -94,7 +94,8 @@ export function AddPricingModal({ isDark, onClose, onSuccess, phoneId, phoneName
       onClose();
     } catch (error: any) {
       console.error('Error assigning price:', error);
-      notifyError('Failed to assign pricing', { title: 'Error' });
+      const msg = error?.response?.data?.message || error?.message || 'Failed to assign pricing';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }
@@ -198,7 +199,7 @@ export function AddPricingModal({ isDark, onClose, onSuccess, phoneId, phoneName
         ) : null}
       </View>
 
-      {pricingMin && pricingMax && !errors.pricingMin && !errors.pricingMax && (
+      {Boolean(pricingMin && pricingMax) && !errors.pricingMin && !errors.pricingMax && (
         <View className="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-4 mb-6">
           <View className="flex-row items-center mb-2">
             <FontAwesome name="info-circle" size={16} color="#8b5cf6" />

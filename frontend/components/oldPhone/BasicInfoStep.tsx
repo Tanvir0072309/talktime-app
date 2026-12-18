@@ -305,7 +305,7 @@ export default function BasicInfoStep({
                 {uploadingField === 'paymentProof' ? 'Uploading...' : 'Upload from Gallery'}
               </Text>
             </Pressable>
-            {value.paymentProof && (
+            {Boolean(value.paymentProof) && (
               <Text className="text-xs text-gray-500 dark:text-gray-400 mt-2">Image selected</Text>
             )}
           </View>

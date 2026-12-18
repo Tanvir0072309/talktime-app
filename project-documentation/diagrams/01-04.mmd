@@ -1,0 +1,19 @@
+flowchart LR
+    subgraph proc["API process"]
+        CR1["every 1 min<br/>scheduled notifications<br/>+ sales-summary refresh"]
+        CR2["every 10 min<br/>missed follow-ups"]
+        CR3["every 30 min<br/>ops automation, per store"]
+        CR4["daily 01:30<br/>lead-score backfill<br/>+ summary reconcile"]
+    end
+    subgraph wp["Separate processes"]
+        WN["worker: notifications<br/>→ Expo Push"]
+        WW["worker: whatsapp<br/>→ Meta Cloud API"]
+        WG["worker: gupshup<br/>→ Gupshup"]
+        WE["worker: exports<br/>→ Supabase Storage"]
+    end
+    DB[("PostgreSQL")]
+    CR1 --> DB
+    CR2 --> DB
+    CR3 --> DB
+    CR4 --> DB
+    DB --> WN & WW & WG & WE

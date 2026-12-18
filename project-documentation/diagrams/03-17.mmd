@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    participant UI as  App
+    participant API as API
+    participant DB as PostgreSQL
+    participant W as worker: whatsapp / gupshup
+    participant WA as WhatsApp (Meta / Gupshup)
+    participant Cust as  Customer
+
+    UI->>API: POST /campaigns/:id/send-whatsapp
+    API->>DB: status = SENDING<br/>CampaignRecipient rows = PENDING
+    API->>DB: WhatsAppMessageLog rows = PENDING
+    API-->>UI: 202 accepted
+
+    loop per recipient (rate limited)
+        W->>DB: claim a PENDING log row
+        W->>DB: read the store's WhatsApp credentials
+        W->>WA: send template message
+        WA-->>W: messageId
+        W->>DB: status = SENT · messageId · sentAt
+    end
+
+    WA->>Cust:  message delivered
+    WA->>API: POST /webhooks/whatsapp (status: delivered)
+    API->>DB: deliveryStatus = DELIVERED · deliveredAt<br/>campaign.deliveredCount++
+    Cust->>WA: reads it
+    WA->>API: POST /webhooks/whatsapp (status: read)
+    API->>DB: READ · readAt · campaign.readCount++
+
+    opt Customer replies
+        Cust->>WA:  "is it still available?"
+        WA->>API: POST /webhooks/whatsapp (inbound message)
+        API->>DB: match by phoneNumber → link to Customer<br/>log the reply · raise a notification
+    end
+
+    opt Send fails
+        W->>DB: FAILED · failureReason · retryCount++<br/>campaign.failedCount++
+    end

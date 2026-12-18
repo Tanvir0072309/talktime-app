@@ -54,8 +54,8 @@ const EditStoreProfile = () => {
         };
         setFormData(nextFormData);
         setInitialFormData(nextFormData);
-      } catch {
-        notifyError('Failed to fetch store', { title: 'Error' });
+      } catch (err) {
+        notifyError(err, { fallbackMessage: 'Failed to fetch store', title: 'Error' });
       } finally {
         setLoading(false);
       }
@@ -105,8 +105,8 @@ const EditStoreProfile = () => {
       });
       notifySuccess('Success', response.data.message);
       router.replace('/(tabs)/stores');
-    } catch {
-      notifyError('Failed to delete store', { title: 'Error' });
+    } catch (err: any) {
+      notifyError(err, { fallbackMessage: 'Failed to delete store', title: 'Error' });
     }
   };
 
@@ -122,8 +122,8 @@ const EditStoreProfile = () => {
       notifySuccess('Success', 'Store reactivated');
       setFormData(prev => ({ ...prev, isActive: true }));
       router.replace('/(tabs)/stores/DeactivatedStores');
-    } catch {
-      notifyError('Failed to reactivate store', { title: 'Error' });
+    } catch (err: any) {
+      notifyError(err, { fallbackMessage: 'Failed to reactivate store', title: 'Error' });
     }
   };
 

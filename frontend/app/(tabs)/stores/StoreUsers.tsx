@@ -58,8 +58,8 @@ const StoreUsers = () => {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setStore(res.data.data);
-    } catch {
-      notifyError('Failed to fetch store details', { title: 'Error' });
+    } catch (err) {
+      notifyError(err, { fallbackMessage: 'Failed to fetch store details', title: 'Error' });
     }
   };
 
@@ -72,8 +72,8 @@ const StoreUsers = () => {
       });
       setUsers(res.data.users);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
-    } catch {
-      notifyError('Failed to fetch store users', { title: 'Error' });
+    } catch (err) {
+      notifyError(err, { fallbackMessage: 'Failed to fetch store users', title: 'Error' });
       setUsers([]);
     } finally {
       setLoading(false);

@@ -52,8 +52,8 @@ export const CustomerSelector = ({ isDark, onSelect, selectedCustomerId }: Custo
         params: { limit: 20, page: 1, search },
       });
       setCustomers(response.data?.data || response.data?.customers || response?.data?.customers || []);
-    } catch {
-      notifyError('Failed to load customers', { title: 'Error' });
+    } catch (error: any) {
+      notifyError(error, { fallbackMessage: 'Failed to load customers', title: 'Error' });
     } finally {
       setLoading(false);
     }

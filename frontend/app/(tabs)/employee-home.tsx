@@ -101,7 +101,12 @@ export default function EmployeeHome() {
   };
 
   useEffect(() => {
-    if (dashboard.error) notifyError('Error fetching dashboard data');
+    if (dashboard.error) {
+      notifyError(dashboard.error, {
+        fallbackMessage: 'Error fetching dashboard data',
+        title: 'Dashboard Error',
+      });
+    }
   }, [dashboard.error]);
 
   const getCurrentDate = () => {

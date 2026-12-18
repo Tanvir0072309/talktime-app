@@ -94,8 +94,8 @@ export default function NewPhoneIndex() {
       setPhones(response.data.newPhones);
       setTotalPages(response.data.totalPages);
       if (resetPage) setPage(1);
-    } catch {
-      notifyError('Failed to load phone inventory.', { title: 'Error' });
+    } catch (error: any) {
+      notifyError(error, { fallbackMessage: 'Failed to load phone inventory.', title: 'Error' });
     } finally {
       setLoading(false);
     }

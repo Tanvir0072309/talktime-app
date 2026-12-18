@@ -1,7 +1,6 @@
 import { useColorScheme } from 'nativewind';
 import { LineChart } from 'react-native-chart-kit';
 import { MaterialIcons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, Text, Pressable, Dimensions, Modal, ScrollView, Platform } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
@@ -12,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 
 interface ByType {
   sales: number;
@@ -118,8 +118,8 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
         },
       );
       chartOpacity.set(withTiming(1, { duration: 250 }));
-    } catch {
-      notifyError('Could not fetch analytics', { title: 'Error loading trends' });
+    } catch (error) {
+      notifyError(error, { fallbackMessage: 'Could not fetch analytics', title: 'Error loading trends' });
       setTrends({
         interval,
         totalSummary: {
@@ -276,9 +276,8 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
           </Pressable>
         </View>
         {showStartPicker && (
-          <DateTimePicker
+          <CrossPlatformDatePicker
             value={startDate || new Date()}
-            mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             onChange={(event, date) => {
               setShowStartPicker(false);
@@ -287,9 +286,8 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
           />
         )}
         {showEndPicker && (
-          <DateTimePicker
+          <CrossPlatformDatePicker
             value={endDate || new Date()}
-            mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             onChange={(event, date) => {
               setShowEndPicker(false);

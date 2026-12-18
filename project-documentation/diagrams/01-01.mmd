@@ -1,0 +1,48 @@
+flowchart TB
+    subgraph client[" Client — Expo / React Native"]
+        UI["expo-router screens<br/>app/(tabs)/ · app/auth/"]
+        CTX["AuthContext<br/>token + role + storeId"]
+        SVC["services/*.service.ts<br/>typed API clients"]
+        UI --> CTX --> SVC
+    end
+
+    subgraph api[" Express API — /api/v1"]
+        MW["Middleware chain<br/>rateLimit · correlationId · authenticate · authorize · validateRequest"]
+        RT["29 route groups<br/>routes/index.ts"]
+        CTRL["34 controllers"]
+        BIZ["Services<br/>crm/ · ops · export · audit · salesSummary"]
+        MW --> RT --> CTRL --> BIZ
+    end
+
+    subgraph jobs[" Background"]
+        CRON["node-cron<br/>4 schedules, in-process"]
+        W1["worker: notifications"]
+        W2["worker: whatsapp"]
+        W3["worker: gupshup"]
+        W4["worker: exports"]
+    end
+
+    DB[("PostgreSQL<br/>Prisma · 44 models")]
+    CACHE["In-memory dashboard cache<br/>Map + ETag, 45s TTL"]
+
+    subgraph ext[" External services"]
+        SB["Supabase Storage<br/>phone photos · ID docs · exports"]
+        EXPO["Expo Push<br/>device notifications"]
+        WA["WhatsApp<br/>Meta Cloud API + Gupshup"]
+        SMTP["SMTP / Nodemailer<br/>OTP + onboarding email"]
+    end
+
+    SVC -->|"HTTPS + Bearer JWT"| MW
+    SVC -->|"signed upload/read URL"| SB
+    BIZ --> DB
+    BIZ --> CACHE
+    BIZ --> SB
+    CRON --> DB
+    W1 --> DB
+    W1 --> EXPO
+    W2 --> WA
+    W3 --> WA
+    W4 --> DB
+    W4 --> SB
+    BIZ --> SMTP
+    WA -->|"inbound webhook<br/>POST /webhooks/whatsapp (public)"| MW

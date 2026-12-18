@@ -1,0 +1,33 @@
+flowchart TB
+    subgraph RULES["Ops rules (per store, ADMIN/MANAGER)"]
+        R["discountApprovalHours 4h · followUpEscalationMinutes 30m<br/>leadResponseHours 4h · staleLeadHours 24h<br/>reservationExpiringHours 12h · campaignDraftHours 24h<br/>retentionDueHours 24h"]
+    end
+
+    subgraph SRC["Live sources, read on every call"]
+        S1["DiscountRequest — PENDING"]
+        S2["FollowUp — overdue"]
+        S3["Lead — no recent activity"]
+        S4["InventoryReservation — near reservedUntil"]
+        S5["InventoryWaitlist — matched"]
+        S6["Campaign — DRAFT"]
+        S7["ExportJob — FAILED"]
+        S8["Customer — retention due"]
+        S9["Task — open"]
+        S10["Notification — unread"]
+    end
+
+    R --> BUILD["buildActionCenter(user)<br/>GET /ops/action-center"]
+    S1 & S2 & S3 & S4 & S5 --> BUILD
+    S6 & S7 & S8 & S9 & S10 --> BUILD
+    BUILD --> RANK["Rank by priority weight<br/>HIGH 3 · MEDIUM 2 · LOW 1"]
+    RANK --> UI[" Action Center screen"]
+
+    subgraph AUTO["Automation"]
+        CR["Every 30 min, per store:<br/>runOpsAutomation()"]
+        CR --> CHK{"Past SLA?"}
+        CHK -->|yes| MK["createNotificationIfMissing()<br/>+ raise a Task"]
+        CHK -->|no| NO["Nothing to do"]
+    end
+    R --> CR
+    MK --> S9
+    MK --> S10

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> PENDING: created manually or by the ops sweep
+    PENDING --> IN_PROGRESS: someone picks it up
+    PENDING --> REJECTED: not actually needed
+    IN_PROGRESS --> RESOLVED: done (resolvedAt + adminComment)
+    IN_PROGRESS --> REJECTED: can't or won't
+    IN_PROGRESS --> PENDING: handed back
+    RESOLVED --> [*]
+    REJECTED --> [*]
+    note right of PENDING
+        PENDING + IN_PROGRESS feed the
+        tab-bar badge, polled every 60 s
+    end note

@@ -33,6 +33,11 @@ const ResetNewPassword = () => {
   }, []);
 
   const handleResetPassword = async () => {
+    if (!email || !otp) {
+      notifyError('Reset session expired. Please verify your OTP again.', { title: 'Session Missing' });
+      return;
+    }
+
     try {
       resetNewPasswordSchema.parse({ confirmPassword, email, newPassword, otp });
       setLoading(true);
@@ -44,20 +49,16 @@ const ResetNewPassword = () => {
       await Promise.all([remove('forgotPasswordEmail'), remove('forgotPasswordOtp')]);
       router.push('/auth/login');
     } catch (error: any) {
-      console.error('Reset Password Error:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      });
-
       if (error.name === 'ZodError') {
-        notifyError(error.errors[0].message, { title: 'Validation Error' });
+        notifyError(error.errors?.[0]?.message || 'Check your input.', { title: 'Validation Error' });
       } else if (error.response?.status === 400) {
-        notifyError('Check the provided email or OTP.', { title: 'Invalid Request' });
+        notifyError(error.response?.data?.message || 'Check the provided email or OTP.', {
+          title: 'Invalid Request',
+        });
       } else if (error.response?.status === 429) {
         notifyError('Please try again later.', { title: 'Too Many Requests' });
       } else {
-        notifyError('Unexpected error occurred.', { title: 'Error' });
+        notifyError(error, { fallbackMessage: 'Unexpected error occurred.', title: 'Error' });
       }
     } finally {
       setLoading(false);

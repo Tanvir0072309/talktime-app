@@ -44,8 +44,8 @@ const DeactivatedUsers = () => {
       });
       setUsers(res.data.users);
       setTotalPages(res.data.pagination.totalPages);
-    } catch {
-      notifyError('Failed to fetch deactivated users', { title: 'Error' });
+    } catch (err) {
+      notifyError(err, { fallbackMessage: 'Failed to fetch deactivated users', title: 'Error' });
     } finally {
       setLoading(false);
     }
@@ -80,8 +80,8 @@ const DeactivatedUsers = () => {
       );
       notifySuccess('Success', 'User restored');
       fetchUsers();
-    } catch {
-      notifyError('Failed to restore user', { title: 'Error' });
+    } catch (err) {
+      notifyError(err, { fallbackMessage: 'Failed to restore user', title: 'Error' });
     }
   };
 

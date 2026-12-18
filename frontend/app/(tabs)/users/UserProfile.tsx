@@ -67,8 +67,8 @@ const UserProfile = () => {
           storeId: user.storeId?.toString() || null,
           storeName: user.store?.name || '',
         });
-      } catch {
-        notifyError('Failed to fetch user', { title: 'Error' });
+      } catch (err) {
+        notifyError(err, { fallbackMessage: 'Failed to fetch user', title: 'Error' });
       } finally {
         setLoading(false);
       }
@@ -97,7 +97,8 @@ const UserProfile = () => {
               </Text>
               <Text className="text-gray-500 dark:text-gray-400 text-sm mt-1">View team member details</Text>
             </View>
-            <View className="w-12 h-12" /> {/* Placeholder for alignment */}
+            {/* Placeholder for alignment */}
+            <View className="w-12 h-12" />
           </View>
         </View>
 

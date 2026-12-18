@@ -104,11 +104,21 @@ export default function Store_ManagerHome() {
   }, [accessToken, deferredSections.fetchSection, deferredSections]);
 
   useEffect(() => {
-    if (criticalSections.error) notifyError('Error fetching dashboard data');
+    if (criticalSections.error) {
+      notifyError(criticalSections.error, {
+        fallbackMessage: 'Error fetching dashboard data',
+        title: 'Dashboard Error',
+      });
+    }
   }, [criticalSections.error]);
 
   useEffect(() => {
-    if (deferredSections.error) notifyError('Error fetching task data');
+    if (deferredSections.error) {
+      notifyError(deferredSections.error, {
+        fallbackMessage: 'Error fetching task data',
+        title: 'Tasks Error',
+      });
+    }
   }, [deferredSections.error]);
 
   const onRefresh = async () => {

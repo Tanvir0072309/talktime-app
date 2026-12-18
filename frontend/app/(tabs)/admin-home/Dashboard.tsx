@@ -40,8 +40,8 @@ export default function Dashboard() {
           { accessToken, forceRefresh },
         );
         setAnalytics(payload.analytics || null);
-      } catch {
-        notifyError('Failed to load dashboard analytics');
+      } catch (error) {
+        notifyError(error, { fallbackMessage: 'Failed to load dashboard analytics' });
       } finally {
         setLoading(false);
       }

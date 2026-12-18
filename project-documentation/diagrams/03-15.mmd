@@ -1,0 +1,24 @@
+stateDiagram-v2
+    [*] --> DRAFT: POST /campaigns
+    DRAFT --> DRAFT: add recipients · add by filter · edit message
+    note right of DRAFT
+        A draft older than campaignDraftHours (24 h)
+        shows up in the Action Center
+    end note
+
+    DRAFT --> SCHEDULED: scheduledAt set
+    SCHEDULED --> SENDING: scheduled time reached
+    DRAFT --> SENDING: POST /:id/send (immediate)
+    SCHEDULED --> CANCELLED: cancelled before sending
+
+    SENDING --> SENT: all recipients dispatched
+    SENDING --> FAILED: dispatch failed
+    note right of SENT
+        sentToCount · deliveredCount
+        readCount · failedCount maintained
+        from webhook callbacks
+    end note
+
+    SENT --> [*]
+    FAILED --> [*]
+    CANCELLED --> [*]

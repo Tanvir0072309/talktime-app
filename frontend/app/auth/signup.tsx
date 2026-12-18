@@ -48,35 +48,46 @@ const Signup = () => {
 
   const handleSignup = async () => {
     try {
-      if (form.password !== form.confirmPassword) {
+      const normalizedForm = {
+        ...form,
+        email: form.email.trim(),
+        name: form.name.trim(),
+        phoneNumber: form.phoneNumber.trim(),
+      };
+
+      if (normalizedForm.password !== normalizedForm.confirmPassword) {
         notifyError('Passwords do not match.', { title: 'Password Mismatch' });
         return;
       }
 
-      signupSchema.parse(form);
+      signupSchema.parse(normalizedForm);
       setLoading(true);
       await api.signup({
-        email: form.email,
-        name: form.name,
-        password: form.password,
-        phoneNumber: form.phoneNumber,
-        role: form.role,
-        storeId: Number(form.storeId),
+        email: normalizedForm.email,
+        name: normalizedForm.name,
+        password: normalizedForm.password,
+        phoneNumber: normalizedForm.phoneNumber,
+        role: 'EMPLOYEE',
+        storeId: Number(normalizedForm.storeId),
       });
 
-      set('signupEmail', form.email);
+      await set('signupEmail', normalizedForm.email);
       notifySuccess('Signup Successful', 'OTP sent to your email.');
 
       router.push('/auth/verify-signup-otp');
     } catch (error: any) {
       if (error.name === 'ZodError') {
-        notifyError(error.errors[0].message, { title: 'Validation Error' });
-      } else if (error.response?.status === 400) {
-        notifyError('Check your data.', { title: 'Invalid Input' });
+        notifyError(error.errors?.[0]?.message || 'Check your input.', { title: 'Validation Error' });
       } else if (error.response?.status === 409) {
-        notifyError('Email or phone already in use.', { title: 'Already Registered' });
+        notifyError(error.response?.data?.message || 'Email or phone already in use.', {
+          title: 'Already Registered',
+        });
+      } else if (error.response?.status === 503) {
+        notifyError(error.response?.data?.message || 'Unable to send OTP email. Check SMTP configuration.', {
+          title: 'Email Service Error',
+        });
       } else {
-        notifyError(error.message || 'Try again later.', { title: 'Signup Failed' });
+        notifyError(error, { fallbackMessage: 'Try again later.', title: 'Signup Failed' });
       }
     } finally {
       setLoading(false);

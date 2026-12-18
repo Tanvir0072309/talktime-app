@@ -110,11 +110,21 @@ export default function AdminHome() {
   }, [accessToken, deferredSections.fetchSection, deferredSections]);
 
   useEffect(() => {
-    if (criticalSections.error) notifyError('Error fetching dashboard data');
+    if (criticalSections.error) {
+      notifyError(criticalSections.error, {
+        fallbackMessage: 'Error fetching dashboard data',
+        title: 'Dashboard Error',
+      });
+    }
   }, [criticalSections.error]);
 
   useEffect(() => {
-    if (deferredSections.error) notifyError('Error fetching secondary dashboard data');
+    if (deferredSections.error) {
+      notifyError(deferredSections.error, {
+        fallbackMessage: 'Error fetching secondary dashboard data',
+        title: 'Dashboard Error',
+      });
+    }
   }, [deferredSections.error]);
 
   const onRefresh = async () => {

@@ -1,9 +1,11 @@
 import type { Request } from 'express';
 import rateLimit from 'express-rate-limit';
 
+const isProd = process.env.NODE_ENV === 'production';
+
 export const rateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 250,
+  max: isProd ? 250 : 2000,
   standardHeaders: true,
   legacyHeaders: false,
 });

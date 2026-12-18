@@ -29,17 +29,22 @@ export function useDashboardSection<TResponse>({
     [includeToken],
   );
   const appStateRef = useRef(AppState.currentState);
+  const hasDataRef = useRef(false);
 
   const [data, setData] = useState<TResponse | null>(null);
   const [loading, setLoading] = useState(Boolean(immediate));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
+  useEffect(() => {
+    hasDataRef.current = false;
+  }, [accessToken]);
+
   const fetchSection = useCallback(
     async (forceRefresh = false, silent = false) => {
       if (!accessToken) return null;
       if (!silent) {
-        setLoading(prev => (forceRefresh ? prev : prev || !data));
+        setLoading(prev => (forceRefresh ? prev : prev || !hasDataRef.current));
       }
       setError(null);
       try {
@@ -51,6 +56,7 @@ export function useDashboardSection<TResponse>({
           },
           { accessToken, forceRefresh },
         );
+        hasDataRef.current = true;
         setData(response);
         return response;
       } catch (err) {
@@ -60,7 +66,7 @@ export function useDashboardSection<TResponse>({
         if (!silent) setLoading(false);
       }
     },
-    [accessToken, data, limit, period, stableInclude],
+    [accessToken, limit, period, stableInclude],
   );
 
   const refresh = useCallback(async () => {
@@ -68,6 +74,8 @@ export function useDashboardSection<TResponse>({
     setRefreshing(true);
     try {
       await fetchSection(true, true);
+    } catch {
+      // Error state is already captured inside fetchSection.
     } finally {
       setRefreshing(false);
     }
@@ -76,7 +84,7 @@ export function useDashboardSection<TResponse>({
   useEffect(() => {
     return scheduleAfterRender(() => {
       if (!immediate || !accessToken) return;
-      void fetchSection();
+      void fetchSection().catch(() => undefined);
     });
   }, [accessToken, fetchSection, immediate]);
 
@@ -84,7 +92,7 @@ export function useDashboardSection<TResponse>({
     if (!revalidateOnFocus || !accessToken) return;
     const subscription = AppState.addEventListener('change', nextAppState => {
       if (appStateRef.current.match(/inactive|background/) && nextAppState === 'active') {
-        void fetchSection(true, true);
+        void fetchSection(true, true).catch(() => undefined);
       }
       appStateRef.current = nextAppState;
     });
@@ -94,7 +102,7 @@ export function useDashboardSection<TResponse>({
   useEffect(() => {
     if (!revalidateIntervalMs || revalidateIntervalMs < 1000 || !accessToken) return;
     const timer = setInterval(() => {
-      void fetchSection(true, true);
+      void fetchSection(true, true).catch(() => undefined);
     }, revalidateIntervalMs);
     return () => clearInterval(timer);
   }, [accessToken, fetchSection, revalidateIntervalMs]);

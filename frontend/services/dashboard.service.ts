@@ -49,13 +49,11 @@ const dashboardService = {
     const now = Date.now();
     const cached = dashboardCache.get(key);
 
-    if (!options?.forceRefresh) {
-      if (cached?.data && cached.expiresAt > now) {
-        return Promise.resolve(cached.data as TResponse);
-      }
-      if (cached?.inFlight) {
-        return cached.inFlight as Promise<TResponse>;
-      }
+    if (!options?.forceRefresh && cached?.data && cached.expiresAt > now) {
+      return Promise.resolve(cached.data as TResponse);
+    }
+    if (cached?.inFlight) {
+      return cached.inFlight as Promise<TResponse>;
     }
 
     const requestPromise = crud

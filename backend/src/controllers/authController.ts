@@ -21,7 +21,7 @@ import {
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/tokenUtils';
 
 export const signup = async (req: Request, res: Response): Promise<void> => {
-  const { name, email, phoneNumber, password, role, storeId } = req.body;
+  const { name, email, phoneNumber, password, storeId } = req.body;
 
   try {
     const existingUser = await prisma.user.findFirst({
@@ -33,6 +33,17 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     if (existingUser) {
       conflictResponse(res, 'User already exists with provided email or phone');
       return;
+    }
+
+    if (storeId !== undefined) {
+      const store = await prisma.store.findFirst({
+        where: { id: Number(storeId), isActive: true },
+        select: { id: true },
+      });
+      if (!store) {
+        badRequestResponse(res, 'Selected store is invalid or inactive');
+        return;
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -50,12 +61,25 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
         otpExpiresAt,
         otpVerified: false,
         isActive: false,
-        role: role || 'EMPLOYEE',
+        role: 'EMPLOYEE',
         storeId: storeId || undefined,
       },
     });
 
-    await sendRegistrationOtpEmail(email, name, otp);
+    try {
+      await sendRegistrationOtpEmail(email, name, otp);
+    } catch (emailError) {
+      // Roll back unverified user so failed SMTP does not trap retries in 409 Conflict.
+      await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
+      errorResponse(
+        res,
+        'Unable to send verification OTP email. Please check email configuration.',
+        503,
+        'EMAIL_SEND_FAILED',
+        emailError as Error
+      );
+      return;
+    }
 
     createdResponse(res, { userId: user.id }, 'User registered. OTP sent to email.');
   } catch (error) {
@@ -130,8 +154,6 @@ export const confirmRegistration = async (req: Request, res: Response): Promise<
       return;
     }
 
-    await sendRegistrationSuccessEmail(user.email, user.name);
-
     await prisma.user.update({
       where: { email },
       data: {
@@ -141,6 +163,13 @@ export const confirmRegistration = async (req: Request, res: Response): Promise<
         isActive: true,
       },
     });
+
+    try {
+      await sendRegistrationSuccessEmail(user.email, user.name);
+    } catch (emailError) {
+      console.warn('Registration welcome email failed:', (emailError as Error).message);
+    }
+
     successResponse(res, null, 'Account verified successfully, Please Login');
   } catch (error) {
     errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
 import { PieChart } from 'react-native-chart-kit';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { View, Text, Dimensions, Pressable, ScrollView, Platform } from 'react-native';
 
 import { notifyError } from '@/lib/toast';
@@ -12,6 +11,7 @@ import { FormModal } from '@/components/common/FormModal';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { EmployeeSelector } from '@/components/common/EmployeeSelector';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 
 interface EmployeeSales {
   employeeId: number;
@@ -88,8 +88,8 @@ export const SalesByEmployee = () => {
           setAllEmployees(response.data.employees || []);
           setSalesData(null);
         }
-      } catch {
-        notifyError('Failed to load sales data', { title: 'Error' });
+      } catch (error) {
+        notifyError(error, { fallbackMessage: 'Failed to load sales data', title: 'Error' });
         setSalesData(null);
         setAllEmployees([]);
       } finally {
@@ -206,9 +206,8 @@ export const SalesByEmployee = () => {
               <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempStart)}</Text>
             </Pressable>
             {showStartPicker && (
-              <DateTimePicker
+              <CrossPlatformDatePicker
                 value={tempStart}
-                mode="date"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={(e, date) => {
                   setShowStartPicker(Platform.OS === 'ios');
@@ -224,9 +223,8 @@ export const SalesByEmployee = () => {
               <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempEnd)}</Text>
             </Pressable>
             {showEndPicker && (
-              <DateTimePicker
+              <CrossPlatformDatePicker
                 value={tempEnd}
-                mode="date"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={(e, date) => {
                   setShowEndPicker(Platform.OS === 'ios');

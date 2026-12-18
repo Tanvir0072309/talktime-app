@@ -98,8 +98,8 @@ export default function UserIndex() {
       setUsers(res.data.users);
       setTotalPages(res.data.pagination.totalPages);
       if (res.data.stores) setStores(res.data.stores);
-    } catch {
-      notifyError('Failed to load users', { title: 'Error' });
+    } catch (err) {
+      notifyError(err, { fallbackMessage: 'Failed to load users', title: 'Error' });
     } finally {
       setLoading(false);
     }

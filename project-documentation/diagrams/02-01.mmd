@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    participant App as  Expo app
+    participant RL as rateLimiter
+    participant Auth as authenticate
+    participant DB as PostgreSQL
+    participant Az as authorize([roles])
+    participant V as validateRequest (Zod)
+    participant C as Controller
+    participant S as Service layer
+
+    App->>RL: GET /api/v1/... + Bearer <access token>
+    alt over rate limit
+        RL-->>App: 429 Too Many Requests
+    end
+    RL->>Auth: next()
+    Auth->>Auth: verifyAccessToken(token)
+    alt token missing
+        Auth-->>App: 401 "No auth token provided"
+    else token invalid / expired
+        Auth-->>App: 401 "Invalid Token"
+    end
+    Auth->>DB: user.findUnique({ id, isActive: true })
+    alt user missing or deactivated
+        Auth-->>App: 401 "User not found"
+    end
+    DB-->>Auth: { id, role, storeId }
+    Auth->>Az: req.user = { id, role, storeId }
+    alt role not in allowed list
+        Az-->>App: 403 "Access denied"
+    end
+    Az->>V: next()
+    alt body/query/params fail schema
+        V-->>App: 400 validation error
+    end
+    V->>C: next()
+    C->>C: scopedStoreId = role === 'ADMIN' ? null : req.user.storeId
+    C->>S: business logic
+    S->>DB: Prisma query (store-filtered)
+    DB-->>S: rows
+    S-->>C: result
+    C-->>App: 200 { success: true, data }

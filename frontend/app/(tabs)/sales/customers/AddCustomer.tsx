@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState, useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView, View, Text, TextInput, Pressable } from 'react-native';
@@ -50,7 +51,11 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
 
   const handleInputChange = (key: keyof CustomerFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' as any }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateForm = () => {
@@ -94,7 +99,9 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
       if (!createdCustomerId) {
         throw new Error('Customer ID missing in response');
       }
-      onCustomerAdded(String(createdCustomerId));
+      if (typeof onCustomerAdded === 'function') {
+        onCustomerAdded(String(createdCustomerId));
+      }
 
       setFormData({
         aadharCardImageUris: [],
@@ -113,9 +120,17 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
         state: '',
       });
       setErrors({});
-      if (typeof onClose === 'function') onClose();
-    } catch {
-      notifyError('Failed to add customer. Please try again.', { title: 'Error' });
+      if (typeof onClose === 'function') {
+        onClose();
+      } else if (typeof onCustomerAdded !== 'function') {
+        router.back();
+      }
+    } catch (error: any) {
+      const apiMsg = error?.response?.data?.message;
+      notifyError(apiMsg || error, {
+        fallbackMessage: 'Failed to add customer. Please try again.',
+        title: error?.response?.status === 409 ? 'Already Exists' : 'Error',
+      });
     } finally {
       setLoading(false);
     }
@@ -139,7 +154,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
               required
               ref={nameRef}
             />
-            {errors.name && <Text className="text-red-500 mb-2">{errors.name}</Text>}
+            {Boolean(errors.name) && <Text className="text-red-500 mb-2">{errors.name}</Text>}
 
             <InputField
               placeholder="Email Address"
@@ -148,7 +163,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
               keyboardType="email-address"
               ref={emailRef}
             />
-            {errors.email && <Text className="text-red-500 mb-2">{errors.email}</Text>}
+            {Boolean(errors.email) && <Text className="text-red-500 mb-2">{errors.email}</Text>}
 
             <InputField
               placeholder="Phone Number"
@@ -158,7 +173,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
               required
               ref={phoneNumberRef}
             />
-            {errors.phoneNumber && <Text className="text-red-500 mb-2">{errors.phoneNumber}</Text>}
+            {Boolean(errors.phoneNumber) && <Text className="text-red-500 mb-2">{errors.phoneNumber}</Text>}
 
             <Text className="text-lg font-semibold text-gray-900 dark:text-white mb-4 mt-6">Role</Text>
             <View className="flex-row space-x-6 mb-5">
@@ -200,7 +215,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
                   ref={cityRef}
                   required
                 />
-                {errors.city && <Text className="text-red-500 mb-2">{errors.city}</Text>}
+                {Boolean(errors.city) && <Text className="text-red-500 mb-2">{errors.city}</Text>}
               </View>
               <View className="flex-1 mx-3">
                 <InputField
@@ -239,7 +254,7 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) =
               required
               ref={pinCodeRef}
             />
-            {errors.pinCode && <Text className="text-red-500 mb-2">{errors.pinCode}</Text>}
+            {Boolean(errors.pinCode) && <Text className="text-red-500 mb-2">{errors.pinCode}</Text>}
 
             <Button
               title="Add Customer"

@@ -71,12 +71,14 @@ export default function TemplateIndexScreen() {
     setAddingDefaults(true);
     let createdCount = 0;
     let failedCount = 0;
+    let lastError: unknown = null;
     for (const template of missingTemplates) {
       try {
         await templatesService.create(template, { accessToken });
         createdCount += 1;
-      } catch {
+      } catch (err) {
         failedCount += 1;
+        lastError = err;
       }
     }
     await load();
@@ -88,7 +90,10 @@ export default function TemplateIndexScreen() {
       );
       return;
     }
-    notifyError('Failed to add default templates', { title: 'Template setup failed' });
+    notifyError(lastError || 'Failed to add default templates', {
+      fallbackMessage: 'Failed to add default templates',
+      title: 'Template setup failed',
+    });
   };
 
   const filteredTemplates = useMemo(() => {

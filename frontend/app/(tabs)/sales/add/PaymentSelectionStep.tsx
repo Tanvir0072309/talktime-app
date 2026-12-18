@@ -153,9 +153,10 @@ export default function PaymentSelectionStep() {
 
       notifySuccess('Success', 'Sale created successfully');
       router.replace('/(tabs)/sales');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating sale:', error);
-      notifyError('Failed to create sale. Please try again.', { title: 'Error' });
+      const msg = error?.response?.data?.message || error?.message || 'Failed to create sale. Please try again.';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }

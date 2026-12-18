@@ -1,0 +1,18 @@
+flowchart TD
+    A["Add a phone<br/>POST /newPhones/add"] --> B["NewPhone + base PhoneVariant created<br/>baseVariantId set"]
+    B --> C["Add more variants<br/>RAM × storage × colour"]
+    C --> D["Each variant: price · stock · stockThreshold"]
+    B --> E["Attach a PhoneSpec<br/>camera · battery · warranty · OS"]
+    B --> F["Attach a Discount<br/>company + shop, optional card type"]
+
+    D --> G{"Variant stock<br/>vs threshold"}
+    G -->|"stock > threshold"| H["Yes Available"]
+    G -->|"0 < stock ≤ threshold"| I["Limited Low stock<br/>GET /newPhones/low-stock"]
+    G -->|"stock = 0"| J[" Out of stock<br/>→ offer a waitlist entry"]
+
+    H --> K["Sold via the sale wizard<br/>POST /sales/new-phone"]
+    I --> K
+    K --> L["Variant stock decremented"]
+    L --> G
+
+    J --> M["InventoryWaitlist entry<br/>matched when stock arrives"]

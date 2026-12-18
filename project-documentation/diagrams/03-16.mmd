@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> DRAFT: POST /templates
+    DRAFT --> DRAFT: edit · preview with sample values · duplicate
+    DRAFT --> PENDING_APPROVAL: POST /:id/submit-for-approval
+    PENDING_APPROVAL --> APPROVED: provider approves (whatsappTemplateId stored)
+    PENDING_APPROVAL --> REJECTED: rejected (rejectionReason stored)
+    REJECTED --> DRAFT: fix and resubmit
+    APPROVED --> [*]: available via GET /templates/approved

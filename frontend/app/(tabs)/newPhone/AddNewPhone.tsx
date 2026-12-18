@@ -109,7 +109,11 @@ export default function AddNewPhone() {
   const handleInputChange = (key: keyof Omit<FormData, 'spec' | 'discount' | 'variants'>, value: string | boolean) => {
     const nextValue = typeof value === 'string' && numericRootFields.has(key) ? sanitizeNumericInput(value) : value;
     setFormData(prev => ({ ...prev, [key]: nextValue }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const handleSpecChange = (key: keyof FormData['spec'], value: string | number | boolean | string[]) => {
@@ -117,7 +121,11 @@ export default function AddNewPhone() {
       ...prev,
       spec: { ...prev.spec, [key]: value },
     }));
-    setErrors(prev => ({ ...prev, spec: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.spec;
+      return next;
+    });
   };
 
   const handleDiscountChange = (key: keyof FormData['discount'], value: string) => {
@@ -126,7 +134,11 @@ export default function AddNewPhone() {
       ...prev,
       discount: { ...prev.discount, [key]: nextValue },
     }));
-    setErrors(prev => ({ ...prev, discount: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.discount;
+      return next;
+    });
   };
 
   const handleVariantChange = (key: keyof Variant, value: string | boolean) => {
@@ -260,8 +272,9 @@ export default function AddNewPhone() {
       });
       notifySuccess('Phone Added', response.data.message || 'Phone added successfully');
       router.push('/(tabs)/newPhone');
-    } catch {
-      notifyError('Failed to add phone.', { title: 'Error' });
+    } catch (error: any) {
+      const msg = error?.response?.data?.message || error?.message || 'Failed to add phone.';
+      notifyError(msg, { title: 'Error' });
     } finally {
       setLoading(false);
     }

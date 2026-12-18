@@ -1,7 +1,6 @@
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
 import React, { useEffect, useState, useCallback } from 'react';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { View, Text, Dimensions, Pressable, Modal, ScrollView, Platform } from 'react-native';
 
 import { notifyError } from '@/lib/toast';
@@ -13,6 +12,7 @@ import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { StoreSelector } from '@/components/common/StoreSelector';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 
 interface ByType {
   sales: number;
@@ -77,8 +77,8 @@ export const SalesByStore = () => {
       const result: ApiResponse = response.data;
       setSalesData(result.stores || []);
       setLastUpdatedAt(new Date());
-    } catch {
-      notifyError('Failed to load sales data', { title: 'Error' });
+    } catch (error) {
+      notifyError(error, { fallbackMessage: 'Failed to load sales data', title: 'Error' });
       setSalesData([]);
     } finally {
       setLoading(false);
@@ -231,9 +231,8 @@ export const SalesByStore = () => {
           </Text>
         </Pressable>
         {showStartPicker && (
-          <DateTimePicker
+          <CrossPlatformDatePicker
             value={startDate || new Date()}
-            mode="date"
             display={Platform.OS === 'ios' ? 'spinner' : 'default'}
             onChange={(e, date) => {
               setShowStartPicker(false);
@@ -247,9 +246,8 @@ export const SalesByStore = () => {
           <Text className="text-base text-gray-900 dark:text-white">{endDate ? formatDate(endDate) : 'End Date'}</Text>
         </Pressable>
         {showEndPicker && (
-          <DateTimePicker
+          <CrossPlatformDatePicker
             value={endDate || new Date()}
-            mode="date"
             display={Platform.OS === 'ios' ? 'spinner' : 'default'}
             onChange={(e, date) => {
               setShowEndPicker(false);

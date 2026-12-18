@@ -29,6 +29,7 @@ import {
   paginatedResponse,
 } from '../utils/apiResponse';
 import { buildExportPayload } from '../utils/exportFile';
+import { checkWhatsAppConnectionForStore } from '../utils/whatsappConnection';
 import { queueCampaignMessages } from '../workers/gupshup/gupshupDispatcher';
 
 export const createCampaign = async (req: Request, res: Response): Promise<void> => {
@@ -192,11 +193,16 @@ export const sendCampaign = async (req: Request, res: Response): Promise<void> =
       `Campaign sent to ${result.sentCount} recipients`
     );
   } catch (error) {
-    if ((error as Error).message === 'Campaign not found') {
+    const msg = error instanceof Error ? error.message : 'Failed to send campaign';
+    if (msg === 'Campaign not found') {
       notFoundResponse(res, 'Campaign not found');
       return;
     }
-    errorResponse(res, 'Failed to send campaign', 500, 'INTERNAL_ERROR', error as Error);
+    if (msg === 'Campaign has no recipients' || msg.startsWith('Campaign is already ')) {
+      badRequestResponse(res, msg);
+      return;
+    }
+    errorResponse(res, msg || 'Failed to send campaign', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -372,6 +378,17 @@ export const sendCampaignViaWhatsApp = async (req: Request, res: Response): Prom
     const effectiveStoreId = campaign.storeId ?? storeId;
     if (!effectiveStoreId) {
       badRequestResponse(res, 'Store ID is required for WhatsApp campaigns');
+      return;
+    }
+
+    const waStatus = await checkWhatsAppConnectionForStore(effectiveStoreId);
+    if (!waStatus.connected) {
+      errorResponse(
+        res,
+        waStatus.reason || 'WhatsApp is not connected for this store',
+        503,
+        waStatus.code || 'WHATSAPP_NOT_CONNECTED'
+      );
       return;
     }
 

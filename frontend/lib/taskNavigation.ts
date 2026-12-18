@@ -1,15 +1,23 @@
 import type { AdminTask } from '@/types/task.types';
 
 export function getTaskTargetRoute(task: AdminTask): string | null {
-  if (!task.relatedId || !task.relatedEntity) return null;
+  if (!task.relatedEntity) return null;
 
-  switch (task.relatedEntity) {
-    case 'DISCOUNT_REQUEST':
-      return `/(tabs)/sales/discountRequest/DiscountRequestProfile?id=${task.relatedId}`;
-    case 'OLD_PHONE':
-      return `/(tabs)/oldPhone/OldPhoneProfile?id=${task.relatedId}`;
-    case 'NEW_PHONE':
-      return `/(tabs)/newPhone/NewPhoneProfile?id=${task.relatedId}`;
+  const entity = task.relatedEntity.trim().toUpperCase().replace(/_/g, '');
+
+  switch (entity) {
+    case 'DISCOUNTREQUEST':
+      return task.relatedId
+        ? `/(tabs)/sales/discountRequest/DiscountRequestProfile?id=${task.relatedId}`
+        : '/(tabs)/sales/discountRequest';
+    case 'OLDPHONE':
+      return task.relatedId ? `/(tabs)/oldPhone/OldPhoneProfile?id=${task.relatedId}` : '/(tabs)/oldPhone';
+    case 'NEWPHONE':
+      return task.relatedId ? `/(tabs)/newPhone/NewPhoneProfile?id=${task.relatedId}` : '/(tabs)/newPhone';
+    case 'FOLLOWUP':
+      return '/(tabs)/crm/followups';
+    case 'LEAD':
+      return task.relatedId ? `/(tabs)/crm/leads/LeadProfile?id=${task.relatedId}` : '/(tabs)/crm/leads';
     default:
       return null;
   }

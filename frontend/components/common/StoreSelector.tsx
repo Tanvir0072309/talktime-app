@@ -80,7 +80,12 @@ const StoreSelector: React.FC<StoreSelectorProps> = ({
         });
 
         if (res.data?.data && Array.isArray(res.data.data)) {
-          setStores(res.data.data);
+          setStores(
+            res.data.data.map((store: Store & { id: string | number }) => ({
+              ...store,
+              id: String(store.id),
+            })),
+          );
           setUsingFallback(false);
         } else {
           throw new Error('Invalid response format');
@@ -98,16 +103,19 @@ const StoreSelector: React.FC<StoreSelectorProps> = ({
     fetchStores();
   }, [accessToken]);
 
+  const normalizedSelectedId =
+    selectedStoreId !== undefined && selectedStoreId !== null ? String(selectedStoreId) : undefined;
+
   const renderItem = ({ item }: { item: Store }) => (
     <Pressable
       onPress={() => {
         if (!disabled) {
-          onSelectStore(item.id);
+          onSelectStore(String(item.id));
           setModalVisible(false);
         }
       }}
       className={`px-5 py-4 border-b border-gray-100 dark:border-gray-800 ${isDark ? 'bg-gray-900' : 'bg-white'} ${
-        selectedStoreId === item.id ? 'bg-blue-50 dark:bg-blue-900' : ''
+        normalizedSelectedId === String(item.id) ? 'bg-blue-50 dark:bg-blue-900' : ''
       } ${disabled ? 'opacity-50' : ''}`}
       disabled={disabled}
     >
@@ -118,12 +126,12 @@ const StoreSelector: React.FC<StoreSelectorProps> = ({
           <Text className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{item.address}</Text>
           <Text className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.city}</Text>
         </View>
-        {selectedStoreId === item.id && <FontAwesome name="check" size={16} color="#10B981" />}
+        {normalizedSelectedId === String(item.id) && <FontAwesome name="check" size={16} color="#10B981" />}
       </View>
     </Pressable>
   );
 
-  const selectedStore = stores.find(store => store.id === selectedStoreId);
+  const selectedStore = stores.find(store => String(store.id) === normalizedSelectedId);
 
   return (
     <View className="flex-1">

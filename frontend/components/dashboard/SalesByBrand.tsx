@@ -90,8 +90,8 @@ const SalesByBrand = () => {
           : { sales: response.data.brands || [] };
 
         setSalesData(normalizedData);
-      } catch {
-        notifyError('Failed to load brand sales data', { title: 'Error' });
+      } catch (error: any) {
+        notifyError(error, { fallbackMessage: 'Failed to load brand sales data', title: 'Error' });
         setSalesData(null);
       } finally {
         setLoading(false);

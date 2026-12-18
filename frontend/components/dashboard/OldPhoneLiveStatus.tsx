@@ -56,8 +56,8 @@ export const OldPhonesLiveStatus = () => {
       });
 
       setData(res.data);
-    } catch {
-      notifyError('Failed to load live status', { title: 'Error' });
+    } catch (err: any) {
+      notifyError(err, { fallbackMessage: 'Failed to load live status', title: 'Error' });
       setData(null);
     } finally {
       chartOpacity.set(withTiming(1, { duration: 250 }));

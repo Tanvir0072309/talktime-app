@@ -317,7 +317,7 @@ export default function EditOldPhoneProfile() {
           response: error.response?.data,
           status: error.response?.status,
         });
-        notifyError('Failed to load phone details.', { title: 'Error' });
+        notifyError(error, { fallbackMessage: 'Failed to load phone details.', title: 'Error' });
         router.push('/(tabs)/oldPhone');
       } finally {
         setLoading(false);
@@ -430,7 +430,7 @@ export default function EditOldPhoneProfile() {
         response: error.response?.data,
         status: error.response?.status,
       });
-      notifyError('Failed to update phone details.', { title: 'Error' });
+      notifyError(error, { fallbackMessage: 'Failed to update phone details.', title: 'Error' });
     } finally {
       setSaving(false);
     }
@@ -507,7 +507,7 @@ export default function EditOldPhoneProfile() {
         response: error.response?.data,
         status: error.response?.status,
       });
-      notifyError('Failed to update pricing.', { title: 'Error' });
+      notifyError(error, { fallbackMessage: 'Failed to update pricing.', title: 'Error' });
     } finally {
       setSaving(false);
     }

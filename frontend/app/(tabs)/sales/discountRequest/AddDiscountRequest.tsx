@@ -45,7 +45,11 @@ export default function AddDiscountRequest() {
 
   const handleInputChange = (key: keyof DiscountRequestFormData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: '' }));
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const validateStep = () => {
@@ -106,8 +110,8 @@ export default function AddDiscountRequest() {
       });
       notifySuccess('Discount Request Added', 'Discount request created successfully');
       router.push(baseHref as any);
-    } catch {
-      notifyError('Failed to add discount request.', { title: 'Error' });
+    } catch (error: any) {
+      notifyError(error, { fallbackMessage: 'Failed to add discount request.', title: 'Error' });
     } finally {
       setLoading(false);
     }

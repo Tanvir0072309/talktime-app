@@ -1,0 +1,10 @@
+flowchart LR
+    A["Accessory record<br/>type · brand · model · price · stock"] --> B{"stock vs<br/>stockThreshold (3)"}
+    B -->|"above"| C["Yes Available"]
+    B -->|"at or below"| D["Limited Low stock → dashboard alert"]
+    B -->|"zero"| E[" Unavailable"]
+    C --> F["Sale wizard → POST /sales/other-inventory"]
+    D --> F
+    F --> G["stock − qty · sold + qty"]
+    G --> B
+    E --> H["Lead or waitlist entry against<br/>inventoryType = accessory"]
