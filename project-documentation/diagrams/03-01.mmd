@@ -1,0 +1,55 @@
+flowchart TB
+    subgraph L5[" Intelligence & reporting"]
+        M15["15 · Dashboards & Analytics"]
+        M13["13 · CRM Intelligence"]
+        M16["16 · Tasks & Action Center"]
+        M18["18 · Exports"]
+        M19["19 · Audit & Settings"]
+    end
+
+    subgraph L4[" CRM & engagement"]
+        M10["10 · Leads"]
+        M11["11 · Follow-ups"]
+        M12["12 · Campaigns · Templates · WhatsApp"]
+        M17["17 · Notifications"]
+    end
+
+    subgraph L3[" Transactions"]
+        M07["07 · Sales & Billing"]
+        M08["08 · Discount Approval"]
+        M14["14 · Quotes · Reservations · Waitlists"]
+    end
+
+    subgraph L2[" Inventory"]
+        M04["04 · New Phone Inventory"]
+        M05["05 · Old Phone / Trade-In"]
+        M06["06 · Other Inventory"]
+    end
+
+    subgraph L1[" Foundation"]
+        M01["01 · Auth & Identity"]
+        M02["02 · Stores"]
+        M03["03 · Users & Staff"]
+        M09["09 · Customers"]
+        M20["20 · Platform Jobs"]
+    end
+
+    L2 --> L1
+    L3 --> L2
+    L3 --> L1
+    L4 --> L3
+    L4 --> L1
+    L5 --> L4
+    L5 --> L3
+    L5 --> L2
+
+    M08 -.->|"approved price feeds billing"| M07
+    M05 -.->|"finalised trade-in becomes stock"| M07
+    M10 -.->|"won lead becomes a sale"| M07
+    M14 -.->|"reservation converts to sale"| M07
+    M10 -.->|"schedules"| M11
+    M11 -.->|"triggers"| M17
+    M12 -.->|"logs delivery into"| M17
+    M13 -.->|"recommends actions on"| M10
+    M16 -.->|"raises items from"| M08
+    M16 -.->|"raises items from"| M11

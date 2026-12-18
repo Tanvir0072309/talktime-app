@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    participant MOD as Any module
+    participant EV as eventEmitter
+    participant Q as NotificationEvent queue
+    participant RR as recipientResolver
+    participant DB as PostgreSQL
+    participant W as worker: notifications
+    participant EXPO as Expo Push
+    participant APP as  Device
+
+    MOD->>EV: emit SALE_COMPLETED / DISCOUNT_REQUEST_CREATED / …
+    EV->>Q: NotificationEvent (processed = false)
+    Q->>RR: who should hear about this?
+    RR->>DB: resolve by role + store + ownership
+    DB-->>RR: recipient user ids
+    RR->>DB: insert Notification rows (IN_APP)
+    Note over DB: the bell badge updates on the next 60 s poll
+
+    RR->>RR: is this type push-eligible?
+    alt push-eligible
+        RR->>DB: queue a push dispatch
+        W->>DB: read the queue + each user's UserDevice tokens
+        W->>EXPO: send to device tokens
+        EXPO-->>APP:  banner + sound
+        W->>DB: NotificationDelivery (status, error)
+    end
+
+    opt Scheduled for later
+        MOD->>DB: ScheduledNotification (sendAt, channel, template)
+        Note over DB: every minute: processScheduledNotifications()
+        DB->>W: due rows dispatched on their channel
+    end
+
+    APP->>DB: PATCH /notifications/:id/read
+    DB-->>APP: unread count drops

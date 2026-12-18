@@ -1,0 +1,25 @@
+stateDiagram-v2
+    [*] --> NEW_LEAD: POST /leads/add
+    note right of NEW_LEAD
+        9 sources · interest · budget · timeline
+        leadScore computed · follow-up scheduled
+    end note
+
+    NEW_LEAD --> CONTACTED: first call / message (contactedAt)
+    CONTACTED --> INTERESTED: engaged with the offer
+    INTERESTED --> QUALIFIED: budget + timeline + decision-maker confirmed (qualifiedAt)
+    QUALIFIED --> PROPOSAL_SENT: quote or offer sent (proposalSentAt)
+    PROPOSAL_SENT --> WON: purchase made (wonAt + winReason + convertedById)
+    PROPOSAL_SENT --> LOST: declined (lostAt + lossReason)
+
+    NEW_LEAD --> LOST: never reachable
+    CONTACTED --> LOST: not interested
+    INTERESTED --> LOST: went elsewhere
+    QUALIFIED --> LOST: budget fell through
+
+    NEW_LEAD --> NEW_LEAD: score recomputed · recommendation generated
+    CONTACTED --> CONTACTED: notes · follow-ups · offers
+    INTERESTED --> INTERESTED: price-drop alerts · campaigns
+
+    WON --> [*]: Sale recorded · convertedToCustomerAt
+    LOST --> [*]

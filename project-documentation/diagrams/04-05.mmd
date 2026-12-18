@@ -1,0 +1,32 @@
+flowchart TD
+    L(["Sign in"]) --> D["manager-home — store KPIs<br/>today's sales · purchases · staff on shift · stock"]
+    D --> MORN["Morning queue"]
+
+    MORN --> Q1["Discount requests raised overnight<br/>PATCH /discountRequests/review/:id"]
+    MORN --> Q2["Trade-ins awaiting a price<br/>PATCH /oldPhones/assign-price/:id"]
+    MORN --> Q3["Overdue follow-ups — reassign or chase"]
+
+    Q1 --> FLOOR
+    Q2 --> FLOOR
+    Q3 --> FLOOR
+
+    FLOOR["Shop floor — works the counter like an employee<br/>sells · takes trade-ins · logs leads"]
+    FLOOR --> MID{"Mid-day check"}
+
+    MID -->|"stock"| S1["Low stock alerts → reorder<br/>out-of-stock → check waitlist matches"]
+    MID -->|"team"| S2["Analytics → by-employee<br/>who's converting, who isn't"]
+    MID -->|"reservations"| S3["Expiring reservations → call the customer or release"]
+    MID -->|"campaigns"| S4["Send today's offer campaign<br/>check delivery + read counts"]
+
+    S1 --> EOD
+    S2 --> EOD
+    S3 --> EOD
+    S4 --> EOD
+
+    EOD["End of day"]
+    EOD --> E1["Task board — close resolved, reassign open"]
+    EOD --> E2["Tune ops rules if SLAs are firing too often/rarely"]
+    EOD --> E3["Export the day's sales"]
+    E1 --> END(["Close out"])
+    E2 --> END
+    E3 --> END

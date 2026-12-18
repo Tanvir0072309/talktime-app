@@ -1,0 +1,37 @@
+stateDiagram-v2
+    [*] --> Pending: POST /discountRequests/add
+    note right of Pending
+         event DISCOUNT_REQUEST_CREATED
+        → notification + push to ADMIN / MANAGER
+        → Action Center item, SLA 4 h
+    end note
+
+    Pending --> Pending: PATCH /discountRequests/:id (employee edits)
+    Pending --> Escalated: past discountApprovalHours
+    Escalated --> Pending: still awaiting a decision
+    note right of Escalated
+        30-min ops sweep raises a Task
+    end note
+
+    Pending --> Approved: review → approve
+    Pending --> Modified: review → modify + modifiedPrice
+    Pending --> Rejected: review → reject + adminComment
+    Escalated --> Approved: review → approve
+    Escalated --> Modified: review → modify
+    Escalated --> Rejected: review → reject
+
+    note right of Approved
+        decidedById + decidedAt stamped
+         event DISCOUNT_REQUEST_UPDATED → employee notified
+        price usable in the sale wizard
+    end note
+
+    Approved --> Used: applied to a Sale
+    Modified --> Used: customer accepts the counter-offer
+    Modified --> Rejected: customer declines
+    Approved --> Expired: past expiresAt, unused
+    Modified --> Expired: past expiresAt, unused
+
+    Used --> [*]
+    Rejected --> [*]
+    Expired --> [*]

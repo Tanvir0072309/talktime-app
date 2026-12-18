@@ -1,0 +1,29 @@
+flowchart TD
+    L(["Sign in"]) --> D["admin-home — all-store KPIs<br/>revenue · sales count · stock · pending approvals"]
+    D --> BADGE{"Pending-task<br/>badge > 0?"}
+
+    BADGE -->|yes| APPR["Approvals queue"]
+    APPR --> AP1["Discount requests<br/>approve / modify price / reject"]
+    APPR --> AP2["Trade-in pricing<br/>review photos + valuation forms → set price range"]
+    APPR --> AP3["Message templates<br/>approve / reject"]
+    AP1 --> AC
+    AP2 --> AC
+    AP3 --> AC
+
+    BADGE -->|no| AC
+    AC["Action Center — everything past SLA<br/>stale leads · overdue follow-ups · expiring reservations<br/>waitlist matches · campaign drafts · failed exports"]
+    AC --> ANA["Analytics<br/>by store · by brand · by employee · trends · conversion"]
+
+    ANA --> DEC{"What needs<br/>attention?"}
+    DEC -->|"a store is underperforming"| ST["Stores → profile → staff → per-employee sales"]
+    DEC -->|"stock is thin"| INV["Inventory → low stock / out of stock → restock"]
+    DEC -->|"leads aren't converting"| RULES["CRM → rules<br/>tune scoring + SLA thresholds"]
+    DEC -->|"new branch or new hire"| SETUP["Add Store · Add Employee · set WhatsApp credentials"]
+    DEC -->|"something looks wrong"| AUD["Audit logs — who changed what, when, from where"]
+
+    ST --> END
+    INV --> END
+    RULES --> END
+    SETUP --> END
+    AUD --> END
+    END(["Close out"])

@@ -1,0 +1,29 @@
+flowchart TD
+    START(["App launch"]) --> ROOT["app/_layout.tsx<br/>providers + AuthContext"]
+    ROOT --> LOAD{"AuthContext<br/>loading?"}
+    LOAD -->|yes| SKEL["FullScreenSkeleton"]
+    SKEL --> LOAD
+    LOAD -->|no| AUTHED{"isAuthenticated?"}
+
+    AUTHED -->|no| LOGIN["app/auth/login<br/>→ signup · forgot-password · OTP screens"]
+    LOGIN -->|"token stored"| AUTHED
+
+    AUTHED -->|yes| TABS["app/(tabs)/_layout.tsx<br/>reads role from context"]
+    TABS --> ROLE{"role?"}
+
+    ROLE -->|ADMIN| A[" admin-home<br/>+ pending-task badge"]
+    ROLE -->|STORE_MANAGER| M[" manager-home<br/>+ pending-task badge"]
+    ROLE -->|EMPLOYEE| E[" employee-home"]
+
+    A --> ATABS["Tabs: Home · Sales · Purchase · Action · Stores · CRM · Settings"]
+    M --> MTABS["Tabs: Home · Sales · Purchase · Action · Stores · CRM · Settings"]
+    E --> ETABS["Tabs: Home · New · Old · Action · Sales · CRM · Settings"]
+
+    ATABS --> GUARD
+    MTABS --> GUARD
+    ETABS --> GUARD
+    GUARD["Per-area guards<br/>crm/_layout.tsx · stores redirect · ProtectedRoute"]
+    GUARD --> READY(["Ready"])
+
+    READY -.->|"every 60s"| POLL["Poll unread notifications<br/>+ pending tasks (ADMIN/MANAGER only)"]
+    READY -.->|once| PUSH["Register Expo push token<br/>POST /notifications/devices"]

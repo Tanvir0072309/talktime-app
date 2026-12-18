@@ -1,0 +1,27 @@
+flowchart TD
+    subgraph CFG["Configuration (ADMIN / STORE_MANAGER)"]
+        R1["PUT /crm/rules/config"] --> R2{"scopeType"}
+        R2 -->|GLOBAL| R3["Applies to every store"]
+        R2 -->|STORE| R4["Overrides for one branch"]
+        R3 --> R5["weights + thresholds, version++"]
+        R4 --> R5
+    end
+
+    R5 --> SCORE["leadScoringService<br/>applies the weights"]
+    SCORE --> SNAP["LeadScoreSnapshot<br/>score + reasonCodes + breakdown"]
+    SCORE --> REC["recommendationService<br/>applies the thresholds"]
+    REC --> LR["LeadRecommendation<br/>action · priority · confidence"]
+
+    LR --> STAFF["Staff act on it<br/>(any role)"]
+    STAFF --> OUT["Lead stage advances or is lost"]
+
+    OUT --> AN["Funnel analytics<br/>GET /crm/analytics/funnel"]
+    OUT --> OV["Overview summary<br/>GET /crm/analytics/overview"]
+    AN --> TUNE{"Conversion<br/>good enough?"}
+    OV --> TUNE
+    TUNE -->|no| R1
+    TUNE -->|yes| KEEP["Leave the rules alone"]
+
+    OV --> EXP["POST /crm/analytics/export"]
+    SEG["customerFilterService"] --> CR["CampaignRecommendation<br/>topSegments"]
+    CR --> CAMP["Campaign builder<br/>pre-filled audience"]

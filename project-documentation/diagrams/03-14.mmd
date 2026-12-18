@@ -1,0 +1,10 @@
+flowchart LR
+    SIGNIN["Staff signs in"] --> TODAY["GET /followUps/today"]
+    TODAY --> WORK["Call / WhatsApp each customer"]
+    WORK --> OUT{"Outcome"}
+    OUT -->|"contacted, no action"| D1["Mark done · log an activity"]
+    OUT -->|"wants to come in"| D2["Mark done · create a reservation or quote"]
+    OUT -->|"not now"| D3["Reschedule to a later date"]
+    OUT -->|"no answer"| D4["Leave open → becomes overdue"]
+    D4 --> ESC[" Action Center after 30 min<br/>manager can reassign"]
+    D1 & D2 & D3 --> STAGE["Lead pipeline stage updated"]

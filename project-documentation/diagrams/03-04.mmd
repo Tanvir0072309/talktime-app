@@ -1,0 +1,13 @@
+flowchart TD
+    A["ADMIN or STORE_MANAGER<br/>POST /users/add"] --> B["User created<br/>role + storeId assigned"]
+    B --> C{"How was it created?"}
+    C -->|"by an admin"| D["Credentials shared;<br/>user signs in"]
+    C -->|"self-signup"| E["POST /auth/signup → email OTP<br/>role = EMPLOYEE, storeId = null"]
+    E --> F["Admin posts them to a store<br/>PUT /users/:id"]
+    F --> D
+    D --> G["Active — lastLogin updated on each login"]
+    G --> H{"Leaves?"}
+    H -->|"temporarily"| I["DELETE /users/:id → isActive = false<br/>locked out on next request"]
+    I -->|"returns"| J["PUT /users/reactivate/:id"]
+    J --> G
+    H -->|"permanently"| K["DELETE /users/permanently/:id"]

@@ -1,0 +1,39 @@
+stateDiagram-v2
+    [*] --> Draft: employee starts intake
+    note right of Draft
+        IMEI · brand · model · RAM/storage/colour
+        photos uploaded to Supabase
+        up to 4 valuation forms
+    end note
+
+    Draft --> Draft: PATCH /oldPhones/:id (save & resume)
+    Draft --> Pending: POST /oldPhones/add
+    note right of Pending
+        purchaseStatus = PENDING
+        isPurchased = false
+         event OLD_PHONE_PRICE_REQUESTED
+        → Action Center item for ADMIN/MANAGER
+    end note
+
+    Pending --> Priced: PATCH /assign-price/:id  ADMIN / MANAGER only
+    note right of Priced
+        pricingMin + pricingMax set
+        employee quotes the range to the customer
+    end note
+
+    Priced --> Priced: PATCH /update-pricing/:id (revise)
+    Priced --> Purchased: PATCH /finalize/:id
+    note right of Purchased
+        finalPurchasePrice · boughtById · purchasedAt
+        customer identity + receipt + accessories + payment proof
+        isPurchased = true → enters resellable stock
+    end note
+
+    Pending --> Rejected: not taken in
+    Priced --> Rejected: customer declines the offer
+    Purchased --> Resold: sold on via POST /sales/old-phone
+
+    Rejected --> [*]
+    Resold --> [*]
+    Purchased --> Deleted: DELETE /oldPhones/:id (soft)
+    Deleted --> [*]: DELETE /:id/permanent (ADMIN)

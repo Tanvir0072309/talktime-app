@@ -1,0 +1,9 @@
+flowchart TD
+A[Admin] -->|Store oversight| M[Store manager]
+M -->|Daily coordination| E[Employee]
+E --> S[Customer and sale]
+S --> R{Approval needed?}
+R -->|Yes| Q[Authorized reviewer]
+Q -->|Approved| B[Billing]
+R -->|No| B
+Q -->|Rejected| E

@@ -1,0 +1,54 @@
+flowchart TD
+    IN([" Customer walks into the store"]) --> SEARCH["Staff opens master search<br/>(tabs)/quick-action<br/>searches phones · customers · sales · users · stores"]
+    SEARCH --> SHOW["Show variants: brand · model · RAM/storage · colour<br/>price · stock · active discount · availability"]
+    SHOW --> WANT{"What does the<br/>customer want?"}
+
+    %% ── Branch A: buys a new phone
+    WANT -->|"Buy a new phone"| S1["Step 1 · Customer<br/>pick existing or create"]
+    S1 --> S2["Step 2 · Inventory<br/>pick variant + quantity"]
+    S2 --> S3["Step 3 · Payment<br/>CARD / UPI / CASH"]
+    S3 --> S4["Step 4 · Success<br/>POST /sales/new-phone"]
+    S4 --> DEC1["Stock decremented<br/>Sale linked to employee + store"]
+    DEC1 --> JOURNEY["CustomerJourney row created<br/>(post-purchase sequence)"]
+
+    %% ── Branch B: sells an old phone
+    WANT -->|"Sell their old phone"| T1["IMEI + brand/model/RAM/storage/colour<br/>(tabs)/oldPhone/AddOldPhone"]
+    T1 --> T2["Upload 6 photos<br/>→ Supabase signed URL"]
+    T2 --> T3["Fill up to 4 third-party<br/>valuation forms (cashifyForm1..4)"]
+    T3 --> T4["POST /oldPhones/add<br/>purchaseStatus = PENDING"]
+    T4 --> T5[" Waits for ADMIN / STORE_MANAGER<br/>PATCH /oldPhones/assign-price/:id<br/>sets pricingMin + pricingMax"]
+    T5 --> T6{"Customer accepts<br/>the offered price?"}
+    T6 -->|no| T7["Stays PENDING / marked REJECTED"]
+    T6 -->|yes| T8["Collect ID: Aadhaar + PAN + images<br/>optional receipt, accessories, payment proof"]
+    T8 --> T9["PATCH /oldPhones/finalize/:id<br/>isPurchased = true · purchasedAt set"]
+    T9 --> T10["Device enters Old Phone Inventory<br/>searchable, resellable"]
+
+    %% ── Branch C: asks for a discount
+    WANT -->|"Asks for extra discount"| D1["Discount Request form<br/>variant + customer + originalPrice + requestedPrice"]
+    D1 --> D2["POST /discountRequests/add<br/>status = PENDING"]
+    D2 --> D3[" Notification + action-center item<br/>for ADMIN / STORE_MANAGER"]
+    D3 --> D4{"Decision<br/>PATCH /discountRequests/review/:id"}
+    D4 -->|Approve| D5["APPROVED → price usable in billing"]
+    D4 -->|Change price| D6["MODIFIED + modifiedPrice"]
+    D4 -->|Reject| D7["REJECTED + adminComment"]
+    D5 --> S1
+    D6 --> S1
+    D7 --> L1
+
+    %% ── Branch D: leaves without buying
+    WANT -->|"Leaves without buying"| L1["Log a lead<br/>name · phone · interested variant · budget · timeline"]
+    L1 --> L2["POST /leads/add<br/>pipelineStage = NEW_LEAD"]
+    L2 --> L3["Lead scored<br/>leadScore + LeadScoreSnapshot"]
+    L3 --> L4["Follow-up scheduled<br/>FollowUp.followUpDate"]
+    L4 --> L5["WhatsApp / push follow-ups<br/>campaigns · templates · offer notifications"]
+    L5 --> L6{"Outcome"}
+    L6 -->|"Comes back"| S1
+    L6 -->|"Goes cold"| L7["pipelineStage = LOST + lossReason"]
+
+    %% ── Everything lands in reporting
+    DEC1 --> ROLL["DailyStoreSales + MonthlyStoreSales rollups"]
+    T10 --> ROLL
+    D5 --> ROLL
+    L2 --> ROLL
+    ROLL --> DASH["Dashboards & analytics<br/>GET /dashboard/admin · /salesAnalytics/*"]
+    JOURNEY --> DASH

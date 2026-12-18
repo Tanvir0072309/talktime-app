@@ -1,0 +1,18 @@
+flowchart TD
+    E1["Walk-in with no purchase"] --> C["Customer record<br/>(phone number is the unique key)"]
+    E2["Sale wizard step 1"] --> C
+    E3["Trade-in intake"] --> C
+    E4["Lead import"] --> C
+
+    C --> ID{"Selling us<br/>a device?"}
+    ID -->|yes| KYC["CustomerIdentity<br/>Aadhaar + PAN + images"]
+    ID -->|no| SKIP[" "]
+
+    C --> TL["CustomerActivity timeline<br/>calls · visits · messages · purchases"]
+    C --> LEAD["Lead — interest, budget, pipeline stage"]
+    C --> SALE["Sale"]
+    SALE --> CJ["CustomerJourney<br/>post-purchase sequence"]
+    CJ --> CJS{"status"}
+    CJS -->|PENDING| WAIT["scheduledFor in the future"]
+    WAIT --> DONE["PATCH /customer-journeys/:id/complete"]
+    C --> SEG["Tags + preferred payment<br/>→ campaign segmentation"]

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Active: POST /stores/add (ADMIN)
+    Active --> Active: PUT /stores/:id (ADMIN or own manager)
+    Active --> Active: WhatsApp credentials set / tested / cleared
+    Active --> Deactivated: DELETE /stores/:id (isActive = false)
+    Deactivated --> Active: PUT /stores/reactivate/:id
+    Deactivated --> [*]: DELETE /stores/:id/permanent

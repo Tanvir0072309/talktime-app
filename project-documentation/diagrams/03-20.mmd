@@ -1,0 +1,33 @@
+flowchart TD
+    REQ["GET /dashboard/admin?include=...&period=30d"] --> ROLE["Resolve role + scopedStoreId"]
+    ROLE --> FILTER["Drop any include the role may not have<br/>EMPLOYEE → kpis, recentSales, inventory"]
+    FILTER --> KEY["Cache key = role + store + includes + period"]
+    KEY --> HIT{"Cache hit<br/>(< 45 s old)?"}
+
+    HIT -->|"yes, ETag matches"| C304["304 Not Modified<br/>cacheHit++"]
+    HIT -->|"yes"| C200["200 from cache<br/>cacheHit++"]
+    HIT -->|no| BUILD["cacheMiss++ → build the payload"]
+
+    BUILD --> SRC{"Per section"}
+    SRC -->|kpis| K["Read DailyStoreSales / MonthlyStoreSales<br/>(pre-aggregated, fast)"]
+    SRC -->|analytics| A["Trend + breakdown queries"]
+    SRC -->|recentSales| RS["Sale, cursor-paginated (≤ 25)"]
+    SRC -->|inventory| I["Counts: NewPhone · OldPhone · OtherInventory"]
+    SRC -->|tasks| T["Task where PENDING / IN_PROGRESS"]
+    SRC -->|discountRequests| D["DiscountRequest where PENDING"]
+
+    K & A & RS & I & T & D --> TIME{"Elapsed"}
+    TIME -->|"> 1000 ms"| CRIT[" critical slow-query log"]
+    TIME -->|"> 300 ms"| WARN["Limited warn"]
+    TIME -->|ok| STORE["Cache with a fresh ETag"]
+    CRIT --> STORE
+    WARN --> STORE
+    STORE --> RESP["200 { success, data }"]
+
+    subgraph KEEP["Keeping the rollups fresh"]
+        SALE["A sale is written<br/>event SALE_COMPLETED"] --> Q["SalesSummaryRefreshTask queued"]
+        Q --> M1["Every minute: drain up to 120"]
+        M1 --> AGG["Recompute DailyStoreSales<br/>+ MonthlyStoreSales"]
+        N1["Nightly 01:30: full reconcile"] --> AGG
+    end
+    AGG -.-> K

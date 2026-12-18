@@ -1,0 +1,31 @@
+flowchart TD
+    C(["Customer interested but<br/>not buying today"]) --> WHY{"Why not?"}
+
+    WHY -->|"wants the price in writing"| Q1["Create a Quote<br/>POST /quotes"]
+    Q1 --> Q2["DRAFT → shared (sharedAt)"]
+    Q2 --> Q3["Customer opens it (viewedAt)"]
+    Q3 --> Q4{"Within validUntil?"}
+    Q4 -->|"accepts"| Q5["acceptedAt → convert<br/>convertedAt + saleId"]
+    Q4 -->|"lapses"| Q6["Expired"]
+    Q5 --> SALE
+
+    WHY -->|"coming back with the money"| R1["Create a Reservation<br/>POST /inventory-workflows/reservations"]
+    R1 --> R2["ACTIVE until reservedUntil"]
+    R2 --> R3{"Approaching expiry<br/>(12 h rule)"}
+    R3 --> R4[" Action Center item<br/>'reservation expiring'"]
+    R4 --> R5{"Outcome"}
+    R5 -->|"returns"| R6["Convert → convertedSaleId"]
+    R5 -->|"no show"| R7["Released — stock freed"]
+    R6 --> SALE
+
+    WHY -->|"we don't have it in stock"| W1["Create a Waitlist entry<br/>brand · model · budget range"]
+    W1 --> W2["WAITING"]
+    W2 --> W3{"Matching stock arrives?"}
+    W3 -->|yes| W4["Match recorded<br/>matchedAt + matched* fields"]
+    W4 --> W5[" Action Center item<br/>'waitlist match' → call the customer"]
+    W5 --> W6{"Still interested?"}
+    W6 -->|yes| SALE
+    W6 -->|no| W7["Closed"]
+    W3 -->|"never"| W7
+
+    SALE(["Sale recorded"])

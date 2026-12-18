@@ -1,0 +1,52 @@
+erDiagram
+    STORE ||--o{ USER : employs
+    STORE ||--o{ NEWPHONE : stocks
+    STORE ||--o{ OLDPHONE : holds
+    STORE ||--o{ OTHERINVENTORY : stocks
+    STORE ||--o{ SALE : records
+    STORE ||--o{ DISCOUNTREQUEST : receives
+    STORE ||--o{ CAMPAIGN : runs
+    STORE ||--o{ TASK : owns
+
+    USER ||--o{ SALE : "sells as employee"
+    USER ||--o{ OLDPHONE : "adds / buys"
+    USER ||--o{ DISCOUNTREQUEST : raises
+    USER ||--o{ LEAD : owns
+    USER ||--o{ TASK : "creates / is assigned"
+    USER ||--o{ NOTIFICATION : receives
+    USER ||--o{ USERDEVICE : "registers push"
+    USER ||--o{ EXPORTJOB : queues
+
+    CUSTOMER ||--o| CUSTOMERIDENTITY : "Aadhaar + PAN"
+    CUSTOMER ||--o{ SALE : buys
+    CUSTOMER ||--o{ LEAD : "is interested"
+    CUSTOMER ||--o{ FOLLOWUP : "is contacted"
+    CUSTOMER ||--o{ OLDPHONE : "sells device"
+    CUSTOMER ||--o{ QUOTE : "is quoted"
+    CUSTOMER ||--o{ CUSTOMERACTIVITY : "timeline"
+    CUSTOMER ||--o{ CUSTOMERJOURNEY : "post-purchase"
+    CUSTOMER ||--o{ CAMPAIGNRECIPIENT : "is messaged"
+
+    NEWPHONE ||--o{ PHONEVARIANT : "RAM / storage / colour"
+    NEWPHONE ||--o| PHONESPEC : "spec sheet"
+    PHONEVARIANT ||--o{ DISCOUNTREQUEST : "is discounted"
+    PHONEVARIANT ||--o{ SALE : "is sold as"
+    PHONEVARIANT ||--o{ LEAD : "is wanted"
+    DISCOUNT ||--o{ PHONEVARIANT : prices
+    DISCOUNT ||--o{ SALE : applied
+
+    LEAD ||--o{ FOLLOWUP : schedules
+    LEAD ||--o{ LEADSCORESNAPSHOT : "score history"
+    LEAD ||--o{ LEADRECOMMENDATION : "next best action"
+    LEAD ||--o{ QUOTE : "is quoted"
+    LEAD ||--o{ INVENTORYRESERVATION : holds
+    LEAD ||--o{ INVENTORYWAITLIST : waits
+
+    CAMPAIGN ||--o{ CAMPAIGNRECIPIENT : targets
+    CAMPAIGN ||--o{ WHATSAPPMESSAGELOG : "delivery log"
+    MESSAGETEMPLATE ||--o{ CAMPAIGN : "is used by"
+    MESSAGETEMPLATE ||--o{ SCHEDULEDNOTIFICATION : "is used by"
+
+    SALE ||--o{ CUSTOMERJOURNEY : triggers
+    SALE ||--o{ QUOTE : "converted from"
+    INVENTORYRESERVATION }o--|| SALE : "converts to"

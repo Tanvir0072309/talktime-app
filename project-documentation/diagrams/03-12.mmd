@@ -1,0 +1,15 @@
+flowchart LR
+    L["Lead"] --> SC["Score recomputed<br/>on change + nightly backfill"]
+    SC --> SN["LeadScoreSnapshot<br/>score + reasonCodes + breakdown"]
+    SC --> RC["LeadRecommendation generated<br/>action + priority + confidence"]
+    RC --> Q{"Staff reviews<br/>the recommendation"}
+    Q -->|"acts"| A1["POST /leads/:id/recommendations/:recId/act<br/>→ ACTED + actedById"]
+    Q -->|"ignores"| A2["DISMISSED / EXPIRED"]
+    A1 --> ACT{"Which action?"}
+    ACT -->|CALL_NOW| B1["Follow-up created"]
+    ACT -->|SEND_OFFER| B2["Campaign / offer notification"]
+    ACT -->|SCHEDULE_VISIT| B3["Follow-up with a date"]
+    ACT -->|PRICE_DROP_ALERT| B4["WhatsApp message"]
+    ACT -->|NURTURE| B5["Added to a nurture campaign"]
+    B1 & B2 & B3 & B4 & B5 --> STG["Pipeline stage advances"]
+    L -.->|"no activity past staleLeadHours (24 h)"| STALE[" Action Center: stale lead"]

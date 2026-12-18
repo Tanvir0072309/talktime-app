@@ -1,0 +1,30 @@
+stateDiagram-v2
+    [*] --> Pending: POST /followUps
+    note right of Pending
+        customer + optional lead
+        followUpDate · type · note
+        assigned to a staff member
+         event FOLLOW_UP_CREATED
+    end note
+
+    Pending --> DueToday: followUpDate = today
+    DueToday --> Done: PATCH /:id/done
+    DueToday --> Rescheduled: PATCH /:id/reschedule
+    Rescheduled --> Pending
+
+    DueToday --> Overdue: date passes, not done
+    Overdue --> Escalated: past followUpEscalationMinutes (30 min)
+    note right of Escalated
+        10-min cron: processMissedFollowUps()
+         event FOLLOW_UP_OVERDUE
+        → Action Center item + notification
+    end note
+
+    Escalated --> Done: finally contacted
+    Escalated --> Rescheduled: pushed to a new date
+    Escalated --> Missed: never actioned
+
+    Done --> [*]
+    Missed --> [*]
+    Pending --> Deleted: DELETE (soft)
+    Deleted --> [*]: DELETE /:id/permanent (ADMIN)

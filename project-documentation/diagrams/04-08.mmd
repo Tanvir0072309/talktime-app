@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor Cust as  Customer
+    actor Emp as  EMPLOYEE
+    participant API as API
+    participant Mgr as  STORE_MANAGER / ADMIN
+
+    Cust->>Emp: "Can you do better on the price?"
+    Emp->>API: POST /discountRequests/add<br/>{ variant, originalPrice, requestedPrice, customer, reason }
+    API->>API: status = PENDING · event DISCOUNT_REQUEST_CREATED
+    API-->>Mgr:  in-app notification + push<br/>+ Action Center item (SLA: discountApprovalHours, default 4h)
+    Note over Mgr: Reviews margin against the<br/>variant price and active discounts
+    Mgr->>API: PATCH /discountRequests/review/:id
+    alt Approve
+        API->>API: APPROVED · decidedById · decidedAt
+    else Modify
+        API->>API: MODIFIED + modifiedPrice
+    else Reject
+        API->>API: REJECTED + adminComment
+    end
+    API-->>Emp:  decision notification
+    Emp->>Cust: Quotes the final price
+    opt Customer accepts
+        Emp->>API: POST /sales/new-phone (discount applied)
+    end
+    Note over API: Past the SLA, the 30-min ops sweep<br/>escalates it as a Task

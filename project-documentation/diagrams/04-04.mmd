@@ -1,0 +1,26 @@
+flowchart LR
+    MH[" manager-home<br/>(landing, task badge)"]
+    MH --> MH1["Dashboard — this store"]
+    MH --> MH2["Analytics — this store"]
+    MH --> MH3["New Phone Inventory"]
+    MH --> MH4["Old Phone Inventory"]
+    MH --> MH5["Tasks"]
+
+    SA[" sales"]
+    SA --> SA1["Sale list · profile · edit"]
+    SA --> SA2["New sale wizard"]
+    SA --> SA3["Analysis"]
+    SA --> SA4["Leads · Follow-ups · Customers"]
+    SA --> SA5["Campaigns · Templates · Activities · Notifications"]
+    SA --> SA6["Discount Requests — decide here"]
+
+    PU[" purchase → Old Phone list"]
+    QA[" quick-action<br/>master search (no Employee/Store category)<br/>+ Add: phone · trade-in · sale · lead · follow-up · customer"]
+
+    ST[" stores"]
+    ST --> ST1["Own store profile · edit"]
+    ST --> ST2["Store Users → add · edit · deactivate · reactivate"]
+    ST --> ST3["WhatsApp config — view + test only"]
+
+    CRM[" crm<br/>Dashboard · Leads · Follow-ups · Campaigns<br/>Templates · Activities · Notifications · Rules"]
+    SE[" settings<br/>Profile · Action Center · Export Jobs · Notifications<br/>Privacy · Storage · Help · About"]

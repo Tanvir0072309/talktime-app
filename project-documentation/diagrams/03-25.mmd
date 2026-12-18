@@ -1,0 +1,11 @@
+flowchart LR
+    UI["Any list screen<br/>→ Export"] --> API["POST /&lt;module&gt;/export<br/>filters captured"]
+    API --> JOB["ExportJob · QUEUED"]
+    JOB --> W["worker: exports"]
+    W --> GEN{"Format"}
+    GEN -->|CSV| F1["Comma-separated"]
+    GEN -->|XLSX| F2["Excel via the xlsx package"]
+    GEN -->|JSON| F3["Raw JSON"]
+    F1 & F2 & F3 --> SB["Supabase Storage"]
+    SB --> DL["Signed download URL<br/>settings/export-jobs"]
+    W -.->|"on error"| AC["Action Center → EXPORT_RETRY"]

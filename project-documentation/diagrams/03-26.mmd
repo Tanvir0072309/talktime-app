@@ -1,0 +1,9 @@
+flowchart LR
+    ACT["Create / update / delete<br/>in any module"] --> SVC["auditService.ts"]
+    IP["ipExtractor middleware"] --> SVC
+    USR["req.user → userId, storeId"] --> SVC
+    SVC --> ROW["AuditLog row<br/>action · entity · entityId<br/>details JSON · ipAddress · priority"]
+    ROW --> READ["GET /audit-logs<br/>ADMIN + STORE_MANAGER"]
+    READ --> SCOPE{"role"}
+    SCOPE -->|ADMIN| ALL["Every store's activity"]
+    SCOPE -->|STORE_MANAGER| ONE["Own store only"]
