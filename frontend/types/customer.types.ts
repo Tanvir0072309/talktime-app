@@ -3,14 +3,7 @@ export enum CustomerRole {
   DEALER = 'DEALER',
 }
 
-export type PreferredPaymentMethod =
-  | 'CREDIT_CARD'
-  | 'DEBIT_CARD'
-  | 'UPI'
-  | 'CASH'
-  | 'NET_BANKING'
-  | 'EMI'
-  | 'OTHER';
+export type PreferredPaymentMethod = 'CREDIT_CARD' | 'DEBIT_CARD' | 'UPI' | 'CASH' | 'NET_BANKING' | 'EMI' | 'OTHER';
 
 export interface Customer {
   id: number;
@@ -26,18 +19,18 @@ export interface Customer {
   updatedAt: string;
   role: CustomerRole;
   phoneNumber: string;
-  preferredPaymentMethod?: PreferredPaymentMethod | null;
-  preferredPaymentBank?: string | null;
-  convertedFromLeadAt?: string | null;
-  hasOpenLead?: boolean;
   hasWonLead?: boolean;
+  hasOpenLead?: boolean;
   hasLostLead?: boolean;
   leadOwnerIds?: number[];
+  panCardNumber: string | null;
   lastActivityAt?: string | null;
   aadharCardNumber: string | null;
-  panCardNumber: string | null;
-  aadharCardImageUrl: string[] | null;
   panCardImageUrl: string[] | null;
+  convertedFromLeadAt?: string | null;
+  aadharCardImageUrl: string[] | null;
+  preferredPaymentBank?: string | null;
+  preferredPaymentMethod?: PreferredPaymentMethod | null;
 }
 
 export interface CustomerDetails extends Customer {
@@ -50,6 +43,15 @@ export interface CustomerDetails extends Customer {
     panCardNumber: string;
     createdAt: string;
   } | null;
+  sales: {
+    id: number;
+    totalPrice: number;
+    paymentMethod: string;
+    quantity: number;
+    inventoryType: string;
+    inventoryId: number;
+    createdAt: string;
+  }[];
   leads: {
     id: number;
     inventoryType: string;
@@ -61,15 +63,6 @@ export interface CustomerDetails extends Customer {
     leadSource?: string | null;
     ownerId?: number | null;
     nextFollowUp?: string | null;
-    createdAt: string;
-  }[];
-  sales: {
-    id: number;
-    totalPrice: number;
-    paymentMethod: string;
-    quantity: number;
-    inventoryType: string;
-    inventoryId: number;
     createdAt: string;
   }[];
 }
@@ -86,13 +79,13 @@ export interface CustomerFormData {
   district: string;
   role: CustomerRole;
   phoneNumber: string;
-  preferredPaymentMethod?: PreferredPaymentMethod;
   preferredPaymentBank?: string;
+  preferredPaymentMethod?: PreferredPaymentMethod;
 
   // NEW
-  aadharCardNumber?: string;
   panCardNumber?: string;
+  aadharCardNumber?: string;
   /** Local device URIs before upload */
-  aadharCardImageUris: string[];
   panCardImageUris: string[];
+  aadharCardImageUris: string[];
 }

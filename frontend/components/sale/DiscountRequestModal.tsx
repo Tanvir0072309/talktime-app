@@ -1,41 +1,46 @@
-import { useEffect, useMemo, useState } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, ScrollView, View, Text, Pressable, StatusBar } from 'react-native';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import api from '@/services/discountRequest.service';
-import { useAuth } from '@/context/AuthContext';
-import { Button } from '@/components/ui/Button';
-import { InputField } from '@/components/ui/InputField';
+
 import type { InventoryType } from '@/types/sale.types';
 
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+import api from '@/services/discountRequest.service';
+import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
+
 interface DiscountRequestModalProps {
-  visible: boolean;
-  onClose: () => void;
-  inventoryType: InventoryType;
-  inventoryId: string;
-  inventoryName?: string;
-  storeId?: string;
-  originalPrice?: number;
-  phoneVariantId?: string | null;
-  canSubmit?: boolean;
-  blockedReason?: string;
   isDark: boolean;
+  visible: boolean;
+  storeId?: string;
+  onClose: () => void;
+  inventoryId: string;
+  canSubmit?: boolean;
+  inventoryName?: string;
+  originalPrice?: number;
+  blockedReason?: string;
   onSuccess?: () => void;
+  inventoryType: InventoryType;
+  phoneVariantId?: string | null;
 }
 
 export const DiscountRequestModal = ({
-  visible,
-  onClose,
-  inventoryType,
+  blockedReason,
+  canSubmit = true,
   inventoryId,
   inventoryName,
-  storeId,
+  inventoryType,
+  isDark,
+  onClose,
+  onSuccess,
   originalPrice,
   phoneVariantId,
-  canSubmit = true,
-  blockedReason,
-  isDark,
-  onSuccess,
+  storeId,
+  visible,
 }: DiscountRequestModalProps) => {
   const { accessToken } = useAuth();
   const resolvedOriginalPrice = useMemo(() => {
@@ -47,22 +52,27 @@ export const DiscountRequestModal = ({
 
   const getInitialFormData = () => ({
     customerName: '',
-    originalPrice: resolvedOriginalPrice,
-    requestedPrice: '',
-    phoneVariantId: phoneVariantId ? String(phoneVariantId) : '',
     discountId: '',
+    originalPrice: resolvedOriginalPrice,
+    phoneVariantId: phoneVariantId ? String(phoneVariantId) : '',
+    requestedPrice: '',
   });
   const [formData, setFormData] = useState(getInitialFormData);
   const [errors, setErrors] = useState<Partial<Record<keyof typeof formData, string>>>({});
   const [loading, setLoading] = useState(false);
 
+  const getInitialFormDataEvent = useEventCallback((...args: Parameters<typeof getInitialFormData>) =>
+    getInitialFormData(...args),
+  );
   useEffect(() => {
-    if (visible) {
-      setFormData(getInitialFormData());
-      setErrors({});
-      setLoading(false);
-    }
-  }, [visible, resolvedOriginalPrice, phoneVariantId, inventoryId]);
+    return scheduleAfterRender(() => {
+      if (visible) {
+        setFormData(getInitialFormDataEvent());
+        setErrors({});
+        setLoading(false);
+      }
+    });
+  }, [visible, resolvedOriginalPrice, phoneVariantId, inventoryId, getInitialFormDataEvent]);
 
   const handleInputChange = (key: keyof typeof formData, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -104,14 +114,14 @@ export const DiscountRequestModal = ({
     try {
       setLoading(true);
       const payload = {
-        inventoryType,
-        inventoryId: Number(inventoryId),
         customerName: formData.customerName || undefined,
-        originalPrice: Number(formData.originalPrice),
-        requestedPrice: Number(formData.requestedPrice),
-        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
-        storeId: storeId ? Number(storeId) : undefined,
         discountId: formData.discountId ? Number(formData.discountId) : undefined,
+        inventoryId: Number(inventoryId),
+        inventoryType,
+        originalPrice: Number(formData.originalPrice),
+        phoneVariantId: formData.phoneVariantId ? Number(formData.phoneVariantId) : undefined,
+        requestedPrice: Number(formData.requestedPrice),
+        storeId: storeId ? Number(storeId) : undefined,
       };
       await api.post('/discountRequests/add', payload, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -272,7 +282,9 @@ export const DiscountRequestModal = ({
             ) : (
               <View className="mb-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
                 <Text className="text-xs font-medium text-gray-500 dark:text-gray-400">Phone Variant ID</Text>
-                <Text className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{formData.phoneVariantId}</Text>
+                <Text className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
+                  {formData.phoneVariantId}
+                </Text>
               </View>
             )}
 

@@ -1,9 +1,11 @@
-import { InventoryType, Prisma } from '@prisma/client';
+import { InventoryType } from '@prisma/client';
 
 import { prisma } from '../configs/database';
 
-const toUtcDateOnly = (value: Date) => new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
-const toMonthStart = (value: Date) => new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1));
+const toUtcDateOnly = (value: Date) =>
+  new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
+const toMonthStart = (value: Date) =>
+  new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1));
 
 export const enqueueSalesSummaryRefresh = async (storeId: number, salesDate: Date) => {
   const dateOnly = toUtcDateOnly(salesDate);
@@ -46,7 +48,10 @@ const aggregateByStoreDate = async (storeId: number, salesDate: Date) => {
     _sum: { quantity: true, totalPrice: true },
   });
 
-  const map = new Map<InventoryType, { totalSales: number; totalQuantity: number; totalRevenue: number }>();
+  const map = new Map<
+    InventoryType,
+    { totalSales: number; totalQuantity: number; totalRevenue: number }
+  >();
   for (const row of rows) {
     const key = row.inventoryType ?? InventoryType.OTHER_INVENTORY;
     map.set(key, {
@@ -202,7 +207,7 @@ export const runSalesSummaryBackfill = async () => {
 export const querySummaryDailyRows = async (
   storeId: number | null,
   startDate: Date,
-  endDate: Date,
+  endDate: Date
 ) =>
   prisma.dailyStoreSales.findMany({
     where: {
@@ -226,4 +231,3 @@ export const querySummaryMonthlyRows = async (storeId: number | null, year: numb
     },
     orderBy: [{ yearMonth: 'asc' }, { storeId: 'asc' }],
   });
-

@@ -1,8 +1,9 @@
 import { CRMRuleScopeType, Prisma } from '@prisma/client';
 
 import { prisma } from '../../configs/database';
+import { ownValue } from '../../utils/ownValue';
 
-export type ScoreWeights = {
+export interface ScoreWeights {
   dataCompletenessBonus: number;
   dataMissingPenalty: number;
   engagementPurchaseBonus: number;
@@ -19,21 +20,21 @@ export type ScoreWeights = {
   statusNegotiation: number;
   statusPending: number;
   statusWon: number;
-};
+}
 
-export type ActionThresholds = {
+export interface ActionThresholds {
   high: number;
   low: number;
   medium: number;
-};
+}
 
-export type EffectiveRuleConfig = {
+export interface EffectiveRuleConfig {
   source: 'GLOBAL_DEFAULT' | 'GLOBAL_CONFIG' | 'STORE_CONFIG';
   storeId?: number;
   thresholds: ActionThresholds;
   version: number;
   weights: ScoreWeights;
-};
+}
 
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
   dataCompletenessBonus: 5,
@@ -62,14 +63,14 @@ export const DEFAULT_ACTION_THRESHOLDS: ActionThresholds = {
 
 const normalizeWeights = (input: unknown): ScoreWeights => {
   const source = (input || {}) as Record<string, unknown>;
-  const normalized: Record<string, number> = {};
+  const normalized = { ...DEFAULT_SCORE_WEIGHTS };
 
   for (const [key, value] of Object.entries(DEFAULT_SCORE_WEIGHTS)) {
-    const provided = Number(source[key]);
-    normalized[key] = Number.isFinite(provided) ? provided : value;
+    const provided = Number(ownValue(source, key));
+    Object.assign(normalized, { [key]: Number.isFinite(provided) ? provided : value });
   }
 
-  return normalized as ScoreWeights;
+  return normalized;
 };
 
 const normalizeThresholds = (input: unknown): ActionThresholds => {
@@ -193,7 +194,7 @@ export async function saveRuleConfig(input: {
     storeId: input.scopeType === CRMRuleScopeType.STORE ? input.storeId : null,
   };
 
-  return prisma.$transaction(async tx => {
+  return prisma.$transaction(async (tx) => {
     const previous = await tx.cRMRuleConfig.findFirst({
       where,
       orderBy: { createdAt: 'desc' },
@@ -214,9 +215,9 @@ export async function saveRuleConfig(input: {
         isActive: true,
         scopeType: input.scopeType,
         storeId: input.scopeType === CRMRuleScopeType.STORE ? input.storeId : null,
-        thresholds: input.thresholds as Prisma.InputJsonValue,
+        thresholds: { ...input.thresholds },
         version: nextVersion,
-        weights: input.weights as Prisma.InputJsonValue,
+        weights: { ...input.weights },
       },
     });
   });

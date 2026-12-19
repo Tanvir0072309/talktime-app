@@ -7,7 +7,10 @@ import type { InAppNotification } from '@/types/crm/notification.types';
 import { useAuth } from '@/context/AuthContext';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { CommonHeader } from '@/components/common/CommonHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import notificationsService from '@/services/crm/notifications.service';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 export default function SalesNotificationsScreen() {
   const { accessToken } = useAuth();
@@ -24,9 +27,12 @@ export default function SalesNotificationsScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [accessToken]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [accessToken, loadEvent]);
 
   const markRead = async (id: number) => {
     if (!accessToken) return;

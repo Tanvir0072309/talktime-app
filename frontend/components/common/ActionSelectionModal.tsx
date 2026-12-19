@@ -17,13 +17,7 @@ type ActionSelectionModalProps = {
   onClose: () => void;
 };
 
-export function ActionSelectionModal({
-  visible,
-  title,
-  description,
-  options,
-  onClose,
-}: ActionSelectionModalProps) {
+export function ActionSelectionModal({ description, onClose, options, title, visible }: ActionSelectionModalProps) {
   return (
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
       <Pressable onPress={onClose} className="flex-1 justify-center items-center bg-black/55 px-4">
@@ -37,7 +31,7 @@ export function ActionSelectionModal({
           ) : null}
 
           <View className="gap-3">
-            {options.map((option) => (
+            {options.map(option => (
               <Button
                 key={option.label}
                 title={option.label}

@@ -8,18 +8,18 @@ interface CommonHeaderProps {
   description?: string;
   showBackButton?: boolean;
   onBackPress?: () => void;
-  rightActionIcon?: keyof typeof FontAwesome.glyphMap;
   onRightActionPress?: () => void;
+  rightActionIcon?: keyof typeof FontAwesome.glyphMap;
 }
 
 export function CommonHeader({
   description,
+  onBackPress,
+  onRightActionPress,
+  rightActionIcon,
+  showBackButton = false,
   title,
   totalItems,
-  showBackButton = false,
-  onBackPress,
-  rightActionIcon,
-  onRightActionPress,
 }: CommonHeaderProps) {
   const router = useRouter();
 

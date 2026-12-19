@@ -118,8 +118,8 @@ const Button = ({
       activeOpacity={0.8}
       style={[
         {
-          borderRadius: 12,
           borderColor,
+          borderRadius: 12,
           borderWidth: borderColor === 'transparent' ? 0 : 1,
           elevation: disabled || loading ? 1 : isLowEmphasis ? 1 : 5,
           opacity: disabled || loading ? 0.6 : 1,

@@ -1,34 +1,32 @@
-import { useColorScheme } from 'nativewind';
 import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
-import { notifyError } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 import type { StoreForm } from '@/types/store.types';
 
+import { notifyError } from '@/lib/toast';
 import api from '@/services/stores.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 const StoreProfile = () => {
   const { accessToken, role, storeId } = useAuth();
   const { id } = useLocalSearchParams();
   const effectiveStoreId = role === 'STORE_MANAGER' && storeId ? storeId : (id as string);
   const router = useRouter();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const [loading, setLoading] = useState(true);
   const [storeData, setStoreData] = useState<StoreForm>({
     address: '',
     city: '',
     googleMapsLink: '',
-    whatsappLink: '',
     isActive: true,
     name: '',
     pinCode: '',
     state: '',
+    whatsappLink: '',
   });
 
   useEffect(() => {
@@ -42,15 +40,15 @@ const StoreProfile = () => {
         setStoreData({
           address: store.address || '',
           city: store.city || '',
+          googleMapsLink: store.googleMapsLink || '',
           isActive: store.isActive,
           name: store.name || '',
           pinCode: store.pinCode || '',
           state: store.state || '',
-          googleMapsLink: store.googleMapsLink || '',
           whatsappLink: store.whatsappLink || '',
         });
       } catch (err) {
-        notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch store" });
+        notifyError(err, { fallbackMessage: 'Failed to fetch store', title: 'Error' });
       } finally {
         setLoading(false);
       }
@@ -60,8 +58,6 @@ const StoreProfile = () => {
   }, [effectiveStoreId, accessToken]);
 
   if (loading) return <DetailSkeleton />;
-
-
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">

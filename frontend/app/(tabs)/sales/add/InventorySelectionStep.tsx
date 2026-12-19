@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
-import { ScrollView, Pressable, View, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, Pressable, View, Text, TextInput } from 'react-native';
+
 import { notifyError } from '@/lib/toast';
 import { Button } from '@/components/ui/Button';
 import { InventoryType } from '@/types/sale.types';
@@ -11,7 +12,7 @@ import { useSaleForm } from '@/context/SaleFormContext';
 import { InventorySelector } from '@/components/sale/InventorySelector';
 
 export default function InventorySelectionStep() {
-  const { formData, lineItems, addOrToggleItems, clearItems, updateItemQty, purchaseSubtotal } = useSaleForm();
+  const { addOrToggleItems, clearItems, formData, lineItems, purchaseSubtotal, updateItemQty } = useSaleForm();
   const [errors, setErrors] = useState<{ inventory?: string; customerId?: string }>({});
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -25,7 +26,7 @@ export default function InventorySelectionStep() {
     if (!formData.customerId) errs.customerId = 'Customer is required';
     setErrors(errs);
     if (Object.keys(errs).length) {
-      notifyError('Please complete required fields' , { title: 'Validation Error' });
+      notifyError('Please complete required fields', { title: 'Validation Error' });
       return false;
     }
     return true;
@@ -131,10 +132,10 @@ export default function InventorySelectionStep() {
                         {
                           id: li.id,
                           name: li.name,
-                          type: li.type,
-                          unitFinalPurchasePrice: li.unitFinalPurchasePrice,
                           quantity: li.quantity,
                           stock: li.stock,
+                          type: li.type,
+                          unitFinalPurchasePrice: li.unitFinalPurchasePrice,
                         },
                       ])
                     }

@@ -1,64 +1,67 @@
 import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ScrollView, Pressable, View, Text, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
+import { ScrollView, Pressable, View, Text, ActivityIndicator } from 'react-native';
+
+import { useAuth } from '@/context/AuthContext';
+import api from '@/services/discountRequest.service';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
-
-import api from '@/services/discountRequest.service';
-import { useAuth } from '@/context/AuthContext';
 import { DiscountRequestDetails, DiscountStatus } from '@/types/discountRequest.types';
 import DiscountRequestReviewModal from '@/components/discountRequest/DiscountRequestReviewModal';
 import { useDiscountRequestRouteBase } from '@/components/discountRequest/useDiscountRequestRouteBase';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 const getStatusConfig = (status: DiscountStatus) => {
   switch (status) {
     case DiscountStatus.APPROVED:
       return {
         bgColor: 'bg-emerald-50 dark:bg-emerald-900/20',
-        textColor: 'text-emerald-700 dark:text-emerald-400',
         borderColor: 'border-emerald-200 dark:border-emerald-800',
         gradientColors: ['#10b981', '#059669'],
         icon: 'check-circle',
         label: 'Approved',
+        textColor: 'text-emerald-700 dark:text-emerald-400',
       };
     case DiscountStatus.REJECTED:
       return {
         bgColor: 'bg-red-50 dark:bg-red-900/20',
-        textColor: 'text-red-700 dark:text-red-400',
         borderColor: 'border-red-200 dark:border-red-800',
         gradientColors: ['#ef4444', '#dc2626'],
         icon: 'times-circle',
         label: 'Rejected',
+        textColor: 'text-red-700 dark:text-red-400',
       };
     case DiscountStatus.MODIFIED:
       return {
         bgColor: 'bg-amber-50 dark:bg-amber-900/20',
-        textColor: 'text-amber-700 dark:text-amber-400',
         borderColor: 'border-amber-200 dark:border-amber-800',
         gradientColors: ['#f59e0b', '#d97706'],
         icon: 'edit',
         label: 'Modified',
+        textColor: 'text-amber-700 dark:text-amber-400',
       };
     case DiscountStatus.PENDING:
     default:
       return {
         bgColor: 'bg-blue-50 dark:bg-blue-900/20',
-        textColor: 'text-blue-700 dark:text-blue-400',
         borderColor: 'border-blue-200 dark:border-blue-800',
         gradientColors: ['#3b82f6', '#2563eb'],
         icon: 'clock-o',
         label: 'Pending',
+        textColor: 'text-blue-700 dark:text-blue-400',
       };
   }
 };
 
-const InfoRow = ({ label, value, icon }: { label: string; value: string; icon?: string }) => (
+const InfoRow = ({ icon, label, value }: { label: string; value: string; icon?: string }) => (
   <View className="flex-row items-center py-3 border-b border-gray-100 dark:border-gray-800">
     {icon && (
       <View className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 items-center justify-center mr-3">
@@ -121,7 +124,7 @@ export default function DiscountRequestProfile() {
         setInventoryItem(invResponse.data[dataKey] || invResponse.data);
       }
     } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load discount request details" });
+      notifyError(error, { fallbackMessage: 'Failed to load discount request details', title: 'Error' });
       if (error.response?.status === 401) {
         router.push('/auth/login');
       } else {
@@ -132,11 +135,14 @@ export default function DiscountRequestProfile() {
     }
   };
 
+  const fetchDataEvent = useEventCallback((...args: Parameters<typeof fetchData>) => fetchData(...args));
   useEffect(() => {
-    if (accessToken && id) {
-      fetchData();
-    }
-  }, [accessToken, id]);
+    return scheduleAfterRender(() => {
+      if (accessToken && id) {
+        fetchDataEvent();
+      }
+    });
+  }, [accessToken, id, fetchDataEvent]);
 
   const handleDelete = async () => {
     try {
@@ -148,7 +154,7 @@ export default function DiscountRequestProfile() {
       setDeleteModalVisible(false);
       router.push(baseHref as any);
     } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete discount request" });
+      notifyError(error, { fallbackMessage: 'Failed to delete discount request', title: 'Error' });
     } finally {
       setDeleteLoading(false);
     }
@@ -159,8 +165,6 @@ export default function DiscountRequestProfile() {
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!discountRequest) {
     return null;
@@ -219,11 +223,11 @@ export default function DiscountRequestProfile() {
             <Text className="text-xs text-gray-600 dark:text-gray-400 mt-2">
               Created on{' '}
               {new Date(discountRequest.createdAt).toLocaleDateString('en-US', {
-                month: 'long',
                 day: 'numeric',
-                year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
+                month: 'long',
+                year: 'numeric',
               })}
             </Text>
 

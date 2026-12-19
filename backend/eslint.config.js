@@ -91,7 +91,9 @@ export default [
        */
       'no-console': ['warn', { allow: ['warn', 'error', 'info'] }],
       'no-debugger': 'error',
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      // TypeScript's extension understands enum members and type-only declarations.
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'prefer-const': 'error',
       'no-var': 'error',
       'no-duplicate-imports': 'error',

@@ -46,7 +46,7 @@ describe('SaleController', () => {
           customerId: 1,
           inventoryType: 'OLD_PHONE',
           inventoryId: 1,
-          totalPrice: 20000,
+          unitSalePrice: 20000,
           paymentMethod: 'CASH',
           quantity: 1,
         },
@@ -60,6 +60,9 @@ describe('SaleController', () => {
         brand: 'Apple',
         model: 'iPhone 12',
         sellingPrice: 20000,
+        purchaseStatus: 'APPROVED',
+        isPurchased: true,
+        finalPurchasePrice: 15000,
       } as any);
       prismaMock.sale.create.mockResolvedValue(sampleSale() as any);
       prismaMock.oldPhone.update.mockResolvedValue({} as any);
@@ -116,6 +119,12 @@ describe('SaleController', () => {
       prismaMock.sale.findUnique.mockResolvedValue({
         ...sampleSale(),
         customer: sampleCustomer(),
+      } as any);
+      prismaMock.oldPhone.findUnique.mockResolvedValue({ id: 1, sellingPrice: 55000 } as any);
+      prismaMock.newPhone.findUnique.mockResolvedValue({
+        id: 1,
+        sellingPrice: 55000,
+        stock: 10,
       } as any);
       prismaMock.sale.update.mockResolvedValue({
         ...sampleSale(),

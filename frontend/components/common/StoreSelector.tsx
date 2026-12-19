@@ -2,10 +2,11 @@ import { useColorScheme } from 'nativewind';
 import React, { useState, useEffect } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { View, Text, FlatList, Pressable, Modal } from 'react-native';
+
 import { notifyInfo } from '@/lib/toast';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 import api from '@/services/stores.service';
 import { useAuth } from '@/context/AuthContext';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 
 const fallbackStores = [
   { address: 'SHOP NO. 10-11, COMMERCE CENTER, GOPAL CROSSING', city: 'Anand', id: '1', name: 'Anand' },
@@ -48,17 +49,17 @@ interface Store {
 }
 
 interface StoreSelectorProps {
-  selectedStoreId?: string;
-  onSelectStore: (storeId: string) => void;
   disabled?: boolean;
+  selectedStoreId?: string;
   defaultStoreName?: string; // Optional prop to display store name
+  onSelectStore: (storeId: string) => void;
 }
 
 const StoreSelector: React.FC<StoreSelectorProps> = ({
+  defaultStoreName,
+  disabled,
   onSelectStore,
   selectedStoreId,
-  disabled,
-  defaultStoreName,
 }) => {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -149,8 +150,8 @@ const StoreSelector: React.FC<StoreSelectorProps> = ({
           {selectedStore
             ? `${selectedStore.id} - ${selectedStore.name} - ${selectedStore.city}`
             : defaultStoreName
-            ? `${selectedStoreId} - ${defaultStoreName}`
-            : 'Select Store'}
+              ? `${selectedStoreId} - ${defaultStoreName}`
+              : 'Select Store'}
         </Text>
         {usingFallback && (
           <Text className="text-yellow-600 dark:text-yellow-400 text-xs mt-1">Using offline fallback data</Text>

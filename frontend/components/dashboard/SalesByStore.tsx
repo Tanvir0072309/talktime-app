@@ -1,38 +1,31 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { notifyError } from '@/lib/toast';
-import {
-  View,
-  Text,
-  Dimensions,
-  Pressable,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-  Platform,
-} from 'react-native';
-import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, Text, Dimensions, Pressable, Modal, ScrollView, Platform } from 'react-native';
+
+import { notifyError } from '@/lib/toast';
+import api from '@/services/dashboard.service';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { FormModal } from '@/components/common/FormModal';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { StoreSelector } from '@/components/common/StoreSelector';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import { useAuth } from '@/context/AuthContext';
-import api from '@/services/dashboard.service';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { FormModal } from '@/components/common/FormModal';
-import { Button } from '@/components/ui/Button';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 
 interface ByType {
+  sales: number;
   revenue: number;
   quantity: number;
-  sales: number;
 }
 
 interface StoreData {
   storeId: number;
   storeName: string;
+  totalSales: number;
   totalRevenue: number;
   totalQuantity: number;
-  totalSales: number;
   byType: {
     NEW_PHONE: ByType;
     OLD_PHONE: ByType;
@@ -84,8 +77,8 @@ export const SalesByStore = () => {
       const result: ApiResponse = response.data;
       setSalesData(result.stores || []);
       setLastUpdatedAt(new Date());
-    } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sales data" });
+    } catch (error) {
+      notifyError(error, { fallbackMessage: 'Failed to load sales data', title: 'Error' });
       setSalesData([]);
     } finally {
       setLoading(false);
@@ -93,7 +86,9 @@ export const SalesByStore = () => {
   }, [accessToken, selectedStoreId, startDate, endDate]);
 
   useEffect(() => {
-    fetchData();
+    return scheduleAfterRender(() => {
+      fetchData();
+    });
   }, [fetchData]);
 
   // Filtered totals depending on selected inventory type
@@ -102,8 +97,8 @@ export const SalesByStore = () => {
     const typeData = store.byType[inventoryType];
     return {
       ...store,
-      totalRevenue: typeData.revenue,
       totalQuantity: typeData.quantity,
+      totalRevenue: typeData.revenue,
       totalSales: typeData.sales,
     };
   });
@@ -114,30 +109,30 @@ export const SalesByStore = () => {
 
   const labels = filteredData.map(s => s.storeName);
   const data = filteredData.map(s => s.totalRevenue);
-  const exportRows = filteredData.map((store) => ({
-    storeName: store.storeName,
-    storeId: store.storeId,
+  const exportRows = filteredData.map(store => ({
+    endDate: endDate ? formatDate(endDate) : '',
     inventoryScope: inventoryType,
-    totalRevenue: store.totalRevenue,
-    totalSales: store.totalSales,
-    totalQuantity: store.totalQuantity,
     newPhoneRevenue: store.byType.NEW_PHONE.revenue,
     oldPhoneRevenue: store.byType.OLD_PHONE.revenue,
     otherInventoryRevenue: store.byType.OTHER_INVENTORY.revenue,
-    startDate: startDate ? formatDate(startDate) : '',
-    endDate: endDate ? formatDate(endDate) : '',
     selectedStoreId: selectedStoreId || '',
+    startDate: startDate ? formatDate(startDate) : '',
+    storeId: store.storeId,
+    storeName: store.storeName,
+    totalQuantity: store.totalQuantity,
+    totalRevenue: store.totalRevenue,
+    totalSales: store.totalSales,
   }));
 
   const chartConfig = {
     backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
     backgroundGradientTo: isDark ? '#111827' : '#ffffff',
-    color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(79,70,229,${opacity})`),
     barPercentage: 0.7,
+    color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(79,70,229,${opacity})`),
     decimalPlaces: 0,
     propsForBackgroundLines: {
-      strokeDasharray: '',
       stroke: isDark ? '#374151' : '#E5E7EB',
+      strokeDasharray: '',
       strokeWidth: 1,
     },
   };
@@ -226,63 +221,58 @@ export const SalesByStore = () => {
         description="Apply a start and end date for the current store report."
         onClose={() => setIsModalVisible(false)}
       >
-            {/* Start Date */}
-            <Pressable
-              onPress={() => setShowStartPicker(true)}
-              className="p-3 mb-3 bg-gray-100 dark:bg-gray-800 rounded-xl"
-            >
-              <Text className="text-base text-gray-900 dark:text-white">
-                {startDate ? formatDate(startDate) : 'Start Date'}
-              </Text>
-            </Pressable>
-            {showStartPicker && (
-              <CrossPlatformDatePicker
-                value={startDate || new Date()}
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={(e, date) => {
-                  setShowStartPicker(false);
-                  if (date) setStartDate(date);
-                }}
-              />
-            )}
+        {/* Start Date */}
+        <Pressable
+          onPress={() => setShowStartPicker(true)}
+          className="p-3 mb-3 bg-gray-100 dark:bg-gray-800 rounded-xl"
+        >
+          <Text className="text-base text-gray-900 dark:text-white">
+            {startDate ? formatDate(startDate) : 'Start Date'}
+          </Text>
+        </Pressable>
+        {showStartPicker && (
+          <CrossPlatformDatePicker
+            value={startDate || new Date()}
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={(e, date) => {
+              setShowStartPicker(false);
+              if (date) setStartDate(date);
+            }}
+          />
+        )}
 
-            {/* End Date */}
-            <Pressable
-              onPress={() => setShowEndPicker(true)}
-              className="p-3 mb-5 bg-gray-100 dark:bg-gray-800 rounded-xl"
-            >
-              <Text className="text-base text-gray-900 dark:text-white">
-                {endDate ? formatDate(endDate) : 'End Date'}
-              </Text>
-            </Pressable>
-            {showEndPicker && (
-              <CrossPlatformDatePicker
-                value={endDate || new Date()}
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={(e, date) => {
-                  setShowEndPicker(false);
-                  if (date) setEndDate(date);
-                }}
-              />
-            )}
+        {/* End Date */}
+        <Pressable onPress={() => setShowEndPicker(true)} className="p-3 mb-5 bg-gray-100 dark:bg-gray-800 rounded-xl">
+          <Text className="text-base text-gray-900 dark:text-white">{endDate ? formatDate(endDate) : 'End Date'}</Text>
+        </Pressable>
+        {showEndPicker && (
+          <CrossPlatformDatePicker
+            value={endDate || new Date()}
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={(e, date) => {
+              setShowEndPicker(false);
+              if (date) setEndDate(date);
+            }}
+          />
+        )}
 
-            {/* Buttons */}
-            <View className="flex-row justify-between">
-              <View className="mr-2 flex-1">
-                <Button title="Cancel" variant="outline" size="small" onPress={() => setIsModalVisible(false)} />
-              </View>
-              <View className="flex-1">
-                <Button
-                  title="Confirm"
-                  variant="primary"
-                  size="small"
-                  onPress={() => {
-                    setIsModalVisible(false);
-                    fetchData();
-                  }}
-                />
-              </View>
-            </View>
+        {/* Buttons */}
+        <View className="flex-row justify-between">
+          <View className="mr-2 flex-1">
+            <Button title="Cancel" variant="outline" size="small" onPress={() => setIsModalVisible(false)} />
+          </View>
+          <View className="flex-1">
+            <Button
+              title="Confirm"
+              variant="primary"
+              size="small"
+              onPress={() => {
+                setIsModalVisible(false);
+                fetchData();
+              }}
+            />
+          </View>
+        </View>
       </FormModal>
 
       {/* Loader */}
@@ -321,7 +311,7 @@ export const SalesByStore = () => {
             <View className="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-700">
               <BarChart
                 yAxisSuffix=""
-                data={{ labels, datasets: [{ data }] }}
+                data={{ datasets: [{ data }], labels }}
                 width={screenWidth - 70}
                 height={220}
                 yAxisLabel="₹"

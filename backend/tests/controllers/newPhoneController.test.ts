@@ -13,15 +13,15 @@ import {
   sampleStore,
 } from '../utils/testHelpers';
 
-jest.mock('../src/services/adminTaskService.ts', () => ({
+jest.mock('../../src/services/adminTaskService.ts', () => ({
   createAdminTask: (jest.fn() as any).mockResolvedValue(undefined),
 }));
 
-jest.mock('../src/services/auditService.ts', () => ({
+jest.mock('../../src/services/auditService.ts', () => ({
   logActivity: (jest.fn() as any).mockResolvedValue(undefined),
 }));
 
-jest.mock('../src/workers/notifications/notificationFactory.ts', () => ({
+jest.mock('../../src/workers/notifications/notificationFactory.ts', () => ({
   notify: (jest.fn() as any).mockResolvedValue(undefined),
 }));
 
@@ -165,7 +165,9 @@ describe('NewPhoneController', () => {
         variants: [sampleVariant()],
       } as any);
       prismaMock.$transaction.mockImplementation((fn: any) => fn(prismaMock));
-      prismaMock.newPhone.update.mockResolvedValue(sampleNewPhone({ model: 'iPhone 15 Pro' }) as any);
+      prismaMock.newPhone.update.mockResolvedValue(
+        sampleNewPhone({ model: 'iPhone 15 Pro' }) as any
+      );
       prismaMock.newPhone.findUniqueOrThrow.mockResolvedValue(
         sampleNewPhone({ model: 'iPhone 15 Pro', variants: [sampleVariant()] }) as any
       );
@@ -202,7 +204,9 @@ describe('NewPhoneController', () => {
       } as any);
       prismaMock.$transaction.mockImplementation((fn: any) => fn(prismaMock));
       prismaMock.newPhone.update.mockResolvedValue(sampleNewPhone() as any);
-      prismaMock.phoneVariant.create.mockResolvedValue(sampleVariant({ id: 2, isBase: false, color: 'Blue' }) as any);
+      prismaMock.phoneVariant.create.mockResolvedValue(
+        sampleVariant({ id: 2, isBase: false, color: 'Blue' }) as any
+      );
       prismaMock.phoneVariant.findMany.mockResolvedValue([
         sampleVariant(),
         sampleVariant({ id: 2, isBase: false, color: 'Blue', stock: 5 }),
@@ -210,7 +214,10 @@ describe('NewPhoneController', () => {
       prismaMock.newPhone.findUniqueOrThrow.mockResolvedValue(
         sampleNewPhone({
           totalStock: 15,
-          variants: [sampleVariant(), sampleVariant({ id: 2, isBase: false, color: 'Blue', stock: 5 })],
+          variants: [
+            sampleVariant(),
+            sampleVariant({ id: 2, isBase: false, color: 'Blue', stock: 5 }),
+          ],
         }) as any
       );
 

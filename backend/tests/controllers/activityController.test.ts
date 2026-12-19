@@ -22,11 +22,9 @@ jest.mock('../../src/services/crm/activityService', () => ({
     activities: [{ id: 1, activityType: 'PURCHASE' }],
     total: 1,
   }),
-  getActivityTypesService: jest.fn().mockResolvedValue([
-    'PURCHASE',
-    'LEAD_CREATED',
-    'FOLLOW_UP_DONE',
-  ]),
+  getActivityTypesService: jest
+    .fn()
+    .mockResolvedValue(['PURCHASE', 'LEAD_CREATED', 'FOLLOW_UP_DONE']),
 }));
 
 describe('ActivityController', () => {
@@ -75,7 +73,10 @@ describe('ActivityController', () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ activities: expect.any(Array) })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ activities: expect.any(Array) }),
+        })
       );
     });
 
@@ -119,7 +120,10 @@ describe('ActivityController', () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ types: expect.any(Array) })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ types: expect.any(Array) }),
+        })
       );
     });
   });

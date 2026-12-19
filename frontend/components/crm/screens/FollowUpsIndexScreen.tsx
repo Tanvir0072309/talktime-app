@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'nativewind';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { FollowUp, FollowUpSummary } from '@/types/crm/followup.types';
 
 import { useAuth } from '@/context/AuthContext';
-import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
-import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
-import { FollowUpCard } from '@/components/crm/FollowUpCard';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { FollowUpCard } from '@/components/crm/FollowUpCard';
+import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
 import followUpsService from '@/services/crm/followUps.service';
+import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 type Bucket = 'assigned' | 'today' | 'overdue' | 'missed';
 
@@ -52,9 +55,12 @@ export default function FollowUpsIndexScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    void load();
-  }, [accessToken, bucket]);
+    return scheduleAfterRender(() => {
+      void loadEvent();
+    });
+  }, [accessToken, bucket, loadEvent]);
 
   const markDone = async (id: number) => {
     if (!accessToken) return;
@@ -110,8 +116,8 @@ export default function FollowUpsIndexScreen() {
   return (
     <View className="flex-1 bg-gray-50 dark:bg-gray-950">
       <CrmIndexHeader
-        addAction={{ button: { title: 'Add', icon: 'plus', disabled: true, onPress: () => {} } }}
-        importAction={{ button: { title: 'Import', icon: 'upload', disabled: true, onPress: () => {} } }}
+        addAction={{ button: { disabled: true, icon: 'plus', onPress: () => {}, title: 'Add' } }}
+        importAction={{ button: { disabled: true, icon: 'upload', onPress: () => {}, title: 'Import' } }}
         exportAction={{
           render: (
             <AdminExportModal
@@ -136,7 +142,9 @@ export default function FollowUpsIndexScreen() {
                   onPress={() => setBucket(t.id as Bucket)}
                   className={`mr-2 px-4 py-4 rounded-lg ${bucket === t.id ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'}`}
                 >
-                  <Text className={`${bucket === t.id ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}>
+                  <Text
+                    className={`${bucket === t.id ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}
+                  >
                     {t.label}
                   </Text>
                 </Pressable>
@@ -184,7 +192,12 @@ export default function FollowUpsIndexScreen() {
             />
           ) : (
             filteredItems.map(item => (
-              <FollowUpCard key={item.id} item={item} onDone={() => markDone(item.id)} onReschedule={() => setRescheduleId(item.id)} />
+              <FollowUpCard
+                key={item.id}
+                item={item}
+                onDone={() => markDone(item.id)}
+                onReschedule={() => setRescheduleId(item.id)}
+              />
             ))
           )}
         </ScrollView>

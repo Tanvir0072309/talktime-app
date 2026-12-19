@@ -1,43 +1,39 @@
 // components/oldPhone/AddPurchaseModal.tsx
 import { useState } from 'react';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-} from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
+import { View, Text, TextInput, Pressable } from 'react-native';
+
 import api from '@/services/oldPhone.service';
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { FormModal } from '@/components/common/FormModal';
 import { CustomerSelector } from '@/components/sale/CustomerSelector';
 import { AddCustomerModal } from '@/components/sale/AddCustomerModal';
-import { Button } from '@/components/ui/Button';
-import { FormModal } from '@/components/common/FormModal';
 
 interface AddPurchaseModalProps {
-  visible: boolean;
-  onClose: () => void;
   phoneId: number;
+  isDark: boolean;
+  visible: boolean;
   phoneName: string;
+  onClose: () => void;
+  onSuccess: () => void;
   pricingMin: string | null;
   pricingMax: string | null;
-  onSuccess: () => void;
-  isDark: boolean;
 }
 
 type PurchaseStep = 'customer' | 'price' | 'confirm';
 type PurchaseDecision = 'APPROVED' | 'REJECTED' | null;
 
 export function AddPurchaseModal({
-  visible,
+  isDark,
   onClose,
+  onSuccess,
   phoneId,
   phoneName,
-  pricingMin,
   pricingMax,
-  onSuccess,
-  isDark,
+  pricingMin,
+  visible,
 }: AddPurchaseModalProps) {
   const [currentStep, setCurrentStep] = useState<PurchaseStep>('customer');
   const [customerId, setCustomerId] = useState<number | null>(null);
@@ -125,14 +121,14 @@ export function AddPurchaseModal({
       const body =
         decision === 'APPROVED'
           ? {
-              status: 'APPROVED', // <-- matches backend zod schema
-              finalPurchasePrice: Number(finalPrice),
-              customerId: Number(customerId),
               comment: 'Purchase finalized successfully',
+              customerId: Number(customerId),
+              finalPurchasePrice: Number(finalPrice),
+              status: 'APPROVED', // <-- matches backend zod schema
             }
           : {
-              status: 'REJECTED', // <-- matches backend zod schema
               comment: rejectionReason.trim(),
+              status: 'REJECTED', // <-- matches backend zod schema
             };
 
       // Helpful debug (remove later)
@@ -174,13 +170,13 @@ export function AddPurchaseModal({
       onClose();
     } catch (error: any) {
       console.error('[FinalizePurchase] error', {
+        data: error?.response?.data,
         message: error?.message,
         status: error?.response?.status,
-        data: error?.response?.data,
       });
       notifyError(error, {
-        title: 'Finalize Purchase Failed',
         fallbackMessage: 'Failed to finalize purchase',
+        title: 'Finalize Purchase Failed',
       });
     } finally {
       setLoading(false);
@@ -490,12 +486,7 @@ export function AddPurchaseModal({
 
   return (
     <>
-      <FormModal
-        visible={visible}
-        title="Finalize Purchase"
-        description={phoneName}
-        onClose={handleClose}
-      >
+      <FormModal visible={visible} title="Finalize Purchase" description={phoneName} onClose={handleClose}>
         {renderProgressBar()}
         {currentStep === 'customer' && renderCustomerStep()}
         {currentStep === 'price' && renderPriceStep()}

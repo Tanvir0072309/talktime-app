@@ -1,28 +1,30 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, Text, Pressable, Dimensions, Modal, ScrollView, Platform } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { LineChart } from 'react-native-chart-kit';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 import { MaterialIcons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { View, Text, Pressable, Dimensions, Modal, ScrollView, Platform } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+
+import { notifyError } from '@/lib/toast';
 import api from '@/services/dashboard.service';
 import { useAuth } from '@/context/AuthContext';
-import { notifyError } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 
 interface ByType {
+  sales: number;
   revenue: number;
   quantity: number;
-  sales: number;
 }
 
 interface TrendItem {
-  period: string;
   label: string;
+  period: string;
+  totalSales: number;
   totalRevenue: number;
   totalQuantity: number;
-  totalSales: number;
   byType: {
     NEW_PHONE: ByType;
     OLD_PHONE: ByType;
@@ -32,6 +34,7 @@ interface TrendItem {
 
 interface SalesTrendData {
   interval: string;
+  trends: TrendItem[];
   totalSummary: {
     totalRevenue: number;
     totalQuantity: number;
@@ -42,7 +45,6 @@ interface SalesTrendData {
       OTHER_INVENTORY: ByType;
     };
   };
-  trends: TrendItem[];
 }
 
 const screenWidth = Dimensions.get('window').width;
@@ -91,7 +93,7 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
     if (!accessToken) return;
     try {
       setLoading(true);
-      chartOpacity.value = withTiming(0.4, { duration: 200 });
+      chartOpacity.set(withTiming(0.4, { duration: 200 }));
       const params: any = { interval };
       if (startDate) params.startDate = formatDate(startDate);
       if (endDate) params.endDate = formatDate(endDate);
@@ -103,44 +105,46 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
         response.data || {
           interval,
           totalSummary: {
-            totalRevenue: 0,
-            totalQuantity: 0,
-            totalSales: 0,
             byType: {
-              NEW_PHONE: { revenue: 0, quantity: 0, sales: 0 },
-              OLD_PHONE: { revenue: 0, quantity: 0, sales: 0 },
-              OTHER_INVENTORY: { revenue: 0, quantity: 0, sales: 0 },
+              NEW_PHONE: { quantity: 0, revenue: 0, sales: 0 },
+              OLD_PHONE: { quantity: 0, revenue: 0, sales: 0 },
+              OTHER_INVENTORY: { quantity: 0, revenue: 0, sales: 0 },
             },
+            totalQuantity: 0,
+            totalRevenue: 0,
+            totalSales: 0,
           },
           trends: [],
         },
       );
-      chartOpacity.value = withTiming(1, { duration: 250 });
-    } catch (error: any) {
-      notifyError(error, { title: 'Error loading trends', fallbackMessage: "Could not fetch analytics" });
+      chartOpacity.set(withTiming(1, { duration: 250 }));
+    } catch (error) {
+      notifyError(error, { fallbackMessage: 'Could not fetch analytics', title: 'Error loading trends' });
       setTrends({
         interval,
         totalSummary: {
-          totalRevenue: 0,
-          totalQuantity: 0,
-          totalSales: 0,
           byType: {
-            NEW_PHONE: { revenue: 0, quantity: 0, sales: 0 },
-            OLD_PHONE: { revenue: 0, quantity: 0, sales: 0 },
-            OTHER_INVENTORY: { revenue: 0, quantity: 0, sales: 0 },
+            NEW_PHONE: { quantity: 0, revenue: 0, sales: 0 },
+            OLD_PHONE: { quantity: 0, revenue: 0, sales: 0 },
+            OTHER_INVENTORY: { quantity: 0, revenue: 0, sales: 0 },
           },
+          totalQuantity: 0,
+          totalRevenue: 0,
+          totalSales: 0,
         },
         trends: [],
       });
     } finally {
       setLoading(false);
     }
-  }, [accessToken, interval, startDate, endDate]);
+  }, [accessToken, interval, startDate, endDate, chartOpacity]);
 
   useEffect(() => {
-    setTrends(initialData);
-    setLoading(!initialData);
-    skipInitialFetchRef.current = Boolean(initialData);
+    return scheduleAfterRender(() => {
+      setTrends(initialData);
+      setLoading(!initialData);
+      skipInitialFetchRef.current = Boolean(initialData);
+    });
   }, [initialData]);
 
   useEffect(() => {
@@ -149,7 +153,7 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
       return;
     }
     void fetchTrends();
-  }, [fetchTrends]);
+  }, [fetchTrends, endDate, interval, startDate]);
 
   const currency = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -165,8 +169,8 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
     const typeData = trend.byType[inventoryType];
     return {
       ...trend,
-      totalRevenue: typeData.revenue,
       totalQuantity: typeData.quantity,
+      totalRevenue: typeData.revenue,
       totalSales: typeData.sales,
     };
   });
@@ -178,19 +182,19 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
     backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
     backgroundGradientTo: isDark ? '#111827' : '#ffffff',
     color: (opacity = 1) => (isDark ? `rgba(139, 92, 246, ${opacity})` : `rgba(99, 102, 241, ${opacity})`),
-    strokeWidth: 3,
-    propsForDots: {
-      r: '5',
-      strokeWidth: '2',
-      stroke: isDark ? '#8B5CF6' : '#6366F1',
-      fill: isDark ? '#1F2937' : '#ffffff',
-    },
+    decimalPlaces: 0,
     propsForBackgroundLines: {
-      strokeDasharray: '',
       stroke: isDark ? '#374151' : '#E5E7EB',
+      strokeDasharray: '',
       strokeWidth: 1,
     },
-    decimalPlaces: 0,
+    propsForDots: {
+      fill: isDark ? '#1F2937' : '#ffffff',
+      r: '5',
+      stroke: isDark ? '#8B5CF6' : '#6366F1',
+      strokeWidth: '2',
+    },
+    strokeWidth: 3,
   };
 
   // Compute stats based on selected inventoryType
@@ -198,10 +202,10 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
     inventoryType === 'all'
       ? trends.totalSummary
       : {
-          totalRevenue: trends.totalSummary.byType[inventoryType].revenue,
-          totalQuantity: trends.totalSummary.byType[inventoryType].quantity,
-          totalSales: trends.totalSummary.byType[inventoryType].sales,
           byType: trends.totalSummary.byType, // Keep full byType for reference
+          totalQuantity: trends.totalSummary.byType[inventoryType].quantity,
+          totalRevenue: trends.totalSummary.byType[inventoryType].revenue,
+          totalSales: trends.totalSummary.byType[inventoryType].sales,
         };
 
   const totalRevenue = currentTotalSummary.totalRevenue;
@@ -218,16 +222,16 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
     { key: 'OLD_PHONE', label: 'Old Phones' },
     { key: 'OTHER_INVENTORY', label: 'Other Inventory' },
   ];
-  const trendRows = currentTrends.map((trend) => ({
-    period: trend.period,
-    label: formatPeriodLabel(trend.period, interval),
+  const trendRows = currentTrends.map(trend => ({
+    endDate: formatDate(endDate),
     interval,
     inventoryScope: inventoryType === 'all' ? 'ALL' : inventoryType,
+    label: formatPeriodLabel(trend.period, interval),
+    period: trend.period,
+    startDate: formatDate(startDate),
+    totalQuantity: trend.totalQuantity,
     totalRevenue: trend.totalRevenue,
     totalSales: trend.totalSales,
-    totalQuantity: trend.totalQuantity,
-    startDate: formatDate(startDate),
-    endDate: formatDate(endDate),
   }));
 
   return (
@@ -348,9 +352,9 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
       <View className="px-5 py-4">
         <View className="flex-row justify-between gap-3">
           {[
-            { label: 'Total Revenue', value: currency(totalRevenue), color: 'text-indigo-600 dark:text-indigo-400' },
-            { label: 'Average Revenue', value: currency(avgRevenue), color: 'text-violet-600 dark:text-violet-400' },
-            { label: 'Total Sales', value: totalSales.toString(), color: 'text-emerald-600 dark:text-emerald-400' },
+            { color: 'text-indigo-600 dark:text-indigo-400', label: 'Total Revenue', value: currency(totalRevenue) },
+            { color: 'text-violet-600 dark:text-violet-400', label: 'Average Revenue', value: currency(avgRevenue) },
+            { color: 'text-emerald-600 dark:text-emerald-400', label: 'Total Sales', value: totalSales.toString() },
           ].map((stat, i) => (
             <View
               key={i}
@@ -370,7 +374,7 @@ export const SalesTrends = ({ initialData = null, loading: externalLoading = fal
         <View className="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
           {data && data.length ? (
             <LineChart
-              data={{ labels, datasets: [{ data }] }}
+              data={{ datasets: [{ data }], labels }}
               width={screenWidth - 72}
               height={220}
               yAxisLabel="₹"

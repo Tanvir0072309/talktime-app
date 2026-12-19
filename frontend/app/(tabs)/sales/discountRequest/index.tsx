@@ -1,27 +1,30 @@
 import { useRouter } from 'expo-router';
+import { View, Text } from 'react-native';
 import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
-import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import api from '@/services/discountRequest.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+
+import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import api from '@/services/discountRequest.service';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
-import { DiscountRequest, DiscountStatus, InventoryType } from '@/types/discountRequest.types';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
 import { PaginationControls } from '@/components/common/PaginationControls';
-import { notifyError } from '@/lib/toast';
+import { DiscountRequest, DiscountStatus, InventoryType } from '@/types/discountRequest.types';
 import { useDiscountRequestRouteBase } from '@/components/discountRequest/useDiscountRequestRouteBase';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 interface FilterState {
   search: string;
-  inventoryType: InventoryType | '';
-  status: DiscountStatus | '';
   storeId: string;
+  status: DiscountStatus | '';
   [key: string]: string | null;
+  inventoryType: InventoryType | '';
 }
 
 const filterConfig = [
@@ -55,8 +58,8 @@ export default function DiscountRequestIndex() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
-    search: '',
     inventoryType: '',
+    search: '',
     status: '',
     storeId: '',
   });
@@ -79,10 +82,10 @@ export default function DiscountRequestIndex() {
       const response = await api.get('/discountRequests', {
         headers: { Authorization: `Bearer ${accessToken}` },
         params: {
-          page,
-          limit: 15,
-          search: filters.search || null,
           inventoryType: filters.inventoryType || null,
+          limit: 15,
+          page,
+          search: filters.search || null,
           status: filters.status || null,
           storeId: filters.storeId || null,
         },
@@ -100,11 +103,16 @@ export default function DiscountRequestIndex() {
     }
   };
 
+  const fetchDiscountRequestsEvent = useEventCallback((...args: Parameters<typeof fetchDiscountRequests>) =>
+    fetchDiscountRequests(...args),
+  );
   useEffect(() => {
-    if (accessToken) {
-      fetchDiscountRequests();
-    }
-  }, [accessToken, page, filters]);
+    return scheduleAfterRender(() => {
+      if (accessToken) {
+        fetchDiscountRequestsEvent();
+      }
+    });
+  }, [accessToken, page, filters, fetchDiscountRequestsEvent]);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
     if (key === 'search') {
@@ -122,8 +130,8 @@ export default function DiscountRequestIndex() {
 
   const clearFilters = () => {
     setFilters({
-      search: '',
       inventoryType: '',
+      search: '',
       status: '',
       storeId: '',
     });
@@ -140,12 +148,10 @@ export default function DiscountRequestIndex() {
       item.status === DiscountStatus.APPROVED
         ? 'text-emerald-600 dark:text-emerald-400'
         : item.status === DiscountStatus.REJECTED
-        ? 'text-red-600 dark:text-red-400'
-        : item.status === DiscountStatus.MODIFIED
-        ? 'text-amber-600 dark:text-amber-400'
-        : 'text-blue-600 dark:text-blue-400';
-
-    const borderColor = isDark ? 'border-gray-800' : 'border-gray-200';
+          ? 'text-red-600 dark:text-red-400'
+          : item.status === DiscountStatus.MODIFIED
+            ? 'text-amber-600 dark:text-amber-400'
+            : 'text-blue-600 dark:text-blue-400';
 
     return (
       <View className={`rounded-2xl px-2 py-2`}>
@@ -154,8 +160,8 @@ export default function DiscountRequestIndex() {
           <Text className="text-base font-bold text-gray-900 dark:text-white">Request #{item.id}</Text>
           <Text className="text-xs text-gray-500 dark:text-gray-400">
             {new Date(item.createdAt).toLocaleDateString('en-US', {
-              month: 'short',
               day: 'numeric',
+              month: 'short',
               year: 'numeric',
             })}
           </Text>
@@ -270,8 +276,8 @@ export default function DiscountRequestIndex() {
       <FilterModal
         visible={filterModalVisible}
         filters={{
-          search: filters.search || '',
           inventoryType: filters.inventoryType || '',
+          search: filters.search || '',
           status: filters.status || '',
           storeId: filters.storeId || '',
         }}

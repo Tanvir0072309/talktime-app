@@ -74,22 +74,25 @@ export class WhatsAppRateLimiter {
     const tokensNeeded = 1 - this.tokens;
     const waitMs = Math.ceil((tokensNeeded / this.refillRatePerSecond) * 1000);
 
-    setTimeout(() => {
-      this.refill();
+    setTimeout(
+      () => {
+        this.refill();
 
-      while (this.waitQueue.length > 0 && this.tokens >= 1) {
-        const resolve = this.waitQueue.shift();
-        if (resolve) {
-          this.tokens -= 1;
-          resolve();
+        while (this.waitQueue.length > 0 && this.tokens >= 1) {
+          const resolve = this.waitQueue.shift();
+          if (resolve) {
+            this.tokens -= 1;
+            resolve();
+          }
         }
-      }
 
-      // Continue processing if more waiting
-      if (this.waitQueue.length > 0) {
-        this.processQueue();
-      }
-    }, Math.max(waitMs, 10)); // Minimum 10ms to avoid tight loops
+        // Continue processing if more waiting
+        if (this.waitQueue.length > 0) {
+          this.processQueue();
+        }
+      },
+      Math.max(waitMs, 10)
+    ); // Minimum 10ms to avoid tight loops
   }
 
   /**
@@ -134,8 +137,9 @@ export function getWhatsAppRateLimiter(): WhatsAppRateLimiter {
 const storeRateLimiters = new Map<number, WhatsAppRateLimiter>();
 
 export function getStoreRateLimiter(storeId: number): WhatsAppRateLimiter {
-  if (!storeRateLimiters.has(storeId)) {
-    storeRateLimiters.set(storeId, new WhatsAppRateLimiter());
-  }
-  return storeRateLimiters.get(storeId)!;
+  const current = storeRateLimiters.get(storeId);
+  if (current) return current;
+  const limiter = new WhatsAppRateLimiter();
+  storeRateLimiters.set(storeId, limiter);
+  return limiter;
 }

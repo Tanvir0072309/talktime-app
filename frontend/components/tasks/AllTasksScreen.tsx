@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { AdminTask, AdminTaskBoardResponse, TaskStatus } from '@/types/task.types';
 
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { getTaskTargetRoute } from '@/lib/taskNavigation';
 import adminTasksService from '@/services/adminTasks.service';
-import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActionSelectionModal } from '@/components/common/ActionSelectionModal';
-import { Button } from '@/components/ui/Button';
+import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 type AllTasksScreenProps = {
   title: string;
@@ -31,7 +34,7 @@ const statusLabelMap = {
   RESOLVED: 'Resolved',
 } as const;
 
-export function AllTasksScreen({ title }: AllTasksScreenProps) {
+export function AllTasksScreen(_props: AllTasksScreenProps) {
   const router = useRouter();
   const { accessToken } = useAuth();
   const [tasks, setTasks] = useState<AdminTask[]>([]);
@@ -64,9 +67,12 @@ export function AllTasksScreen({ title }: AllTasksScreenProps) {
     }
   };
 
+  const loadTasksEvent = useEventCallback((...args: Parameters<typeof loadTasks>) => loadTasks(...args));
   useEffect(() => {
-    loadTasks();
-  }, [accessToken]);
+    return scheduleAfterRender(() => {
+      loadTasksEvent();
+    });
+  }, [accessToken, loadTasksEvent]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -129,9 +135,9 @@ export function AllTasksScreen({ title }: AllTasksScreenProps) {
     try {
       await adminTasksService.bulkUpdate(
         {
+          adminComment: 'Bulk resolved from board',
           ids: selectedTaskIds,
           status: 'RESOLVED',
-          adminComment: 'Bulk resolved from board',
         },
         { accessToken },
       );
@@ -169,7 +175,10 @@ export function AllTasksScreen({ title }: AllTasksScreenProps) {
                 ['In Progress', board.metrics.inProgress],
                 ['Resolved', board.metrics.resolved],
               ].map(([label, value]) => (
-                <View key={label} className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3 py-2">
+                <View
+                  key={label}
+                  className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3 py-2"
+                >
                   <Text className="text-[10px] text-gray-500 dark:text-gray-400">{label}</Text>
                   <Text className="text-sm font-semibold text-gray-900 dark:text-white">{value}</Text>
                 </View>
@@ -323,34 +332,34 @@ export function AllTasksScreen({ title }: AllTasksScreenProps) {
         onClose={() => setStatusTask(null)}
         options={[
           {
-            label: 'Mark In Progress',
-            variant: 'primary',
             disabled: busyTaskId === statusTask?.id,
+            label: 'Mark In Progress',
             onPress: () => {
               if (!statusTask) return;
               setStatusTask(null);
               updateTaskStatus(statusTask.id, 'IN_PROGRESS');
             },
+            variant: 'primary',
           },
           {
-            label: 'Mark Resolved',
-            variant: 'success',
             disabled: busyTaskId === statusTask?.id,
+            label: 'Mark Resolved',
             onPress: () => {
               if (!statusTask) return;
               setStatusTask(null);
               updateTaskStatus(statusTask.id, 'RESOLVED');
             },
+            variant: 'success',
           },
           {
-            label: 'Mark Rejected',
-            variant: 'danger',
             disabled: busyTaskId === statusTask?.id,
+            label: 'Mark Rejected',
             onPress: () => {
               if (!statusTask) return;
               setStatusTask(null);
               updateTaskStatus(statusTask.id, 'REJECTED');
             },
+            variant: 'danger',
           },
         ]}
       />

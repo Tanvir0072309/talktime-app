@@ -2,54 +2,57 @@ import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { View, Text, ActivityIndicator, ScrollView, Image, Pressable, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { View, Text, ScrollView, Image, Pressable, Modal } from 'react-native';
 
 import api from '@/services/oldPhone.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { AddPricingModal } from '@/components/oldPhone/AddPricingModal';
 import { AddPurchaseModal } from '@/components/oldPhone/AddPurchaseModal';
 
+import { useEventCallback } from '../../../hooks/useEventCallback';
+
 interface OldPhone {
   id: number;
-  imei: string | null;
   brand: string;
   model: string;
-  color: string | null;
-  storage: string | null;
-  ram: string | null;
-  condition: string | null;
   photos: string[];
+  createdAt: string;
+  updatedAt: string;
+  ram: string | null;
+  imei: string | null;
+  color: string | null;
+  isPurchased: boolean;
+  storage: string | null;
+  accessories: any | null;
+  condition: string | null;
   cashifyForm1: any | null;
   cashifyForm2: any | null;
   cashifyForm3: any | null;
   cashifyForm4: any | null;
-  cashifyPrice: number | null;
-  accessories: any | null;
   basePrice: number | null;
   pricingMin: string | null;
   pricingMax: string | null;
-  finalPurchasePrice: string | null;
-  purchaseReceipt: string | null;
-  paymentProof: string | null;
-  purchaseStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
-  isPurchased: boolean;
   purchasedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
+  cashifyPrice: number | null;
+  paymentProof: string | null;
+  purchaseReceipt: string | null;
+  finalPurchasePrice: string | null;
   store: { id: number; name: string };
   addedBy: { id: number; name: string };
   boughtBy: { id: number; name: string } | null;
   customer: { id: number; name: string } | null;
+  purchaseStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
 
 const parseDocumentUris = (documentValue: string | null) =>
   (documentValue || '')
     .split(',')
-    .map((item) => item.trim())
+    .map(item => item.trim())
     .filter(Boolean);
 
 /** Routes (adjust if your app uses different paths) */
@@ -57,7 +60,7 @@ const CUSTOMER_PROFILE_ROUTE = '/(tabs)/sales/customers/CustomerProfile';
 const USER_PROFILE_ROUTE = '/(tabs)/users/UserProfile';
 
 // Reusable Components
-function SectionHeader({ title, icon }: { title: string; icon: string }) {
+function SectionHeader({ icon, title }: { title: string; icon: string }) {
   return (
     <View className="flex-row items-center mb-4 px-2">
       <FontAwesome name={icon as any} size={16} color="#8b5cf6" />
@@ -75,12 +78,12 @@ function InfoCard({ children, noPadding = false }: { children: React.ReactNode; 
 }
 
 function InfoRow({
-  label,
-  value,
   isLast = false,
-  valueColor = 'text-gray-900 dark:text-white',
-  onPress,
   isLink = false,
+  label,
+  onPress,
+  value,
+  valueColor = 'text-gray-900 dark:text-white',
 }: {
   label: string;
   value: string | number;
@@ -138,10 +141,10 @@ function BooleanIndicator({ label, value }: { label: string; value: boolean }) {
 }
 
 function AssessmentCard({
-  title,
-  icon,
-  color,
   children,
+  color,
+  icon,
+  title,
 }: {
   title: string;
   icon: string;
@@ -149,17 +152,17 @@ function AssessmentCard({
   children: React.ReactNode;
 }) {
   const bgColorMap: Record<string, string> = {
-    purple: 'bg-purple-50 dark:bg-purple-900/20',
-    blue: 'bg-blue-50 dark:bg-blue-900/20',
     amber: 'bg-amber-50 dark:bg-amber-900/20',
+    blue: 'bg-blue-50 dark:bg-blue-900/20',
     green: 'bg-green-50 dark:bg-green-900/20',
+    purple: 'bg-purple-50 dark:bg-purple-900/20',
   };
 
   const iconColorMap: Record<string, string> = {
-    purple: '#8b5cf6',
-    blue: '#3b82f6',
     amber: '#f59e0b',
+    blue: '#3b82f6',
     green: '#10b981',
+    purple: '#8b5cf6',
   };
 
   return (
@@ -214,7 +217,7 @@ export default function OldPhoneProfile() {
         response: error.response?.data,
         status: error.response?.status,
       });
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load phone details." });
+      notifyError(error, { fallbackMessage: 'Failed to load phone details.', title: 'Error' });
       if (error.response?.status === 401) {
         router.push('/auth/login');
       } else {
@@ -225,14 +228,17 @@ export default function OldPhoneProfile() {
     }
   };
 
+  const fetchPhoneEvent = useEventCallback((...args: Parameters<typeof fetchPhone>) => fetchPhone(...args));
   useEffect(() => {
-    if (accessToken && id) {
-      fetchPhone();
-    } else {
-      notifyError('Please log in to view phone details.', { title: 'Authentication Error' });
-      router.push('/auth/login');
-    }
-  }, [accessToken, id]);
+    return scheduleAfterRender(() => {
+      if (accessToken && id) {
+        fetchPhoneEvent();
+      } else {
+        notifyError('Please log in to view phone details.', { title: 'Authentication Error' });
+        router.push('/auth/login');
+      }
+    });
+  }, [accessToken, id, fetchPhoneEvent, router]);
 
   const handlePricingSuccess = () => {
     fetchPhone(); // Refresh phone data after pricing is added
@@ -244,8 +250,6 @@ export default function OldPhoneProfile() {
 
   if (loading) return <DetailSkeleton />;
 
-
-
   if (!phone) {
     return null;
   }
@@ -255,7 +259,6 @@ export default function OldPhoneProfile() {
       <SafeAreaView className="flex-1">
         {/* Enhanced Header Section */}
         <View className="relative bg-gradient-to-b from-purple-100 to-transparent dark:from-purple-900/30 px-6 pt-6 pb-8">
-
           <View className="items-center">
             {/* Enhanced Image Display */}
             <View className="relative">
@@ -265,7 +268,7 @@ export default function OldPhoneProfile() {
                   className="w-44 h-44 rounded-3xl shadow-2xl"
                   style={{
                     shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 10 },
+                    shadowOffset: { height: 10, width: 0 },
                     shadowOpacity: 0.3,
                     shadowRadius: 20,
                   }}
@@ -310,8 +313,8 @@ export default function OldPhoneProfile() {
                 phone.purchaseStatus === 'APPROVED'
                   ? 'bg-green-100 dark:bg-green-900/50'
                   : phone.purchaseStatus === 'REJECTED'
-                  ? 'bg-red-100 dark:bg-red-900/50'
-                  : 'bg-yellow-100 dark:bg-yellow-900/50'
+                    ? 'bg-red-100 dark:bg-red-900/50'
+                    : 'bg-yellow-100 dark:bg-yellow-900/50'
               }`}
             >
               <Text
@@ -319,8 +322,8 @@ export default function OldPhoneProfile() {
                   phone.purchaseStatus === 'APPROVED'
                     ? 'text-green-700 dark:text-green-300'
                     : phone.purchaseStatus === 'REJECTED'
-                    ? 'text-red-700 dark:text-red-300'
-                    : 'text-yellow-700 dark:text-yellow-300'
+                      ? 'text-red-700 dark:text-red-300'
+                      : 'text-yellow-700 dark:text-yellow-300'
                 }`}
               >
                 {phone.purchaseStatus}
@@ -605,8 +608,8 @@ export default function OldPhoneProfile() {
                   phone.purchaseStatus === 'APPROVED'
                     ? 'text-green-600 dark:text-green-400'
                     : phone.purchaseStatus === 'REJECTED'
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-yellow-600 dark:text-yellow-400'
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-yellow-600 dark:text-yellow-400'
                 }
               />
               <InfoRow label="Purchased" value={phone.isPurchased ? 'Yes' : 'No'} />
@@ -760,7 +763,12 @@ export default function OldPhoneProfile() {
           isDark={isDark}
         />
       )}
-      <Modal visible={!!previewImageUri} transparent animationType="fade" onRequestClose={() => setPreviewImageUri(null)}>
+      <Modal
+        visible={!!previewImageUri}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewImageUri(null)}
+      >
         <Pressable
           className="flex-1 bg-black/90 items-center justify-center px-4"
           onPress={() => setPreviewImageUri(null)}
@@ -772,11 +780,7 @@ export default function OldPhoneProfile() {
             <FontAwesome name="times" size={20} color="#fff" />
           </Pressable>
           {previewImageUri ? (
-            <Image
-              source={{ uri: previewImageUri }}
-              className="w-full h-[70%]"
-              resizeMode="contain"
-            />
+            <Image source={{ uri: previewImageUri }} className="w-full h-[70%]" resizeMode="contain" />
           ) : null}
         </Pressable>
       </Modal>

@@ -6,38 +6,38 @@ export interface UserForm {
   address: string;
   pinCode: string;
   isActive: boolean;
+  panNumber?: string;
   phoneNumber: string;
   dateOfBirth: string;
+  aadharNumber?: string;
+  panCardImage?: string;
   storeId: string | null;
   profilePicture: string;
-  storeName?: string | null;
-  role: 'ADMIN' | 'EMPLOYEE' | 'STORE_MANAGER';
-  aadharNumber?: string;
   aadharImage?: string[];
+  storeName?: string | null;
   panCardNumber?: string | null;
-  panCardImage?: string;
-  panNumber?: string;
+  role: 'ADMIN' | 'EMPLOYEE' | 'STORE_MANAGER';
 }
 
 export interface User {
   id: number;
   name: string;
   email: string;
-  phoneNumber: string;
-  storeId?: string | null;
-  storeName?: string | null;
-  role: 'ADMIN' | 'EMPLOYEE' | 'STORE_MANAGER';
-  address?: string;
   city?: string;
   state?: string;
+  address?: string;
   pinCode?: string;
-  dateOfBirth?: string;
   isActive: boolean;
-  profilePicture?: string;
+  panNumber?: string;
+  phoneNumber: string;
+  dateOfBirth?: string;
   aadharNumber?: string;
+  panCardImage?: string;
   aadharImage?: string[];
+  storeId?: string | null;
+  profilePicture?: string;
+  storeName?: string | null;
   aadharCardImage?: string[];
   panCardNumber?: string | null;
-  panNumber?: string;
-  panCardImage?: string;
+  role: 'ADMIN' | 'EMPLOYEE' | 'STORE_MANAGER';
 }

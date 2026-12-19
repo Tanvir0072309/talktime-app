@@ -1,31 +1,48 @@
-import { useEffect, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useColorScheme } from 'nativewind';
-import { SkeletonBlock } from '@/components/feedback/SkeletonBlock';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { FlatList, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+
+import { notifyError } from '@/lib/toast';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
-import { notifyError } from '@/lib/toast';
+import { CommonHeader } from '@/components/common/CommonHeader';
 import { useDashboardSection } from '@/hooks/useDashboardSection';
+import { SkeletonBlock } from '@/components/feedback/SkeletonBlock';
+const ActionIcon = ({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof FontAwesome>['name'];
+  label: string;
+  onPress: () => void;
+}) => (
+  <Pressable onPress={onPress} className="items-center mx-2 active:opacity-90">
+    <View className="w-14 h-14 rounded-full bg-primary items-center justify-center">
+      <FontAwesome name={icon} size={24} color="#f0f0f0" />
+    </View>
+    <Text className="text-[11px] font-medium text-gray-900 dark:text-white mt-2 text-center">{label}</Text>
+  </Pressable>
+);
 
 interface Phone {
   id: number;
   brand: string;
   model: string;
-  basePrice?: number;
-  finalPurchasePrice?: number;
-  basePhoto?: string;
   photos?: string[];
+  basePrice?: number;
+  basePhoto?: string;
+  finalPurchasePrice?: number;
 }
 
 interface Sale {
   id: number;
-  customer?: { name: string };
   status: string;
   totalPrice?: number;
+  customer?: { name: string };
 }
 
 type EmployeeDashboardResponse = {
@@ -86,37 +103,20 @@ export default function EmployeeHome() {
   useEffect(() => {
     if (dashboard.error) {
       notifyError(dashboard.error, {
-        title: 'Dashboard Error',
         fallbackMessage: 'Error fetching dashboard data',
+        title: 'Dashboard Error',
       });
     }
   }, [dashboard.error]);
 
   const getCurrentDate = () => {
     const options: Intl.DateTimeFormatOptions = {
-      weekday: 'short',
-      month: 'short',
       day: 'numeric',
+      month: 'short',
+      weekday: 'short',
     };
     return new Date().toLocaleDateString('en-US', options);
   };
-
-  const ActionIcon = ({
-    icon,
-    label,
-    onPress,
-  }: {
-    icon: React.ComponentProps<typeof FontAwesome>['name'];
-    label: string;
-    onPress: () => void;
-  }) => (
-    <Pressable onPress={onPress} className="items-center mx-2 active:opacity-90">
-      <View className="w-14 h-14 rounded-full bg-primary items-center justify-center">
-        <FontAwesome name={icon} size={24} color="#f0f0f0" />
-      </View>
-      <Text className="text-[11px] font-medium text-gray-900 dark:text-white mt-2 text-center">{label}</Text>
-    </Pressable>
-  );
 
   const ItemCard = ({ item, type }: { item: Phone | Sale; type: 'old' | 'new' | 'sale' }) => {
     const handlePress = () => {
@@ -139,7 +139,11 @@ export default function EmployeeHome() {
               <Text className="text-xs font-bold text-violet-600 dark:text-violet-400">Sale</Text>
             </View>
           ) : phone.basePhoto || phone.photos?.[0] ? (
-            <Image source={{ uri: phone.basePhoto || phone.photos?.[0] }} className="w-full h-full" resizeMode="cover" />
+            <Image
+              source={{ uri: phone.basePhoto || phone.photos?.[0] }}
+              className="w-full h-full"
+              resizeMode="cover"
+            />
           ) : (
             <View className="w-full h-full items-center justify-center">
               <Text className="text-xs font-bold text-gray-500 dark:text-gray-500">Phone</Text>
@@ -211,7 +215,6 @@ export default function EmployeeHome() {
               <Text className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{totalOldPhones}</Text>
             </View>
           </View>
-        
         </View>
 
         <View className="px-4 pb-4">
@@ -229,11 +232,7 @@ export default function EmployeeHome() {
             <Text className="text-md font-semibold text-gray-900 dark:text-white mb-3">Quick Actions</Text>
             <View className="flex-row justify-around">
               <ActionIcon icon="mobile" label="New Phone" onPress={() => router.push('/(tabs)/newPhone')} />
-              <ActionIcon
-                icon="mobile-phone"
-                label="Old Phone"
-                onPress={() => router.push('/(tabs)/oldPhone')}
-              />
+              <ActionIcon icon="mobile-phone" label="Old Phone" onPress={() => router.push('/(tabs)/oldPhone')} />
               <ActionIcon icon="dollar" label="Sale" onPress={() => router.push('/(tabs)/sales')} />
               <ActionIcon icon="tasks" label="Actions" onPress={() => router.push('/settings/action-center' as any)} />
             </View>

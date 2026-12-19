@@ -5,12 +5,13 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import type { CampaignFilter } from '@/types/crm/campaign.types';
 
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 import { request } from '@/services/core/request';
+import { FormModal } from '@/components/common/FormModal';
 import campaignsService from '@/services/crm/campaigns.service';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { BrandSelector } from '@/components/common/BrandSelector';
 import { StoreSelector } from '@/components/common/StoreSelector';
-import { FormModal } from '@/components/common/FormModal';
-import { Button } from '@/components/ui/Button';
 
 type Props = {
   onApply: (filter: CampaignFilter) => void;
@@ -63,13 +64,13 @@ type PreviewCustomer = {
 };
 
 const PickerField = ({
+  enabled = true,
+  formatOptionLabel = formatLabel,
   label,
-  selectedValue,
   onValueChange,
   options,
   placeholder,
-  enabled = true,
-  formatOptionLabel = formatLabel,
+  selectedValue,
 }: {
   label: string;
   selectedValue: string;
@@ -80,9 +81,7 @@ const PickerField = ({
   formatOptionLabel?: (value: string) => string;
 }) => (
   <View className="mb-4">
-    <Text className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-      {label}
-    </Text>
+    <Text className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</Text>
     <View
       className={`overflow-hidden rounded-xl border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800 ${
         enabled ? '' : 'opacity-60'
@@ -98,12 +97,7 @@ const PickerField = ({
   </View>
 );
 
-export function FilterBuilder({
-  loading,
-  onApply,
-  selectedPreset,
-  submitLabel = 'Preview Recipients',
-}: Props) {
+export function FilterBuilder({ loading, onApply, selectedPreset, submitLabel = 'Preview Recipients' }: Props) {
   const { accessToken } = useAuth();
   const [modalVisible, setModalVisible] = useState(false);
   const [audienceType, setAudienceType] = useState<(typeof audienceTypes)[number]>('ALL');
@@ -124,15 +118,15 @@ export function FilterBuilder({
   const filter = useMemo<CampaignFilter>(
     () => ({
       audienceType,
+      leadBrands: leadBrand ? [leadBrand] : undefined,
+      leadModels: leadModel ? [leadModel] : undefined,
+      leadStatuses: leadStage ? [leadStage] : undefined,
+      maxLeadBudget: maxLeadBudget ? Number(maxLeadBudget) : undefined,
+      minLeadBudget: minLeadBudget ? Number(minLeadBudget) : undefined,
+      preferredPaymentBanks: preferredPaymentBank ? [preferredPaymentBank] : undefined,
       preferredPaymentMethods: preferredPaymentMethod
         ? ([preferredPaymentMethod] as CampaignFilter['preferredPaymentMethods'])
         : undefined,
-      preferredPaymentBanks: preferredPaymentBank ? [preferredPaymentBank] : undefined,
-      leadStatuses: leadStage ? [leadStage] : undefined,
-      leadBrands: leadBrand ? [leadBrand] : undefined,
-      leadModels: leadModel ? [leadModel] : undefined,
-      minLeadBudget: minLeadBudget ? Number(minLeadBudget) : undefined,
-      maxLeadBudget: maxLeadBudget ? Number(maxLeadBudget) : undefined,
       storeIds: selectedStoreId ? [Number(selectedStoreId)] : undefined,
     }),
     [
@@ -149,24 +143,26 @@ export function FilterBuilder({
   );
 
   useEffect(() => {
-    if (!selectedPreset) return;
-    setAudienceType(selectedPreset.audienceType || 'ALL');
-    setPreferredPaymentMethod(selectedPreset.preferredPaymentMethods?.[0] || '');
-    setLeadStage(selectedPreset.leadStatuses?.[0] || '');
-    setPreferredPaymentBank(selectedPreset.preferredPaymentBanks?.[0] || '');
-    setLeadBrand(selectedPreset.leadBrands?.[0] || '');
-    setLeadModel(selectedPreset.leadModels?.[0] || '');
-    setSelectedStoreId(selectedPreset.storeIds?.[0] ? String(selectedPreset.storeIds[0]) : '');
-    setMinLeadBudget(
-      selectedPreset.minLeadBudget !== undefined && selectedPreset.minLeadBudget !== null
-        ? String(selectedPreset.minLeadBudget)
-        : '',
-    );
-    setMaxLeadBudget(
-      selectedPreset.maxLeadBudget !== undefined && selectedPreset.maxLeadBudget !== null
-        ? String(selectedPreset.maxLeadBudget)
-        : '',
-    );
+    return scheduleAfterRender(() => {
+      if (!selectedPreset) return;
+      setAudienceType(selectedPreset.audienceType || 'ALL');
+      setPreferredPaymentMethod(selectedPreset.preferredPaymentMethods?.[0] || '');
+      setLeadStage(selectedPreset.leadStatuses?.[0] || '');
+      setPreferredPaymentBank(selectedPreset.preferredPaymentBanks?.[0] || '');
+      setLeadBrand(selectedPreset.leadBrands?.[0] || '');
+      setLeadModel(selectedPreset.leadModels?.[0] || '');
+      setSelectedStoreId(selectedPreset.storeIds?.[0] ? String(selectedPreset.storeIds[0]) : '');
+      setMinLeadBudget(
+        selectedPreset.minLeadBudget !== undefined && selectedPreset.minLeadBudget !== null
+          ? String(selectedPreset.minLeadBudget)
+          : '',
+      );
+      setMaxLeadBudget(
+        selectedPreset.maxLeadBudget !== undefined && selectedPreset.maxLeadBudget !== null
+          ? String(selectedPreset.maxLeadBudget)
+          : '',
+      );
+    });
   }, [selectedPreset]);
 
   useEffect(() => {
@@ -402,8 +398,8 @@ export function FilterBuilder({
             {audienceType === 'ALL'
               ? 'All selects all customers in the database, then applies the filters above.'
               : audienceType === 'NEW_LEADS'
-              ? 'New Leads targets contacts with active leads and no completed sales, then applies the filters above.'
-              : 'Existing Customers targets customers with completed sales, then applies the filters above.'}
+                ? 'New Leads targets contacts with active leads and no completed sales, then applies the filters above.'
+                : 'Existing Customers targets customers with completed sales, then applies the filters above.'}
           </Text>
         </View>
 
@@ -419,9 +415,7 @@ export function FilterBuilder({
           </Text>
           {!previewLoading && previewCustomers.length > 0 && (
             <View className="mt-2">
-              <Text className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-                Preview Recipients
-              </Text>
+              <Text className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">Preview Recipients</Text>
               {previewCustomers.map(customer => (
                 <Text key={customer.id} className="mt-1 text-xs text-violet-900 dark:text-violet-100">
                   {[customer.name, customer.city, customer.phoneNumber].filter(Boolean).join(' • ')}

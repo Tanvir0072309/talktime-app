@@ -3,9 +3,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
-import { EmployeeSelector } from '@/components/common/EmployeeSelector';
-import { StoreSelector } from '@/components/common/StoreSelector';
 import { LEAD_SOURCE_VALUES } from '@/constants/crm/leadSources';
+import { StoreSelector } from '@/components/common/StoreSelector';
+import { EmployeeSelector } from '@/components/common/EmployeeSelector';
 
 type FilterParams = {
   brand?: string;
@@ -148,7 +148,9 @@ export default function CRMDashboardFiltersPage() {
               onPress={() => setSource(s)}
               className={`mr-2 mb-2 px-3 py-2 rounded-lg ${source === s ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'}`}
             >
-              <Text className={`${source === s ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}>
+              <Text
+                className={`${source === s ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}
+              >
                 {s ? s.replaceAll('_', ' ') : 'ALL'}
               </Text>
             </Pressable>

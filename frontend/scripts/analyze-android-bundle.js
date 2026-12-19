@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-env node */
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -81,7 +82,7 @@ const pairs = jsFiles
     const mapFile = `${jsFile}.map`;
     const hasMap = mapFiles.has(mapFile);
     const size = fs.statSync(jsFile).size;
-    return { jsFile, mapFile, hasMap, size };
+    return { hasMap, jsFile, mapFile, size };
   })
   .sort((a, b) => b.size - a.size);
 
@@ -93,9 +94,9 @@ for (const p of pairs) {
 const target = readableBundle.jsFile.startsWith(BUNDLE_ROOT)
   ? pairs.find(p => p.hasMap)
   : {
+      hasMap: true,
       jsFile: readableBundle.jsFile,
       mapFile: readableBundle.mapFile,
-      hasMap: true,
       size: fs.statSync(readableBundle.jsFile).size,
     };
 
@@ -115,21 +116,19 @@ if (!fs.existsSync(explorerBin)) {
 }
 
 console.log(`\nRunning source-map-explorer on ${path.basename(target.jsFile)} ...`);
-const jsonResult = spawnSync(
-  explorerBin,
-  [target.jsFile, target.mapFile, '--json', reportJson, '--no-border-checks'],
-  { stdio: 'inherit', shell: process.platform === 'win32' },
-);
+const jsonResult = spawnSync(explorerBin, [target.jsFile, target.mapFile, '--json', reportJson, '--no-border-checks'], {
+  shell: process.platform === 'win32',
+  stdio: 'inherit',
+});
 
 if (jsonResult.status !== 0) {
   process.exit(jsonResult.status || 1);
 }
 
-const htmlResult = spawnSync(
-  explorerBin,
-  [target.jsFile, target.mapFile, '--html', reportHtml, '--no-border-checks'],
-  { stdio: 'inherit', shell: process.platform === 'win32' },
-);
+const htmlResult = spawnSync(explorerBin, [target.jsFile, target.mapFile, '--html', reportHtml, '--no-border-checks'], {
+  shell: process.platform === 'win32',
+  stdio: 'inherit',
+});
 
 if (htmlResult.status !== 0) {
   process.exit(htmlResult.status || 1);

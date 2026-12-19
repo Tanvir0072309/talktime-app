@@ -1,21 +1,33 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { Campaign, CampaignFilter } from '@/types/crm/campaign.types';
 
 import { useAuth } from '@/context/AuthContext';
-import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
-import { FilterBuilder } from '@/components/crm/FilterBuilder';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import campaignsService from '@/services/crm/campaigns.service';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { FilterBuilder } from '@/components/crm/FilterBuilder';
+import campaignsService from '@/services/crm/campaigns.service';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 export default function CampaignProfileScreen() {
   const recipientStatusFilters = ['ALL', 'PENDING', 'SENT', 'DELIVERED', 'READ', 'FAILED'] as const;
-  const leadStageFilters = ['ALL', 'NEW_LEAD', 'CONTACTED', 'INTERESTED', 'QUALIFIED', 'PROPOSAL_SENT', 'WON', 'LOST'] as const;
+  const leadStageFilters = [
+    'ALL',
+    'NEW_LEAD',
+    'CONTACTED',
+    'INTERESTED',
+    'QUALIFIED',
+    'PROPOSAL_SENT',
+    'WON',
+    'LOST',
+  ] as const;
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { accessToken } = useAuth();
@@ -27,8 +39,7 @@ export default function CampaignProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
-  const [recipientStatusFilter, setRecipientStatusFilter] =
-    useState<(typeof recipientStatusFilters)[number]>('ALL');
+  const [recipientStatusFilter, setRecipientStatusFilter] = useState<(typeof recipientStatusFilters)[number]>('ALL');
   const [leadStageFilter, setLeadStageFilter] = useState<(typeof leadStageFilters)[number]>('ALL');
 
   const getRecipientStatusClasses = (status?: string) => {
@@ -52,7 +63,7 @@ export default function CampaignProfileScreen() {
       ?.map(recipient => {
         const filteredLeads =
           recipient.customer?.leads?.filter(lead =>
-            leadStageFilter === 'ALL' ? true : lead.pipelineStage === leadStageFilter
+            leadStageFilter === 'ALL' ? true : lead.pipelineStage === leadStageFilter,
           ) || [];
 
         return {
@@ -70,8 +81,7 @@ export default function CampaignProfileScreen() {
           recipientStatusFilter === 'ALL'
             ? true
             : (recipient.deliveryStatus || recipient.status) === recipientStatusFilter;
-        const matchesLeadStage =
-          leadStageFilter === 'ALL' ? true : (recipient.customer?.leads?.length || 0) > 0;
+        const matchesLeadStage = leadStageFilter === 'ALL' ? true : (recipient.customer?.leads?.length || 0) > 0;
         return matchesRecipientStatus && matchesLeadStage;
       }) || [];
 
@@ -92,9 +102,12 @@ export default function CampaignProfileScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    void load();
-  }, [id, accessToken]);
+    return scheduleAfterRender(() => {
+      void loadEvent();
+    });
+  }, [id, accessToken, loadEvent]);
 
   useEffect(() => {
     if (campaign?.status !== 'SENDING') {
@@ -102,11 +115,11 @@ export default function CampaignProfileScreen() {
     }
 
     const timer = setInterval(() => {
-      void load();
+      void loadEvent();
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [campaign?.status, id, accessToken]);
+  }, [campaign?.status, id, accessToken, loadEvent]);
 
   const save = async () => {
     if (!accessToken || !id) return;
@@ -148,7 +161,9 @@ export default function CampaignProfileScreen() {
       } else {
         await campaignsService.send(id, { accessToken });
       }
-      notifySuccess(whatsapp ? 'WhatsApp queue started. Delivery updates are running in simulated mode.' : 'Campaign sent');
+      notifySuccess(
+        whatsapp ? 'WhatsApp queue started. Delivery updates are running in simulated mode.' : 'Campaign sent',
+      );
       await load();
     } catch (error) {
       notifyError(error, { title: 'Failed to send campaign' });
@@ -253,9 +268,7 @@ export default function CampaignProfileScreen() {
                       variant="outline"
                       size="small"
                       onPress={() =>
-                        router.push(
-                          `/(tabs)/sales/templates/TemplateProfile?id=${campaign.messageTemplate?.id}` as any
-                        )
+                        router.push(`/(tabs)/sales/templates/TemplateProfile?id=${campaign.messageTemplate?.id}` as any)
                       }
                     />
                   </View>
@@ -314,7 +327,13 @@ export default function CampaignProfileScreen() {
                   <Button title="Send" icon="send" variant="primary" size="small" onPress={() => send(false)} />
                 </View>
                 <View className="flex-1">
-                  <Button title="Send WhatsApp" icon="comment" variant="success" size="small" onPress={() => send(true)} />
+                  <Button
+                    title="Send WhatsApp"
+                    icon="comment"
+                    variant="success"
+                    size="small"
+                    onPress={() => send(true)}
+                  />
                 </View>
               </View>
             </View>
@@ -322,7 +341,9 @@ export default function CampaignProfileScreen() {
             <FilterBuilder onApply={addFiltered} loading={adding} />
 
             <View className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-200 dark:border-gray-800 mt-4">
-              <Text className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Affected Leads & Customers</Text>
+              <Text className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+                Affected Leads & Customers
+              </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
                 <View className="flex-row">
                   {recipientStatusFilters.map(status => {
@@ -339,9 +360,7 @@ export default function CampaignProfileScreen() {
                       >
                         <Text
                           className={`text-[11px] font-semibold ${
-                            active
-                              ? 'text-violet-800 dark:text-violet-300'
-                              : 'text-gray-600 dark:text-gray-300'
+                            active ? 'text-violet-800 dark:text-violet-300' : 'text-gray-600 dark:text-gray-300'
                           }`}
                         >
                           {status.replaceAll('_', ' ')}
@@ -367,9 +386,7 @@ export default function CampaignProfileScreen() {
                       >
                         <Text
                           className={`text-[11px] font-semibold ${
-                            active
-                              ? 'text-amber-800 dark:text-amber-300'
-                              : 'text-gray-600 dark:text-gray-300'
+                            active ? 'text-amber-800 dark:text-amber-300' : 'text-gray-600 dark:text-gray-300'
                           }`}
                         >
                           {stage.replaceAll('_', ' ')}
@@ -443,7 +460,7 @@ export default function CampaignProfileScreen() {
                       <View className="items-end">
                         <Text
                           className={`rounded-full px-2 py-1 text-[10px] font-semibold ${getRecipientStatusClasses(
-                            recipient.deliveryStatus || recipient.status
+                            recipient.deliveryStatus || recipient.status,
                           )}`}
                         >
                           {recipient.deliveryStatus || recipient.status}
@@ -473,7 +490,8 @@ export default function CampaignProfileScreen() {
                               </View>
                               <View className="flex-1">
                                 <Text className="text-xs font-semibold text-gray-900 dark:text-white">
-                                  {[lead.brand, lead.model, lead.color].filter(Boolean).join(' • ') || `Lead #${lead.id}`}
+                                  {[lead.brand, lead.model, lead.color].filter(Boolean).join(' • ') ||
+                                    `Lead #${lead.id}`}
                                 </Text>
                                 <View className="mt-1 flex-row flex-wrap items-center">
                                   {!!lead.pipelineStage && (

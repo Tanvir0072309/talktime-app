@@ -22,18 +22,18 @@ export const LEAD_IMPORT_PROVIDER_OPTIONS: {
   value: LeadImportProvider;
 }[] = [
   {
+    description: 'Use your current CSV, Excel, or JSON columns.',
     label: 'Generic File',
     value: 'GENERIC',
-    description: 'Use your current CSV, Excel, or JSON columns.',
   },
   {
+    description: 'Maps common Google Ads lead export columns automatically.',
     label: 'Google Leads',
     value: 'GOOGLE_LEADS',
-    description: 'Maps common Google Ads lead export columns automatically.',
   },
   {
+    description: 'Maps common Meta/Facebook lead export columns automatically.',
     label: 'Facebook Meta Leads',
     value: 'FACEBOOK_META_LEADS',
-    description: 'Maps common Meta/Facebook lead export columns automatically.',
   },
 ];

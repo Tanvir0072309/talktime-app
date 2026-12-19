@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { templateService } from '../services/crm/templateService';
+import { scheduleTemplateApproval } from '../services/whatsappSimulatorService';
 import {
   successResponse,
   createdResponse,
@@ -12,7 +13,6 @@ import {
   unauthorizedResponse,
 } from '../utils/apiResponse';
 import { buildExportPayload } from '../utils/exportFile';
-import { scheduleTemplateApproval } from '../services/whatsappSimulatorService';
 
 /**
  * Create a new message template
@@ -230,7 +230,13 @@ export const submitTemplateForApproval = async (req: Request, res: Response): Pr
       'Template submitted for approval. Note: Actual submission to Meta API will be processed by the worker.'
     );
   } catch (error) {
-    errorResponse(res, 'Failed to submit template for approval', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to submit template for approval',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };
 
@@ -336,7 +342,11 @@ export const exportTemplates = async (req: Request, res: Response): Promise<void
     };
 
     const scopedStoreId =
-      req.user?.role === 'ADMIN' ? (storeId ? Number(storeId) : undefined) : req.user?.storeId ?? undefined;
+      req.user?.role === 'ADMIN'
+        ? storeId
+          ? Number(storeId)
+          : undefined
+        : (req.user?.storeId ?? undefined);
 
     const templates = await templateService.list({
       page: 1,
@@ -346,7 +356,7 @@ export const exportTemplates = async (req: Request, res: Response): Promise<void
       search: search?.trim() || undefined,
     });
 
-    const rows = templates.templates.map(item => ({
+    const rows = templates.templates.map((item) => ({
       templateId: item.id,
       name: item.name,
       displayName: item.displayName,
@@ -360,7 +370,11 @@ export const exportTemplates = async (req: Request, res: Response): Promise<void
       updatedAt: new Date(item.updatedAt).toISOString(),
     }));
 
-    successResponse(res, buildExportPayload(rows, format, 'templates-export'), 'Templates exported successfully');
+    successResponse(
+      res,
+      buildExportPayload(rows, format, 'templates-export'),
+      'Templates exported successfully'
+    );
   } catch (error) {
     errorResponse(res, 'Failed to export templates', 500, 'INTERNAL_ERROR', error as Error);
   }

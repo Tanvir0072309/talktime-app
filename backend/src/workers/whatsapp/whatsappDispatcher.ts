@@ -222,10 +222,9 @@ export async function dispatchWhatsAppMessages(): Promise<BatchSendResult> {
   // Group messages by storeId
   const messagesByStore = new Map<number, QueuedMessage[]>();
   for (const msg of messages) {
-    if (!messagesByStore.has(msg.storeId)) {
-      messagesByStore.set(msg.storeId, []);
-    }
-    messagesByStore.get(msg.storeId)!.push(msg);
+    const queue = messagesByStore.get(msg.storeId) ?? [];
+    queue.push(msg);
+    messagesByStore.set(msg.storeId, queue);
   }
 
   const result: BatchSendResult = {
@@ -258,10 +257,9 @@ export async function dispatchWhatsAppMessages(): Promise<BatchSendResult> {
         });
 
         if (msg.campaignId) {
-          if (!campaignUpdates.has(msg.campaignId)) {
-            campaignUpdates.set(msg.campaignId, { sent: 0, failed: 0 });
-          }
-          campaignUpdates.get(msg.campaignId)!.failed++;
+          const counts = campaignUpdates.get(msg.campaignId) ?? { sent: 0, failed: 0 };
+          counts.failed++;
+          campaignUpdates.set(msg.campaignId, counts);
         }
       }
       continue;
@@ -285,14 +283,20 @@ export async function dispatchWhatsAppMessages(): Promise<BatchSendResult> {
         if (sendResult.success) {
           await updateMessageStatus(msg.logId, true, sendResult.messageId);
           result.sent++;
-          console.info(`✅ WhatsApp sent to ${msg.phoneNumber.slice(-4)} (ID: ${sendResult.messageId})`);
+          console.info(
+            `✅ WhatsApp sent to ${msg.phoneNumber.slice(-4)} (ID: ${sendResult.messageId})`
+          );
 
           if (msg.campaignId) {
-            await updateCampaignRecipient(msg.campaignId, msg.customerId, true, sendResult.messageId);
-            if (!campaignUpdates.has(msg.campaignId)) {
-              campaignUpdates.set(msg.campaignId, { sent: 0, failed: 0 });
-            }
-            campaignUpdates.get(msg.campaignId)!.sent++;
+            await updateCampaignRecipient(
+              msg.campaignId,
+              msg.customerId,
+              true,
+              sendResult.messageId
+            );
+            const counts = campaignUpdates.get(msg.campaignId) ?? { sent: 0, failed: 0 };
+            counts.sent++;
+            campaignUpdates.set(msg.campaignId, counts);
           }
         } else {
           const errorMsg = sendResult.error?.message || 'Unknown error';
@@ -303,15 +307,23 @@ export async function dispatchWhatsAppMessages(): Promise<BatchSendResult> {
             console.warn(`⚠️ WhatsApp failed (will retry): ${errorMsg}`);
           } else {
             result.failed++;
-            result.errors.push({ logId: msg.logId, error: sendResult.error! });
+            result.errors.push({
+              logId: msg.logId,
+              error: sendResult.error ?? { code: 0, message: errorMsg, isRecoverable: false },
+            });
             console.error(`❌ WhatsApp failed: ${errorMsg}`);
 
             if (msg.campaignId) {
-              await updateCampaignRecipient(msg.campaignId, msg.customerId, false, undefined, errorMsg);
-              if (!campaignUpdates.has(msg.campaignId)) {
-                campaignUpdates.set(msg.campaignId, { sent: 0, failed: 0 });
-              }
-              campaignUpdates.get(msg.campaignId)!.failed++;
+              await updateCampaignRecipient(
+                msg.campaignId,
+                msg.customerId,
+                false,
+                undefined,
+                errorMsg
+              );
+              const counts = campaignUpdates.get(msg.campaignId) ?? { sent: 0, failed: 0 };
+              counts.failed++;
+              campaignUpdates.set(msg.campaignId, counts);
             }
           }
         }

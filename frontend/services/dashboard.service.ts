@@ -1,16 +1,11 @@
-import { createCrudService } from '@/services/core/request';
 import type { RequestOptions } from '@/services/core/types';
+
+import { createCrudService } from '@/services/core/request';
 
 const crud = createCrudService('Dashboard request failed');
 const DASHBOARD_TTL_MS = 60 * 1000;
 
-export type AdminDashboardInclude =
-  | 'kpis'
-  | 'analytics'
-  | 'recentSales'
-  | 'inventory'
-  | 'tasks'
-  | 'discountRequests';
+export type AdminDashboardInclude = 'kpis' | 'analytics' | 'recentSales' | 'inventory' | 'tasks' | 'discountRequests';
 
 type AdminDashboardQuery = {
   include?: AdminDashboardInclude[];
@@ -43,36 +38,9 @@ const buildDashboardParams = (query?: AdminDashboardQuery) => ({
 
 const dashboardService = {
   ...crud,
-  getSalesSummary: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/salesAnalytics/summary', { params }, {
-      ...(options || {}),
-      context: { action: 'Load sales summary failed', endpoint: '/salesAnalytics/summary' },
-    }),
-  getSalesTrends: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/salesAnalytics/trends', { params }, {
-      ...(options || {}),
-      context: { action: 'Load sales trends failed', endpoint: '/salesAnalytics/trends' },
-    }),
-  getSalesByMonth: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/salesAnalytics/by-month', { params }, {
-      ...(options || {}),
-      context: { action: 'Load monthly sales failed', endpoint: '/salesAnalytics/by-month' },
-    }),
-  getLowStockNewPhones: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/newPhones/low-stock', { params }, {
-      ...(options || {}),
-      context: { action: 'Load low stock data failed', endpoint: '/newPhones/low-stock' },
-    }),
-  getOldPhoneLiveStatus: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/oldPhones/live-status', { params }, {
-      ...(options || {}),
-      context: { action: 'Load old phone status failed', endpoint: '/oldPhones/live-status' },
-    }),
-  getOldPhonesByBrand: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/oldPhones/by-brand', { params }, {
-      ...(options || {}),
-      context: { action: 'Load phones by brand failed', endpoint: '/oldPhones/by-brand' },
-    }),
+  clearAdminDashboardCache: () => {
+    dashboardCache.clear();
+  },
   getAdminDashboard: <TResponse = any>(
     query?: AdminDashboardQuery,
     options?: RequestOptions & { forceRefresh?: boolean },
@@ -89,14 +57,18 @@ const dashboardService = {
     }
 
     const requestPromise = crud
-      .get<TResponse>('/dashboard/admin', {
-        params: buildDashboardParams(query),
-        headers: cached?.etag ? { 'If-None-Match': cached.etag } : undefined,
-        validateStatus: (status) => status === 200 || status === 304,
-      }, {
-        ...(options || {}),
-        context: { action: 'Load admin dashboard failed', endpoint: '/dashboard/admin' },
-      })
+      .get<TResponse>(
+        '/dashboard/admin',
+        {
+          headers: cached?.etag ? { 'If-None-Match': cached.etag } : undefined,
+          params: buildDashboardParams(query),
+          validateStatus: status => status === 200 || status === 304,
+        },
+        {
+          ...(options || {}),
+          context: { action: 'Load admin dashboard failed', endpoint: '/dashboard/admin' },
+        },
+      )
       .then((response: any) => {
         if (response.status === 304 && cached?.data) {
           dashboardCache.set(key, {
@@ -124,12 +96,63 @@ const dashboardService = {
         });
       });
 
-    dashboardCache.set(key, { ...cached, inFlight: requestPromise, expiresAt: now + DASHBOARD_TTL_MS });
+    dashboardCache.set(key, { ...cached, expiresAt: now + DASHBOARD_TTL_MS, inFlight: requestPromise });
     return requestPromise;
   },
-  clearAdminDashboardCache: () => {
-    dashboardCache.clear();
-  },
+  getLowStockNewPhones: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/newPhones/low-stock',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load low stock data failed', endpoint: '/newPhones/low-stock' },
+      },
+    ),
+  getOldPhoneLiveStatus: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/oldPhones/live-status',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load old phone status failed', endpoint: '/oldPhones/live-status' },
+      },
+    ),
+  getOldPhonesByBrand: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/oldPhones/by-brand',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load phones by brand failed', endpoint: '/oldPhones/by-brand' },
+      },
+    ),
+  getSalesByMonth: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/salesAnalytics/by-month',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load monthly sales failed', endpoint: '/salesAnalytics/by-month' },
+      },
+    ),
+  getSalesSummary: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/salesAnalytics/summary',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load sales summary failed', endpoint: '/salesAnalytics/summary' },
+      },
+    ),
+  getSalesTrends: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/salesAnalytics/trends',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load sales trends failed', endpoint: '/salesAnalytics/trends' },
+      },
+    ),
 };
 
 export default dashboardService;

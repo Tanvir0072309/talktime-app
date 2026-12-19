@@ -10,27 +10,43 @@ const inventoryWorkflowService = {
       ...(options || {}),
       context: { action: 'Create reservation failed', endpoint: '/inventory-workflows/reservations' },
     }),
-  listReservations: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/inventory-workflows/reservations', { params }, {
-      ...(options || {}),
-      context: { action: 'Load reservations failed', endpoint: '/inventory-workflows/reservations' },
-    }),
-  updateReservationStatus: <TResponse = any>(id: number | string, payload: Record<string, unknown>, options?: RequestOptions) =>
-    crud.patch<TResponse>(`/inventory-workflows/reservations/${id}/status`, payload, undefined, {
-      ...(options || {}),
-      context: { action: 'Update reservation failed', endpoint: `/inventory-workflows/reservations/${id}/status` },
-    }),
   createWaitlist: <TResponse = any>(payload: Record<string, unknown>, options?: RequestOptions) =>
     crud.post<TResponse>('/inventory-workflows/waitlists', payload, undefined, {
       ...(options || {}),
       context: { action: 'Create waitlist failed', endpoint: '/inventory-workflows/waitlists' },
     }),
+  listReservations: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/inventory-workflows/reservations',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load reservations failed', endpoint: '/inventory-workflows/reservations' },
+      },
+    ),
   listWaitlists: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/inventory-workflows/waitlists', { params }, {
+    crud.get<TResponse>(
+      '/inventory-workflows/waitlists',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load waitlist failed', endpoint: '/inventory-workflows/waitlists' },
+      },
+    ),
+  updateReservationStatus: <TResponse = any>(
+    id: number | string,
+    payload: Record<string, unknown>,
+    options?: RequestOptions,
+  ) =>
+    crud.patch<TResponse>(`/inventory-workflows/reservations/${id}/status`, payload, undefined, {
       ...(options || {}),
-      context: { action: 'Load waitlist failed', endpoint: '/inventory-workflows/waitlists' },
+      context: { action: 'Update reservation failed', endpoint: `/inventory-workflows/reservations/${id}/status` },
     }),
-  updateWaitlistStatus: <TResponse = any>(id: number | string, payload: Record<string, unknown>, options?: RequestOptions) =>
+  updateWaitlistStatus: <TResponse = any>(
+    id: number | string,
+    payload: Record<string, unknown>,
+    options?: RequestOptions,
+  ) =>
     crud.patch<TResponse>(`/inventory-workflows/waitlists/${id}/status`, payload, undefined, {
       ...(options || {}),
       context: { action: 'Update waitlist failed', endpoint: `/inventory-workflows/waitlists/${id}/status` },

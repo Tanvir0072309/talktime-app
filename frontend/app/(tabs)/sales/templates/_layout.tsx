@@ -7,17 +7,17 @@ export default function TemplatesLayout() {
   return (
     <Stack
       screenOptions={{
-        headerTitleAlign: 'left',
+        contentStyle: {
+          backgroundColor: colorScheme === 'dark' ? '#020617' : '#f9fafb',
+        },
         headerShown: true,
         headerStyle: {
           backgroundColor: colorScheme === 'dark' ? '#0f172a' : '#f9fafb',
         },
         headerTintColor: colorScheme === 'dark' ? '#fff' : '#111827',
+        headerTitleAlign: 'left',
         headerTitleStyle: {
           fontWeight: '600',
-        },
-        contentStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#020617' : '#f9fafb',
         },
       }}
     >

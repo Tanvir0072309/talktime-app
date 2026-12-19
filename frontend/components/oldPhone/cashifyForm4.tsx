@@ -1,32 +1,34 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, useColorScheme } from 'react-native';
-import { Card, OptionTile } from '@/components/ui/Kit'; // ⬅️ import OptionTile from Kit
+
 import type { OldPhoneFormData } from '@/types/oldPhone.types';
+
+import { Card, OptionTile } from '@/components/ui/Kit'; // ⬅️ import OptionTile from Kit
 
 /* ------------------------------ Images ------------------------------ */
 const IMAGES = {
-  'Front-Camera': require('@/assets/images/form4/Front-Camera.png'),
-  'Back-Camera': require('@/assets/images/form4/Back-Camera.png'),
-  'Camera-Glass': require('@/assets/images/form4/Camera-Glass.png'),
-  'Face-Sensor': require('@/assets/images/form4/Face-Sensor.png'),
-
-  'Volume-Button': require('@/assets/images/form4/Volume-Button.png'),
-  'Power-Button': require('@/assets/images/form4/Power-Button.png'),
-  'Silent-Button': require('@/assets/images/form4/Silent-Button.png'),
-  Vibration: require('@/assets/images/form4/Vibration.png'),
-
-  Wifi: require('@/assets/images/form4/Wifi.png'),
-  Bluetooth: require('@/assets/images/form4/Bluetooth.png'),
-
-  'Faulty-Battery': require('@/assets/images/form4/Faulty-Battery.png'),
-  'Charging-Port': require('@/assets/images/form4/Charging-Port.png'),
-
-  'Speaker-Fault': require('@/assets/images/form4/Speaker-Fault.png'),
   'Audio-Receiver': require('@/assets/images/form4/Audio-Receiver.png'),
+  'Back-Camera': require('@/assets/images/form4/Back-Camera.png'),
+  Bluetooth: require('@/assets/images/form4/Bluetooth.png'),
+  'Camera-Glass': require('@/assets/images/form4/Camera-Glass.png'),
+
+  'Charging-Port': require('@/assets/images/form4/Charging-Port.png'),
+  'Face-Sensor': require('@/assets/images/form4/Face-Sensor.png'),
+  'Faulty-Battery': require('@/assets/images/form4/Faulty-Battery.png'),
+  'Fingerprint-Sensor': require('@/assets/images/form4/Fingerprint-Sensor.png'),
+
+  'Front-Camera': require('@/assets/images/form4/Front-Camera.png'),
   Mic: require('@/assets/images/form4/Mic.png'),
 
-  'Fingerprint-Sensor': require('@/assets/images/form4/Fingerprint-Sensor.png'),
+  'Power-Button': require('@/assets/images/form4/Power-Button.png'),
   'Proximity-Sensor': require('@/assets/images/form4/Proximity-Sensor.png'),
+
+  'Silent-Button': require('@/assets/images/form4/Silent-Button.png'),
+  'Speaker-Fault': require('@/assets/images/form4/Speaker-Fault.png'),
+  Vibration: require('@/assets/images/form4/Vibration.png'),
+
+  'Volume-Button': require('@/assets/images/form4/Volume-Button.png'),
+  Wifi: require('@/assets/images/form4/Wifi.png'),
 } as const;
 
 type ImageKey = keyof typeof IMAGES;
@@ -38,57 +40,57 @@ const categories: {
   issues: { label: string; image: ImageKey }[];
 }[] = [
   {
-    title: 'Camera & Display',
     description: 'Camera functionality and visual components',
     issues: [
-      { label: 'Front camera not working', image: 'Front-Camera' },
-      { label: 'Back camera not working', image: 'Back-Camera' },
-      { label: 'Camera glass broken', image: 'Camera-Glass' },
-      { label: 'Face sensor not working', image: 'Face-Sensor' },
+      { image: 'Front-Camera', label: 'Front camera not working' },
+      { image: 'Back-Camera', label: 'Back camera not working' },
+      { image: 'Camera-Glass', label: 'Camera glass broken' },
+      { image: 'Face-Sensor', label: 'Face sensor not working' },
     ],
+    title: 'Camera & Display',
   },
   {
-    title: 'Hardware Controls',
     description: 'Physical buttons and controls',
     issues: [
-      { label: 'Volume button not working', image: 'Volume-Button' },
-      { label: 'Power button not working', image: 'Power-Button' },
-      { label: 'Silent button not working', image: 'Silent-Button' },
-      { label: 'Vibration not working', image: 'Vibration' },
+      { image: 'Volume-Button', label: 'Volume button not working' },
+      { image: 'Power-Button', label: 'Power button not working' },
+      { image: 'Silent-Button', label: 'Silent button not working' },
+      { image: 'Vibration', label: 'Vibration not working' },
     ],
+    title: 'Hardware Controls',
   },
   {
-    title: 'Connectivity',
     description: 'Wireless and network features',
     issues: [
-      { label: 'Wifi not working', image: 'Wifi' },
-      { label: 'Bluetooth not working', image: 'Bluetooth' },
+      { image: 'Wifi', label: 'Wifi not working' },
+      { image: 'Bluetooth', label: 'Bluetooth not working' },
     ],
+    title: 'Connectivity',
   },
   {
-    title: 'Power & Charging',
     description: 'Battery and charging functionality',
     issues: [
-      { label: 'Faulty battery', image: 'Faulty-Battery' },
-      { label: 'Charging port not working', image: 'Charging-Port' },
+      { image: 'Faulty-Battery', label: 'Faulty battery' },
+      { image: 'Charging-Port', label: 'Charging port not working' },
     ],
+    title: 'Power & Charging',
   },
   {
-    title: 'Audio & Sound',
     description: 'Sound input and output components',
     issues: [
-      { label: 'Speaker fault', image: 'Speaker-Fault' },
-      { label: 'Audio receiver not working', image: 'Audio-Receiver' },
-      { label: 'Mic not working', image: 'Mic' },
+      { image: 'Speaker-Fault', label: 'Speaker fault' },
+      { image: 'Audio-Receiver', label: 'Audio receiver not working' },
+      { image: 'Mic', label: 'Mic not working' },
     ],
+    title: 'Audio & Sound',
   },
   {
-    title: 'Sensors & Security',
     description: 'Biometric and proximity sensors',
     issues: [
-      { label: 'Fingerprint sensor not working', image: 'Fingerprint-Sensor' },
-      { label: 'Proximity sensor not working', image: 'Proximity-Sensor' },
+      { image: 'Fingerprint-Sensor', label: 'Fingerprint sensor not working' },
+      { image: 'Proximity-Sensor', label: 'Proximity sensor not working' },
     ],
+    title: 'Sensors & Security',
   },
 ];
 
@@ -96,10 +98,10 @@ const allIssues = categories.flatMap(c => c.issues.map(i => i.label));
 
 /* ------------------------------ Section header ------------------------------ */
 function SectionHeader({
-  title,
   description,
   issueCount,
   selectedCount,
+  title,
 }: {
   title: string;
   description: string;
@@ -130,7 +132,7 @@ function SectionHeader({
 }
 
 /* ------------------------------ Overall progress ------------------------------ */
-function OverallProgress({ totalIssues, selectedIssues }: { totalIssues: number; selectedIssues: number }) {
+function OverallProgress({ selectedIssues, totalIssues }: { totalIssues: number; selectedIssues: number }) {
   const percentage = totalIssues > 0 ? (selectedIssues / totalIssues) * 100 : 0;
   const severity = selectedIssues === 0 ? 'good' : selectedIssues <= 3 ? 'fair' : 'poor';
   const barColor = severity === 'good' ? '#10b981' : severity === 'fair' ? '#f59e0b' : '#ef4444';
@@ -138,14 +140,14 @@ function OverallProgress({ totalIssues, selectedIssues }: { totalIssues: number;
     severity === 'good'
       ? 'bg-emerald-100 dark:bg-emerald-900/20'
       : severity === 'fair'
-      ? 'bg-amber-100 dark:bg-amber-900/20'
-      : 'bg-red-100 dark:bg-red-900/20';
+        ? 'bg-amber-100 dark:bg-amber-900/20'
+        : 'bg-red-100 dark:bg-red-900/20';
   const chipText =
     severity === 'good'
       ? 'text-emerald-700 dark:text-emerald-300'
       : severity === 'fair'
-      ? 'text-amber-700 dark:text-amber-300'
-      : 'text-red-700 dark:text-red-300';
+        ? 'text-amber-700 dark:text-amber-300'
+        : 'text-red-700 dark:text-red-300';
   const label = severity === 'good' ? 'Excellent' : severity === 'fair' ? 'Fair' : 'Poor';
 
   return (
@@ -162,7 +164,7 @@ function OverallProgress({ totalIssues, selectedIssues }: { totalIssues: number;
         </View>
       </View>
       <View className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-[10px] overflow-hidden">
-        <View style={{ width: `${percentage}%`, height: '100%', borderRadius: 999, backgroundColor: barColor }} />
+        <View style={{ backgroundColor: barColor, borderRadius: 999, height: '100%', width: `${percentage}%` }} />
       </View>
     </View>
   );
@@ -170,14 +172,14 @@ function OverallProgress({ totalIssues, selectedIssues }: { totalIssues: number;
 
 /* ------------------------------ Main ------------------------------ */
 export default function Form4Step({
-  value,
   setField,
+  value,
 }: {
   value: OldPhoneFormData;
   setField: (field: string, value: any) => void;
 }) {
   const [state, setState] = useState((value.cashifyForm4 as unknown as Record<string, boolean>) || {});
-  const colorScheme = useColorScheme();
+  useColorScheme();
 
   const mirrorToParent = (next: Record<string, boolean>) => {
     setState(next);
@@ -287,7 +289,7 @@ export default function Form4Step({
                         onPress={() => toggle(issue)}
                         accessibilityLabel={`Remove "${issue}" issue`}
                         className="pl-1"
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        hitSlop={{ bottom: 10, left: 10, right: 10, top: 10 }}
                       >
                         <Text className="text-[12px] text-blue-700 dark:text-blue-300">Remove</Text>
                       </Pressable>

@@ -40,3 +40,18 @@ yarn-error.*
 expo-env.d.ts
 # @end expo-cli
 .env
+
+# Local developer state
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.kilo/worktrees/
+coverage/
+*.tsbuildinfo
+*.log
+*.pem
+*.p12
+*.jks
+*.keystore

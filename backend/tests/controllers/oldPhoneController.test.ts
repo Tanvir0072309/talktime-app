@@ -11,6 +11,10 @@ import {
   sampleCustomer,
 } from '../utils/testHelpers';
 
+jest.mock('../../src/services/adminTaskService', () => ({
+  createAdminTask: jest.fn(),
+  resolveTaskByRelatedEntity: jest.fn(),
+}));
 // Mock notification factory
 jest.mock('../../src/workers/notifications/notificationFactory', () => ({
   notify: jest.fn().mockResolvedValue(true),
@@ -25,6 +29,8 @@ const sampleOldPhone = (overrides = {}) => ({
   purchasePrice: 25000,
   sellingPrice: 30000,
   purchaseStatus: 'PENDING',
+  addedById: 1,
+  addedBy: sampleUser(),
   isPurchased: false,
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -37,6 +43,7 @@ describe('OldPhoneController', () => {
       const req = createAuthenticatedRequest(1, 'STAFF', 1, {
         body: {
           customerId: 1,
+          storeId: 1,
           brand: 'Apple',
           model: 'iPhone 12',
           imei: '123456789012345',
@@ -45,8 +52,11 @@ describe('OldPhoneController', () => {
       });
       const res = createMockResponse();
 
+      prismaMock.customer.findUnique.mockResolvedValue(sampleCustomer() as any);
       prismaMock.user.findUnique.mockResolvedValue(sampleUser() as any);
       prismaMock.customer.findUnique.mockResolvedValue(sampleCustomer() as any);
+      prismaMock.store.findUnique.mockResolvedValue({ id: 1 } as any);
+      prismaMock.user.findMany.mockResolvedValue([]);
       prismaMock.oldPhone.findFirst.mockResolvedValue(null);
       prismaMock.oldPhone.create.mockResolvedValue(sampleOldPhone() as any);
 
@@ -69,7 +79,7 @@ describe('OldPhoneController', () => {
     it('should assign price and return 200', async () => {
       const req = createAuthenticatedRequest(1, 'ADMIN', 1, {
         params: { id: '1' },
-        body: { purchasePrice: 25000, sellingPrice: 30000 },
+        body: { pricingMin: 25000, pricingMax: 30000 },
       });
       const res = createMockResponse();
 
@@ -89,7 +99,7 @@ describe('OldPhoneController', () => {
     });
 
     it('should return 404 if not found', async () => {
-      const req = createMockRequest({
+      const req = createAuthenticatedRequest(1, 'ADMIN', 1, {
         params: { id: '999' },
         body: { purchasePrice: 25000 },
       });
@@ -107,10 +117,11 @@ describe('OldPhoneController', () => {
     it('should finalize purchase and return 200', async () => {
       const req = createAuthenticatedRequest(1, 'ADMIN', 1, {
         params: { id: '1' },
-        body: { status: 'APPROVED' },
+        body: { status: 'APPROVED', finalPurchasePrice: 25000, customerId: 1 },
       });
       const res = createMockResponse();
 
+      prismaMock.customer.findUnique.mockResolvedValue(sampleCustomer() as any);
       prismaMock.user.findUnique.mockResolvedValue(sampleUser() as any);
       prismaMock.oldPhone.findUnique.mockResolvedValue({
         ...sampleOldPhone(),

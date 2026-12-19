@@ -4,14 +4,18 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { View, Text, TextInput, FlatList, Pressable } from 'react-native';
-import { notifyError } from '@/lib/toast';
+
 import type { User } from '@/types/user.types';
 import type { Store } from '@/types/store.types';
 
+import { notifyError } from '@/lib/toast';
 import api from '@/services/stores.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 const StoreUsers = () => {
   const { colorScheme } = useColorScheme();
@@ -55,7 +59,7 @@ const StoreUsers = () => {
       });
       setStore(res.data.data);
     } catch (err) {
-      notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch store details" });
+      notifyError(err, { fallbackMessage: 'Failed to fetch store details', title: 'Error' });
     }
   };
 
@@ -69,19 +73,23 @@ const StoreUsers = () => {
       setUsers(res.data.users);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
     } catch (err) {
-      notifyError(err, { title: 'Error', fallbackMessage: "Failed to fetch store users" });
+      notifyError(err, { fallbackMessage: 'Failed to fetch store users', title: 'Error' });
       setUsers([]);
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchStoreEvent = useEventCallback((...args: Parameters<typeof fetchStore>) => fetchStore(...args));
+  const fetchUsersEvent = useEventCallback((...args: Parameters<typeof fetchUsers>) => fetchUsers(...args));
   useEffect(() => {
-    if (effectiveStoreId && accessToken) {
-      fetchStore();
-      fetchUsers();
-    }
-  }, [effectiveStoreId, accessToken, page, search]);
+    return scheduleAfterRender(() => {
+      if (effectiveStoreId && accessToken) {
+        fetchStoreEvent();
+        fetchUsersEvent();
+      }
+    });
+  }, [effectiveStoreId, accessToken, page, search, fetchStoreEvent, fetchUsersEvent]);
 
   const renderItem = ({ item }: { item: User }) => (
     <Pressable

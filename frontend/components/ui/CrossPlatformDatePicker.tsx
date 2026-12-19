@@ -1,13 +1,13 @@
 import React from 'react';
+import { useColorScheme } from 'nativewind';
 import { Platform, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useColorScheme } from 'nativewind';
 
 interface CrossPlatformDatePickerProps {
   value: Date;
+  onDismissWeb?: () => void;
   onChange: (event: unknown, date?: Date) => void;
   display?: 'default' | 'spinner' | 'calendar' | 'clock' | 'compact' | 'inline';
-  onDismissWeb?: () => void;
 }
 
 const toInputDate = (date: Date): string => {
@@ -18,12 +18,7 @@ const toInputDate = (date: Date): string => {
 };
 
 /** Renders native DateTimePicker on iOS/Android and an HTML date input on Web. */
-export function CrossPlatformDatePicker({
-  value,
-  onChange,
-  display,
-  onDismissWeb,
-}: CrossPlatformDatePickerProps) {
+export function CrossPlatformDatePicker({ display, onChange, onDismissWeb, value }: CrossPlatformDatePickerProps) {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -31,8 +26,6 @@ export function CrossPlatformDatePicker({
     return (
       <View className="mt-2 mb-2">
         {React.createElement('input' as any, {
-          type: 'date',
-          value: toInputDate(value),
           onChange: (e: { target?: { value?: string } }) => {
             const raw = e?.target?.value;
             if (!raw) {
@@ -47,14 +40,16 @@ export function CrossPlatformDatePicker({
             onDismissWeb?.();
           },
           style: {
-            width: '100%',
-            padding: 10,
-            borderRadius: 10,
-            border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
             backgroundColor: isDark ? '#111827' : '#ffffff',
+            border: `1px solid ${isDark ? '#374151' : '#d1d5db'}`,
+            borderRadius: 10,
             color: isDark ? '#f9fafb' : '#111827',
             fontSize: 14,
+            padding: 10,
+            width: '100%',
           },
+          type: 'date',
+          value: toInputDate(value),
         })}
       </View>
     );

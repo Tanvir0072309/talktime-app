@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { MaterialIcons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect, useRef } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   View,
   Text,
@@ -18,8 +18,11 @@ import {
 
 import api from '@/services/dashboard.service';
 import { useAuth } from '@/context/AuthContext';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 // --- Types ---
 type SearchCategory = 'all' | 'newPhone' | 'oldPhone' | 'customer' | 'employee' | 'sale' | 'store';
@@ -28,8 +31,8 @@ interface SearchResult {
   type: string;
   title: string;
   image?: string;
-  id: string | number;
   priceText?: string;
+  id: string | number;
   primaryDetail?: string;
   secondaryDetail?: string;
 }
@@ -49,8 +52,8 @@ export default function QuickAction() {
   const [loading, setLoading] = useState(false);
 
   // --- Animation ---
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const searchBarScale = useRef(new Animated.Value(1)).current;
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [searchBarScale] = useState(() => new Animated.Value(1));
   const { handleSearchInput, resetSearch, searchInput } = useDebouncedSearch({
     delayMs: 700,
     minLength: 2,
@@ -188,7 +191,9 @@ export default function QuickAction() {
                 primaryDetail: [item.baseRam ? `${item.baseRam} RAM` : '', item.baseStorage, item.baseColor]
                   .filter(Boolean)
                   .join(', '),
-                secondaryDetail: item.store ? `${item.store.name} (ID: ${item.store.id}) | Stock: ${item.totalStock ?? 0}` : undefined,
+                secondaryDetail: item.store
+                  ? `${item.store.name} (ID: ${item.store.id}) | Stock: ${item.totalStock ?? 0}`
+                  : undefined,
                 title: `${item.brand || ''} ${item.model || ''}`.trim(),
                 type: 'New Phone',
               })),
@@ -219,7 +224,11 @@ export default function QuickAction() {
                         minimumFractionDigits: 0,
                       })}`
                     : 'Price Pending',
-                  primaryDetail: [item.ram ? `${item.ram} RAM` : '', item.storage ? `${item.storage} Storage` : '', item.color]
+                  primaryDetail: [
+                    item.ram ? `${item.ram} RAM` : '',
+                    item.storage ? `${item.storage} Storage` : '',
+                    item.color,
+                  ]
                     .filter(Boolean)
                     .join(', '),
                   secondaryDetail: item.store ? `${item.store.name} (ID: ${item.store.id})` : undefined,
@@ -272,18 +281,20 @@ export default function QuickAction() {
         promises.push(
           api
             .get(
-              role === 'ADMIN' ? `/users?search=${encodeURIComponent(cleanSearchTerm)}` : `/users/store/${storeId ?? ''}?search=${encodeURIComponent(cleanSearchTerm)}`,
+              role === 'ADMIN'
+                ? `/users?search=${encodeURIComponent(cleanSearchTerm)}`
+                : `/users/store/${storeId ?? ''}?search=${encodeURIComponent(cleanSearchTerm)}`,
               {
-              headers: { Authorization: `Bearer ${accessToken}` },
-            })
+                headers: { Authorization: `Bearer ${accessToken}` },
+              },
+            )
             .then(res =>
               ((res.data.users || res.data.data || []) as any[]).map((item: any) => ({
                 id: item.id,
                 primaryDetail: item.role ? item.role.replaceAll('_', ' ') : item.email || undefined,
                 secondaryDetail:
-                  [item.storeName ? `${item.storeName}` : '', item.phoneNumber || '']
-                    .filter(Boolean)
-                    .join(' • ') || undefined,
+                  [item.storeName ? `${item.storeName}` : '', item.phoneNumber || ''].filter(Boolean).join(' • ') ||
+                  undefined,
                 title: item.name || `User #${item.id}`,
                 type: 'Employee',
               })),
@@ -302,9 +313,8 @@ export default function QuickAction() {
                 id: item.id,
                 primaryDetail: [item.city, item.state].filter(Boolean).join(', ') || undefined,
                 secondaryDetail:
-                  [item.address, item.phoneNumber ? `Phone: ${item.phoneNumber}` : '']
-                    .filter(Boolean)
-                    .join(' • ') || undefined,
+                  [item.address, item.phoneNumber ? `Phone: ${item.phoneNumber}` : ''].filter(Boolean).join(' • ') ||
+                  undefined,
                 title: item.name || `Store #${item.id}`,
                 type: 'Store',
               })),
@@ -329,33 +339,36 @@ export default function QuickAction() {
     }
   };
 
+  const performSearchEvent = useEventCallback((...args: Parameters<typeof performSearch>) => performSearch(...args));
   useEffect(() => {
-    if (!isSearching) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    const trimmedInput = searchInput.trim();
-
-    if (!trimmedInput) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    if (trimmedInput.length < 2) {
-      if (!committedQuery) {
+    return scheduleAfterRender(() => {
+      if (!isSearching) {
         setResults([]);
         setLoading(false);
+        return;
       }
-      return;
-    }
 
-    if (committedQuery) {
-      void performSearch(committedQuery, activeCategory);
-    }
-  }, [activeCategory, committedQuery, isSearching, role, searchInput, storeId]);
+      const trimmedInput = searchInput.trim();
+
+      if (!trimmedInput) {
+        setResults([]);
+        setLoading(false);
+        return;
+      }
+
+      if (trimmedInput.length < 2) {
+        if (!committedQuery) {
+          setResults([]);
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (committedQuery) {
+        void performSearchEvent(committedQuery, activeCategory);
+      }
+    });
+  }, [activeCategory, committedQuery, isSearching, role, searchInput, storeId, performSearchEvent]);
 
   // --- Handlers ---
   const handleFocus = () => {
@@ -521,9 +534,7 @@ export default function QuickAction() {
 
             {isSearching && (
               <Pressable onPress={handleCancelSearch} hitSlop={10} className="ml-0 px-1 py-1">
-                <Text className="text-[13px] font-extrabold text-red-600 dark:text-red-400">
-                  CANCEL
-                </Text>
+                <Text className="text-[13px] font-extrabold text-red-600 dark:text-red-400">CANCEL</Text>
               </Pressable>
             )}
           </View>
@@ -571,7 +582,10 @@ export default function QuickAction() {
                           {item.title}
                         </Text>
                         {!!item.priceText && (
-                          <Text className="text-sm font-extrabold text-gray-900 dark:text-white mb-0.5" numberOfLines={1}>
+                          <Text
+                            className="text-sm font-extrabold text-gray-900 dark:text-white mb-0.5"
+                            numberOfLines={1}
+                          >
                             {item.priceText}
                           </Text>
                         )}
@@ -608,7 +622,9 @@ export default function QuickAction() {
                       {searchInput.trim().length < 2 ? 'Start typing to search' : 'No results found'}
                     </Text>
                     <Text className="text-gray-400 text-sm">
-                      {searchInput.trim().length < 2 ? 'Search across phones, customers & sales' : 'Try adjusting your search terms'}
+                      {searchInput.trim().length < 2
+                        ? 'Search across phones, customers & sales'
+                        : 'Try adjusting your search terms'}
                     </Text>
                   </View>
                 }

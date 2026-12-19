@@ -1,8 +1,8 @@
 // components/ProtectedRoute.tsx
 import { Redirect } from 'expo-router';
 
-import { FullScreenSkeleton } from '@/components/feedback/FullScreenSkeleton';
 import { useAuth } from '@/context/AuthContext';
+import { FullScreenSkeleton } from '@/components/feedback/FullScreenSkeleton';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, loading } = useAuth();

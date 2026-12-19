@@ -1,7 +1,11 @@
+import { PreferredPaymentMethod, TemplateStatus, type Prisma } from '@prisma/client';
+
 import { prisma } from '../../configs/database';
+import { ownValue } from '../../utils/ownValue';
+
 import { getFunnelAnalytics } from './funnelAnalyticsService';
 
-type Input = {
+interface Input {
   dateFrom?: Date;
   dateTo?: Date;
   employeeId?: number;
@@ -10,7 +14,7 @@ type Input = {
   storeId?: number;
   leadStage?: string;
   templateStatus?: string;
-};
+}
 
 const terminalStages = new Set(['WON', 'LOST']);
 
@@ -22,7 +26,7 @@ const toStage = (pipelineStage?: string | null, status?: string | null) => {
     CANCELLED: 'LOST',
     CLOSED: 'LOST',
   };
-  return legacyMap[raw] || raw;
+  return ownValue(legacyMap, raw) || raw;
 };
 
 const inDateFilter = (dateFrom?: Date, dateTo?: Date) =>
@@ -39,7 +43,7 @@ const toCountRows = (map: Map<string, number>) =>
     .sort((a, b) => b.count - a.count);
 
 export async function getCRMAnalyticsOverview(input: Input) {
-  const leadWhere: any = { isActive: true };
+  const leadWhere: Prisma.LeadWhereInput = { isActive: true };
   const createdAtFilter = inDateFilter(input.dateFrom, input.dateTo);
 
   if (createdAtFilter) {
@@ -49,7 +53,9 @@ export async function getCRMAnalyticsOverview(input: Input) {
     leadWhere.leadSource = input.source;
   }
   if (input.paymentPref) {
-    leadWhere.preferredPaymentMethod = input.paymentPref;
+    leadWhere.preferredPaymentMethod = {
+      in: Object.values(PreferredPaymentMethod).filter((value) => value === input.paymentPref),
+    };
   }
   if (input.leadStage) {
     leadWhere.OR = [{ pipelineStage: input.leadStage }, { status: input.leadStage }];
@@ -64,7 +70,7 @@ export async function getCRMAnalyticsOverview(input: Input) {
     };
   }
 
-  const followUpWhere: any = { isActive: true };
+  const followUpWhere: Prisma.FollowUpWhereInput = { isActive: true };
   const followUpDateFilter = inDateFilter(input.dateFrom, input.dateTo);
   if (followUpDateFilter) {
     followUpWhere.followUpDate = followUpDateFilter;
@@ -76,7 +82,7 @@ export async function getCRMAnalyticsOverview(input: Input) {
     followUpWhere.assignedToId = input.employeeId;
   }
 
-  const campaignWhere: any = { isActive: true };
+  const campaignWhere: Prisma.CampaignWhereInput = { isActive: true };
   if (createdAtFilter) {
     campaignWhere.createdAt = createdAtFilter;
   }
@@ -87,7 +93,7 @@ export async function getCRMAnalyticsOverview(input: Input) {
     campaignWhere.createdById = input.employeeId;
   }
 
-  const templateWhere: any = { isActive: true };
+  const templateWhere: Prisma.MessageTemplateWhereInput = { isActive: true };
   if (createdAtFilter) {
     templateWhere.createdAt = createdAtFilter;
   }
@@ -95,13 +101,15 @@ export async function getCRMAnalyticsOverview(input: Input) {
     templateWhere.storeId = input.storeId;
   }
   if (input.templateStatus) {
-    templateWhere.whatsappStatus = input.templateStatus;
+    templateWhere.whatsappStatus = {
+      in: Object.values(TemplateStatus).filter((value) => value === input.templateStatus),
+    };
   }
   if (input.employeeId) {
     templateWhere.createdById = input.employeeId;
   }
 
-  const activityWhere: any = { isActive: true };
+  const activityWhere: Prisma.CustomerActivityWhereInput = { isActive: true };
   if (createdAtFilter) {
     activityWhere.createdAt = createdAtFilter;
   }
@@ -268,7 +276,8 @@ export async function getCRMAnalyticsOverview(input: Input) {
     funnel,
     overview: {
       activeTemplates: templates.length,
-      openFollowUps: followUps.filter(item => (item.status || '').toUpperCase() === 'PENDING').length,
+      openFollowUps: followUps.filter((item) => (item.status || '').toUpperCase() === 'PENDING')
+        .length,
       overdueFollowUps,
       campaigns: campaigns.length,
       totalLeads: leads.length,

@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../configs/database';
 import { successResponse } from '../utils/apiResponse';
 import { buildExportPayload, type ExportFormat } from '../utils/exportFile';
+import { requiredValue } from '../utils/ownValue';
 
 const analyticsExportPrefixes: Record<string, string> = {
   DASHBOARD_OVERVIEW: 'dashboard-overview',
@@ -58,7 +59,7 @@ export const exportSalesAnalyticsReport = async (req: Request, res: Response): P
       return;
     }
 
-    if (!reportType || !analyticsExportPrefixes[reportType]) {
+    if (!reportType || !Object.hasOwn(analyticsExportPrefixes, reportType)) {
       res.status(400).json({ message: 'Invalid report type' });
       return;
     }
@@ -69,14 +70,21 @@ export const exportSalesAnalyticsReport = async (req: Request, res: Response): P
     }
 
     const normalizedRows = rows
-      .filter((row): row is Record<string, unknown> => !!row && typeof row === 'object' && !Array.isArray(row))
+      .filter(
+        (row): row is Record<string, unknown> =>
+          !!row && typeof row === 'object' && !Array.isArray(row)
+      )
       .map((row) =>
         Object.fromEntries(
           Object.entries(row).map(([key, value]) => [key, normalizeExportValue(value)])
         )
       );
 
-    const payload = buildExportPayload(normalizedRows, format, analyticsExportPrefixes[reportType]);
+    const payload = buildExportPayload(
+      normalizedRows,
+      format,
+      requiredValue(analyticsExportPrefixes, reportType)
+    );
     successResponse(res, payload, 'Analytics report exported successfully');
   } catch (error) {
     res.status(500).json({
@@ -144,9 +152,9 @@ export const getTotalSales = async (req: Request, res: Response): Promise<void> 
       const saleType = sale.inventoryType;
       const type =
         saleType === 'NEW_PHONE' || saleType === 'OLD_PHONE' ? saleType : 'OTHER_INVENTORY';
-      byType[type].revenue += sale.totalPrice || 0;
-      byType[type].quantity += sale.quantity || 0;
-      byType[type].sales += 1;
+      requiredValue(byType, type).revenue += sale.totalPrice || 0;
+      requiredValue(byType, type).quantity += sale.quantity || 0;
+      requiredValue(byType, type).sales += 1;
     }
 
     res.status(200).json({
@@ -236,9 +244,9 @@ export const getSalesTrends = async (req: Request, res: Response): Promise<void>
       existing.totalRevenue += Number(row.totalRevenue || 0);
       existing.totalQuantity += Number(row.totalQuantity || 0);
       existing.totalSales += Number(row.totalSales || 0);
-      existing.byType[bucket].revenue += Number(row.totalRevenue || 0);
-      existing.byType[bucket].quantity += Number(row.totalQuantity || 0);
-      existing.byType[bucket].sales += Number(row.totalSales || 0);
+      requiredValue(existing.byType, bucket).revenue += Number(row.totalRevenue || 0);
+      requiredValue(existing.byType, bucket).quantity += Number(row.totalQuantity || 0);
+      requiredValue(existing.byType, bucket).sales += Number(row.totalSales || 0);
       trendMap.set(periodKey, existing);
     }
 
@@ -249,10 +257,15 @@ export const getSalesTrends = async (req: Request, res: Response): Promise<void>
         acc.totalRevenue += trend.totalRevenue;
         acc.totalQuantity += trend.totalQuantity;
         acc.totalSales += trend.totalSales;
-        for (const bucket of Object.keys(acc.byType) as (keyof ReturnType<typeof emptyInventoryTypeTotals>)[]) {
-          acc.byType[bucket].revenue += trend.byType[bucket].revenue;
-          acc.byType[bucket].quantity += trend.byType[bucket].quantity;
-          acc.byType[bucket].sales += trend.byType[bucket].sales;
+        for (const bucket of Object.keys(acc.byType) as (keyof ReturnType<
+          typeof emptyInventoryTypeTotals
+        >)[]) {
+          requiredValue(acc.byType, bucket).revenue += requiredValue(trend.byType, bucket).revenue;
+          requiredValue(acc.byType, bucket).quantity += requiredValue(
+            trend.byType,
+            bucket
+          ).quantity;
+          requiredValue(acc.byType, bucket).sales += requiredValue(trend.byType, bucket).sales;
         }
         return acc;
       },
@@ -358,9 +371,9 @@ export const getSalesByMonth = async (req: Request, res: Response): Promise<void
       existing.totalRevenue += Number(row.totalRevenue || 0);
       existing.totalQuantity += Number(row.totalQuantity || 0);
       existing.totalSales += Number(row.totalSales || 0);
-      existing.byType[bucket].revenue += Number(row.totalRevenue || 0);
-      existing.byType[bucket].quantity += Number(row.totalQuantity || 0);
-      existing.byType[bucket].sales += Number(row.totalSales || 0);
+      requiredValue(existing.byType, bucket).revenue += Number(row.totalRevenue || 0);
+      requiredValue(existing.byType, bucket).quantity += Number(row.totalQuantity || 0);
+      requiredValue(existing.byType, bucket).sales += Number(row.totalSales || 0);
       monthlyMap.set(key, existing);
     }
 
@@ -444,9 +457,9 @@ export const getSalesByStore = async (req: Request, res: Response): Promise<void
       existing.totalRevenue += sale.totalPrice || 0;
       existing.totalQuantity += sale.quantity || 0;
       existing.totalSales += 1;
-      existing.byType[type].revenue += sale.totalPrice || 0;
-      existing.byType[type].quantity += sale.quantity || 0;
-      existing.byType[type].sales += 1;
+      requiredValue(existing.byType, type).revenue += sale.totalPrice || 0;
+      requiredValue(existing.byType, type).quantity += sale.quantity || 0;
+      requiredValue(existing.byType, type).sales += 1;
 
       storeMap.set(key, existing);
     }

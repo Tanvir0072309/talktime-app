@@ -49,14 +49,14 @@ export class GupShupClient {
       };
     }
     const formattedPhone = this.formatPhoneNumber(to);
-    
+
     // Construct the message body for GupShup
     // GupShup Template Format:
     // source=...&destination=...&template={"id":"...","params":["val1","val2"]}
-    
+
     const templateData = {
       id: templateId,
-      params: params
+      params: params,
     };
 
     const formData = new URLSearchParams();
@@ -64,14 +64,14 @@ export class GupShupClient {
     formData.append('source', this.config.sourceNumber);
     formData.append('destination', formattedPhone);
     formData.append('template', JSON.stringify(templateData));
-    
+
     if (mediaUrl && mediaType) {
-        // GupShup might handle media templates differently, often by attaching media link
-        // For now fundamental support: if it's a media template, GupShup often expects the media handle or url as a param
-        // This implementation assumes standard text-based params or that media is part of the template definition
-        // If the template expects an image as the Header, it usually comes as the first param or specific field
-        // Simple fallback: Append mediaUrl to params if it seems relevant, or rely on template design
-        // NOTE: Robust media support on GupShup often involves a different endpoint or param structure
+      // GupShup might handle media templates differently, often by attaching media link
+      // For now fundamental support: if it's a media template, GupShup often expects the media handle or url as a param
+      // This implementation assumes standard text-based params or that media is part of the template definition
+      // If the template expects an image as the Header, it usually comes as the first param or specific field
+      // Simple fallback: Append mediaUrl to params if it seems relevant, or rely on template design
+      // NOTE: Robust media support on GupShup often involves a different endpoint or param structure
     }
 
     try {
@@ -80,9 +80,9 @@ export class GupShupClient {
         headers: {
           'Cache-Control': 'no-cache',
           'Content-Type': 'application/x-www-form-urlencoded',
-          'apikey': this.config.apiKey
+          apikey: this.config.apiKey,
         },
-        body: formData
+        body: formData,
       });
 
       if (response.ok) {
@@ -91,19 +91,19 @@ export class GupShupClient {
         return {
           success: true,
           messageId: data.messageId,
-          timestamp: new Date()
+          timestamp: new Date(),
         };
       } else {
         const errorText = await response.text();
         return {
           success: false,
-          error: `GupShup Error: ${response.status} - ${errorText}`
+          error: `GupShup Error: ${response.status} - ${errorText}`,
         };
       }
     } catch (err) {
       return {
         success: false,
-        error: `WhatsApp (GupShup) is not connected: ${(err as Error).message}`
+        error: `WhatsApp (GupShup) is not connected: ${(err as Error).message}`,
       };
     }
   }
@@ -119,17 +119,17 @@ export class GupShupClient {
       };
     }
     const formattedPhone = this.formatPhoneNumber(to);
-    
+
     const formData = new URLSearchParams();
     formData.append('channel', 'whatsapp');
     formData.append('source', this.config.sourceNumber);
     formData.append('destination', formattedPhone);
-    
+
     // GupShup Text Format:
     // message={"type":"text","text":"..."}
     const messageData = {
       type: 'text',
-      text: message
+      text: message,
     };
     formData.append('message', JSON.stringify(messageData));
 
@@ -139,9 +139,9 @@ export class GupShupClient {
         headers: {
           'Cache-Control': 'no-cache',
           'Content-Type': 'application/x-www-form-urlencoded',
-          'apikey': this.config.apiKey
+          apikey: this.config.apiKey,
         },
-        body: formData
+        body: formData,
       });
 
       if (response.ok) {
@@ -149,19 +149,19 @@ export class GupShupClient {
         return {
           success: true,
           messageId: data.messageId,
-          timestamp: new Date()
+          timestamp: new Date(),
         };
       } else {
         const errorText = await response.text();
         return {
           success: false,
-          error: `GupShup Error: ${response.status} - ${errorText}`
+          error: `GupShup Error: ${response.status} - ${errorText}`,
         };
       }
     } catch (err) {
       return {
         success: false,
-        error: `WhatsApp (GupShup) is not connected: ${(err as Error).message}`
+        error: `WhatsApp (GupShup) is not connected: ${(err as Error).message}`,
       };
     }
   }

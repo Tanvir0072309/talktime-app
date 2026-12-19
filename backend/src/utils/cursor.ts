@@ -1,7 +1,7 @@
-type CursorPayload = {
+interface CursorPayload {
   createdAt: string;
   id: number;
-};
+}
 
 export const encodeCursor = (payload: CursorPayload) =>
   Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
@@ -17,4 +17,3 @@ export const decodeCursor = (cursor: string | undefined | null): CursorPayload |
     return null;
   }
 };
-

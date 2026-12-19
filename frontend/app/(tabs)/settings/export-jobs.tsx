@@ -1,29 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useFocusEffect } from 'expo-router';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import exportJobsService, { type ExportJob } from '@/services/exportJobs.service';
-import { SkeletonBlock } from '@/components/feedback/SkeletonBlock';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { FormModal } from '@/components/common/FormModal';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { SkeletonBlock } from '@/components/feedback/SkeletonBlock';
+import exportJobsService, { type ExportJob } from '@/services/exportJobs.service';
 
 const STATUS_UI: Record<
   ExportJob['status'],
   { badgeClass: string; icon: keyof typeof FontAwesome.glyphMap; label: string }
 > = {
-  QUEUED: {
-    badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-    icon: 'clock-o',
-    label: 'Queued',
-  },
-  PROCESSING: {
-    badgeClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
-    icon: 'spinner',
-    label: 'Processing',
-  },
   COMPLETED: {
     badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
     icon: 'check-circle',
@@ -33,6 +24,16 @@ const STATUS_UI: Record<
     badgeClass: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
     icon: 'times-circle',
     label: 'Failed',
+  },
+  PROCESSING: {
+    badgeClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+    icon: 'spinner',
+    label: 'Processing',
+  },
+  QUEUED: {
+    badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+    icon: 'clock-o',
+    label: 'Queued',
   },
 };
 
@@ -46,12 +47,7 @@ const formatDateTime = (dateString?: string | null) => {
   });
 };
 
-const formatJobType = (type: string) =>
-  type
-    .replaceAll('/', ' / ')
-    .replaceAll('-', ' ')
-    .replaceAll('_', ' ')
-    .trim();
+const formatJobType = (type: string) => type.replaceAll('/', ' / ').replaceAll('-', ' ').replaceAll('_', ' ').trim();
 
 export default function ExportJobsScreen() {
   const { accessToken } = useAuth();
@@ -83,7 +79,9 @@ export default function ExportJobsScreen() {
   );
 
   useEffect(() => {
-    void loadJobs(true);
+    return scheduleAfterRender(() => {
+      void loadJobs(true);
+    });
   }, [loadJobs]);
 
   useFocusEffect(
@@ -103,9 +101,9 @@ export default function ExportJobsScreen() {
 
   const summary = useMemo(
     () => ({
-      queued: jobs.filter(job => job.status === 'QUEUED' || job.status === 'PROCESSING').length,
       completed: jobs.filter(job => job.status === 'COMPLETED').length,
       failed: jobs.filter(job => job.status === 'FAILED').length,
+      queued: jobs.filter(job => job.status === 'QUEUED' || job.status === 'PROCESSING').length,
     }),
     [jobs],
   );
@@ -170,7 +168,9 @@ export default function ExportJobsScreen() {
         </Text>
         <View className="mt-3 flex-row gap-2">
           <View className="rounded-full bg-blue-50 px-3 py-1 dark:bg-blue-950/40">
-            <Text className="text-xs font-semibold text-blue-700 dark:text-blue-300">In progress: {summary.queued}</Text>
+            <Text className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+              In progress: {summary.queued}
+            </Text>
           </View>
           <View className="rounded-full bg-emerald-50 px-3 py-1 dark:bg-emerald-950/40">
             <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -225,7 +225,9 @@ export default function ExportJobsScreen() {
                 </View>
 
                 <View className="mt-3 flex-row justify-between">
-                  <Text className="text-xs text-gray-500 dark:text-gray-400">Created: {formatDateTime(job.createdAt)}</Text>
+                  <Text className="text-xs text-gray-500 dark:text-gray-400">
+                    Created: {formatDateTime(job.createdAt)}
+                  </Text>
                   <Text className="text-xs text-gray-500 dark:text-gray-400">Progress: {job.progress || 0}%</Text>
                 </View>
 

@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View, Text, TextInput, TouchableOpacity, Image, StatusBar, useColorScheme } from 'react-native';
+
 import api from '@/services/auth.service';
+import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { loginSchema } from '@/validation/AuthValidation';
-import { notifyError } from '@/lib/toast';
 const Login = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -49,18 +50,18 @@ const Login = () => {
         notifyError(error.errors[0].message, { title: 'Validation Error' });
       } else if (error.response?.status === 401) {
         notifyError(error, {
-          title: 'Invalid Credentials',
           fallbackMessage: 'Please check your email or password.',
+          title: 'Invalid Credentials',
         });
       } else if (error.response?.status === 429) {
         notifyError(error, {
-          title: 'Too Many Requests',
           fallbackMessage: 'Please try again after some time.',
+          title: 'Too Many Requests',
         });
       } else {
         notifyError(error, {
-          title: 'Login Failed',
           fallbackMessage: 'Unable to log in. Please try again.',
+          title: 'Login Failed',
         });
       }
     } finally {

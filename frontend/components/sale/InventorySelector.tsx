@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import { View, Text, Pressable, Modal, FlatList, TextInput } from 'react-native';
-import { notifyError, notifyInfo } from '@/lib/toast';
+
+import type { SaleLineItem } from '@/types/sale.types';
+
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { InventoryType } from '@/types/sale.types';
-import type { SaleLineItem } from '@/types/sale.types';
+import { notifyError, notifyInfo } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 interface InventorySelectorProps {
   isDark: boolean;
@@ -16,24 +21,24 @@ interface InventorySelectorProps {
 
 interface RawInventoryItem {
   id: number;
+  ram?: string;
   name?: string;
   brand?: string;
   model?: string;
   color?: string;
-  storage?: string;
-  ram?: string;
   stock?: number;
-  totalStock?: number;
   price?: number;
+  storage?: string;
+  storeId?: number;
   basePrice?: number;
+  storeName?: string;
+  totalStock?: number;
+  purchaseStatus?: string;
   finalPurchasePrice?: number;
   store?: { id?: number; name?: string };
-  storeId?: number;
-  storeName?: string;
-  purchaseStatus?: string;
 }
 
-export const InventorySelector = ({ isDark, selectedType, setSelectedType, onAddItems }: InventorySelectorProps) => {
+export const InventorySelector = ({ isDark, onAddItems, selectedType, setSelectedType }: InventorySelectorProps) => {
   const { accessToken } = useAuth();
   const [modalVisible, setModalVisible] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,20 +49,17 @@ export const InventorySelector = ({ isDark, selectedType, setSelectedType, onAdd
   const fetchInventories = async (type: InventoryType) => {
     setLoading(true);
     try {
-      const endpoint =
-        type === InventoryType.OLD_PHONE
-          ? '/oldPhones'
-          : '/newPhones';
+      const endpoint = type === InventoryType.OLD_PHONE ? '/oldPhones' : '/newPhones';
       const res = await api.get(endpoint, {
         headers: { Authorization: `Bearer ${accessToken}` },
         params:
           type === InventoryType.OLD_PHONE
             ? {
+                isPurchased: 'true',
                 limit: 30,
                 page: 1,
-                search,
                 purchaseStatus: 'APPROVED',
-                isPurchased: 'true',
+                search,
               }
             : { limit: 30, page: 1, search },
       });
@@ -78,16 +80,21 @@ export const InventorySelector = ({ isDark, selectedType, setSelectedType, onAdd
           : items,
       );
     } catch (e: any) {
-      notifyError(e.message || 'Failed to load inventory' , { title: 'Error' });
+      notifyError(e.message || 'Failed to load inventory', { title: 'Error' });
       setData([]);
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchInventoriesEvent = useEventCallback((...args: Parameters<typeof fetchInventories>) =>
+    fetchInventories(...args),
+  );
   useEffect(() => {
-    if (selectedType) fetchInventories(selectedType);
-  }, [selectedType, search]);
+    return scheduleAfterRender(() => {
+      if (selectedType) fetchInventoriesEvent(selectedType);
+    });
+  }, [selectedType, search, fetchInventoriesEvent]);
 
   const togglePick = (it: RawInventoryItem) => {
     setPicked(curr => {
@@ -112,15 +119,15 @@ export const InventorySelector = ({ isDark, selectedType, setSelectedType, onAdd
         : Number((it as any).basePrice || (it as any).price || it.finalPurchasePrice || 0);
     return {
       id: String(it.id),
-      type: selectedType as InventoryType,
       name,
       phoneVariantId: null,
-      unitFinalPurchasePrice,
-      unitSalePrice: selectedType === InventoryType.NEW_PHONE ? unitFinalPurchasePrice : undefined,
+      purchaseStatus: it.purchaseStatus ?? null,
       stock: it.stock ?? it.totalStock ?? null,
       storeId: it.store?.id ?? it.storeId ?? null,
       storeName: it.store?.name ?? it.storeName ?? null,
-      purchaseStatus: it.purchaseStatus ?? null,
+      type: selectedType as InventoryType,
+      unitFinalPurchasePrice,
+      unitSalePrice: selectedType === InventoryType.NEW_PHONE ? unitFinalPurchasePrice : undefined,
     };
   };
 
@@ -157,7 +164,7 @@ export const InventorySelector = ({ isDark, selectedType, setSelectedType, onAdd
         className="border border-gray-300 dark:border-gray-600 rounded-xl p-4 bg-gray-50 dark:bg-gray-800"
         onPress={() => {
           if (!selectedType) {
-            notifyError('Please select an inventory type first' , { title: 'Error' });
+            notifyError('Please select an inventory type first', { title: 'Error' });
             return;
           }
           setModalVisible(true);
@@ -270,7 +277,7 @@ export const InventorySelector = ({ isDark, selectedType, setSelectedType, onAdd
                 onPress={() => {
                   const items = Object.values(picked).map(toLineItem);
                   if (!items.length) {
-                    notifyInfo('No items selected' );
+                    notifyInfo('No items selected');
                     return;
                   }
                   onAddItems(items);

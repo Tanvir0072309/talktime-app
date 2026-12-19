@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, Image, Switch, type ImageSourcePropType } from 'react-native';
+import { View, Text, Pressable, Image, type ImageSourcePropType } from 'react-native';
 
 /* Card */
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
@@ -8,9 +8,9 @@ export function Card({ children, className = '' }: { children: React.ReactNode; 
 
 /* Section */
 export function Section({
-  title,
-  subtitle,
   children,
+  subtitle,
+  title,
 }: {
   title: string;
   subtitle?: string;
@@ -26,7 +26,7 @@ export function Section({
 }
 
 /* ProgressBar */
-export function ProgressBar({ value, of }: { value: number; of: number }) {
+export function ProgressBar({ of, value }: { value: number; of: number }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, of)) * 100));
   return (
     <View className="mb-5">
@@ -45,9 +45,9 @@ export function ProgressBar({ value, of }: { value: number; of: number }) {
 
 /* PrimaryButton */
 export function PrimaryButton({
-  title,
-  onPress,
   className = '',
+  onPress,
+  title,
 }: {
   title: string;
   onPress: () => void;
@@ -76,12 +76,12 @@ export function Chip({ text }: { text: string }) {
 /* ToggleRow */
 
 export function ToggleRow({
-  title,
-  subtitle,
-  value,
-  onToggle,
   chips,
   image,
+  onToggle,
+  subtitle,
+  title,
+  value,
 }: {
   title: string;
   subtitle?: string;
@@ -117,7 +117,7 @@ export function ToggleRow({
             paddingVertical: 10,
           }}
         >
-          <Image source={image} resizeMode="contain" style={{ width: '86%', height: IMG_H }} />
+          <Image source={image} resizeMode="contain" style={{ height: IMG_H, width: '86%' }} />
         </View>
       )}
 
@@ -169,11 +169,10 @@ export function ToggleRow({
 
 /* OptionTile — tap to select, shows green "Selected" badge with a ✓ */
 export function OptionTile({
-  label,
   image,
-  selected,
-  severity = 'none',
+  label,
   onPress,
+  selected,
 }: {
   label: string;
   image?: ImageSourcePropType;
@@ -193,7 +192,7 @@ export function OptionTile({
       accessibilityLabel={`${label}${selected ? ', selected' : ''}`}
     >
       {image ? (
-        <Image source={image} style={{ width: '100%', height: 140, resizeMode: 'cover', backgroundColor: '#fff' }} />
+        <Image source={image} style={{ backgroundColor: '#fff', height: 140, resizeMode: 'cover', width: '100%' }} />
       ) : null}
 
       {/* label strip */}

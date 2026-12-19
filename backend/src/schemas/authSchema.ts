@@ -3,7 +3,10 @@ import { z } from 'zod';
 export const signupBodySchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   email: z.string().trim().email('Invalid email address'),
-  phoneNumber: z.string().trim().regex(/^[6-9]\d{9}$/, 'Invalid phone number'),
+  phoneNumber: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, 'Invalid phone number'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   role: z.enum(['EMPLOYEE']).optional().default('EMPLOYEE'),
   store: z.string().min(4, 'Store name is required').optional(),

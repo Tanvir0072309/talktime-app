@@ -4,13 +4,13 @@ import { View, Text, TextInput, Pressable, Modal, FlatList } from 'react-native'
 
 import type { LeadSource, PreferredPaymentMethod, PurchaseTimeline } from '@/types/crm/lead.types';
 
-import { notifyError, notifySuccess } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 import salesService from '@/services/sales.service';
 import leadsService from '@/services/crm/leads.service';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import customersService from '@/services/crm/customers.service';
 import { LEAD_SOURCE_OPTIONS } from '@/constants/crm/leadSources';
-import { Button } from '@/components/ui/Button';
 import { CustomerSelector } from '@/components/sale/CustomerSelector';
 import { AddCustomerModal } from '@/components/sale/AddCustomerModal';
 import { PickerField, PickerModal } from '@/components/ui/PickerModal';
@@ -139,10 +139,10 @@ export function AddLeadForm({ onSuccessNavigate }: Props) {
       setPhones(
         Array.isArray(list)
           ? list.map((p: any) => ({
-              id: p.id,
-              brand: p.brand,
-              model: p.model,
               baseColor: p.baseColor,
+              brand: p.brand,
+              id: p.id,
+              model: p.model,
             }))
           : [],
       );
@@ -201,21 +201,21 @@ export function AddLeadForm({ onSuccessNavigate }: Props) {
                   ...(customerAddress.trim() ? { address: customerAddress.trim() } : {}),
                 },
               }),
-          leadSource: leadSource || 'WALK_IN_ENTRY',
-          ownerId: assignedEmployeeId ? Number(assignedEmployeeId) : undefined,
-          inventoryType: selectedPhone ? 'NEW_PHONE' : undefined,
-          inventoryId: selectedPhone?.id,
           brand: brand || selectedPhone?.brand || undefined,
-          model: model || selectedPhone?.model || undefined,
-          color: color || selectedPhone?.baseColor || undefined,
-          nextFollowUp: nextFollowUp || undefined,
-          preferredPaymentMethod: preferredPaymentMethod || undefined,
-          preferredPaymentBank: preferredPaymentBank || undefined,
-          budgetMin: budgetMin ? Number(budgetMin) : undefined,
           budgetMax: budgetMax ? Number(budgetMax) : undefined,
+          budgetMin: budgetMin ? Number(budgetMin) : undefined,
           budgetNotes: budgetNotes || undefined,
-          purchaseTimeline: purchaseTimeline || undefined,
+          color: color || selectedPhone?.baseColor || undefined,
+          inventoryId: selectedPhone?.id,
+          inventoryType: selectedPhone ? 'NEW_PHONE' : undefined,
           isDecisionMaker: typeof isDecisionMaker === 'boolean' ? isDecisionMaker : undefined,
+          leadSource: leadSource || 'WALK_IN_ENTRY',
+          model: model || selectedPhone?.model || undefined,
+          nextFollowUp: nextFollowUp || undefined,
+          ownerId: assignedEmployeeId ? Number(assignedEmployeeId) : undefined,
+          preferredPaymentBank: preferredPaymentBank || undefined,
+          preferredPaymentMethod: preferredPaymentMethod || undefined,
+          purchaseTimeline: purchaseTimeline || undefined,
           qualificationNotes: qualificationNotes || undefined,
         },
         { accessToken },
@@ -485,7 +485,13 @@ export function AddLeadForm({ onSuccessNavigate }: Props) {
         )}
       </View>
 
-      <Button title={saving ? 'Saving...' : 'Create Lead'} variant="primary" onPress={onSubmit} loading={saving} disabled={saving} />
+      <Button
+        title={saving ? 'Saving...' : 'Create Lead'}
+        variant="primary"
+        onPress={onSubmit}
+        loading={saving}
+        disabled={saving}
+      />
 
       <PickerModal
         title="Preferred Payment Method"
@@ -548,7 +554,9 @@ export function AddLeadForm({ onSuccessNavigate }: Props) {
                 <Text className="text-sm font-semibold text-gray-900 dark:text-white">
                   {item.brand} {item.model}
                 </Text>
-                {!!item.baseColor && <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">{item.baseColor}</Text>}
+                {!!item.baseColor && (
+                  <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">{item.baseColor}</Text>
+                )}
               </Pressable>
             )}
             ListEmptyComponent={

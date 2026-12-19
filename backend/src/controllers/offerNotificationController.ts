@@ -31,21 +31,15 @@ export const sendOfferNotification = async (req: Request, res: Response): Promis
       return;
     }
 
-    const {
-      offerTitle,
-      offerDescription,
-      offerLink,
-      mediaUrl,
-      templateName,
-      customerFilter,
-    } = req.body as {
-      offerTitle: string;
-      offerDescription: string;
-      offerLink?: string;
-      mediaUrl?: string;
-      templateName: string;
-      customerFilter?: CustomerFilter;
-    };
+    const { offerTitle, offerDescription, offerLink, mediaUrl, templateName, customerFilter } =
+      req.body as {
+        offerTitle: string;
+        offerDescription: string;
+        offerLink?: string;
+        mediaUrl?: string;
+        templateName: string;
+        customerFilter?: CustomerFilter;
+      };
 
     if (!offerTitle || !offerDescription || !templateName) {
       badRequestResponse(res, 'offerTitle, offerDescription, and templateName are required');
@@ -98,7 +92,10 @@ export const sendOfferNotification = async (req: Request, res: Response): Promis
 /**
  * Schedule offer notification for future delivery
  */
-export const scheduleOfferNotificationEndpoint = async (req: Request, res: Response): Promise<void> => {
+export const scheduleOfferNotificationEndpoint = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
   try {
     const userId = req.user?.id;
     const storeId = req.user?.storeId;
@@ -127,7 +124,10 @@ export const scheduleOfferNotificationEndpoint = async (req: Request, res: Respo
     };
 
     if (!offerTitle || !offerDescription || !templateName || !scheduledAt) {
-      badRequestResponse(res, 'offerTitle, offerDescription, templateName, and scheduledAt are required');
+      badRequestResponse(
+        res,
+        'offerTitle, offerDescription, templateName, and scheduledAt are required'
+      );
       return;
     }
 
@@ -165,6 +165,12 @@ export const scheduleOfferNotificationEndpoint = async (req: Request, res: Respo
       `Offer notification scheduled for ${result.scheduledAt.toISOString()}`
     );
   } catch (error) {
-    errorResponse(res, 'Failed to schedule offer notification', 500, 'INTERNAL_ERROR', error as Error);
+    errorResponse(
+      res,
+      'Failed to schedule offer notification',
+      500,
+      'INTERNAL_ERROR',
+      error as Error
+    );
   }
 };

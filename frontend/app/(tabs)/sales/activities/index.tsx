@@ -7,8 +7,11 @@ import type { Activity } from '@/types/crm/activity.types';
 import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import { CommonHeader } from '@/components/common/CommonHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import activitiesService from '@/services/crm/activities.service';
 import { ActivityTimeline } from '@/components/crm/ActivityTimeline';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 export default function ActivitiesScreen() {
   const { accessToken } = useAuth();
@@ -25,9 +28,12 @@ export default function ActivitiesScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [accessToken]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [accessToken, loadEvent]);
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">

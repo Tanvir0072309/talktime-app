@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StatusBar, ScrollView, Image, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import api from '@/services/auth.service';
+import { View, Text, TextInput, TouchableOpacity, StatusBar, ScrollView, Image, useColorScheme } from 'react-native';
+
 import { set } from '@/lib/storage';
+import api from '@/services/auth.service';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { signupSchema } from '@/validation/AuthValidation';
 import { StoreSelector } from '@/components/common/StoreSelector';
 
@@ -118,12 +119,12 @@ const Signup = () => {
                     field === 'name'
                       ? 'Full Name'
                       : field === 'email'
-                      ? 'Email Address'
-                      : field === 'phoneNumber'
-                      ? 'Phone Number'
-                      : field === 'password'
-                      ? 'Password'
-                      : 'Confirm Password'
+                        ? 'Email Address'
+                        : field === 'phoneNumber'
+                          ? 'Phone Number'
+                          : field === 'password'
+                            ? 'Password'
+                            : 'Confirm Password'
                   }
                   value={form[field as keyof SignupForm]}
                   onChangeText={val => handleChange(field, val)}

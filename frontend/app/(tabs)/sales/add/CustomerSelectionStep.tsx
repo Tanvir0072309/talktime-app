@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
-import { ScrollView, Pressable, View, Text } from 'react-native';
+import { ScrollView, View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { notifyError } from '@/lib/toast';
 import { Button } from '@/components/ui/Button';
 import { useSaleForm } from '@/context/SaleFormContext';
@@ -39,7 +40,6 @@ export default function CustomerSelectionStep() {
       {/* Header */}
       <View className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 py-4">
         <View className="flex-row items-center justify-between">
-
           <View className="flex-1 items-center mx-4">
             <Text className="text-lg font-bold text-gray-900 dark:text-white">Select Customer</Text>
             <Text className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Step 1 of 3</Text>

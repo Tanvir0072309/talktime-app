@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StatusBar, Image, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import api from '@/services/auth.service';
+import { View, Text, TextInput, TouchableOpacity, StatusBar, Image, useColorScheme } from 'react-native';
+
 import { set, get } from '@/lib/storage';
+import api from '@/services/auth.service';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { verifyForgotPasswordOtpSchema } from '@/validation/AuthValidation';
 
 const VerifyForgotPasswordOtp = () => {

@@ -117,6 +117,7 @@ describe('TaskController', () => {
       const req = createMockRequest({ params: { id: '1' } });
       const res = createMockResponse();
 
+      prismaMock.task.findUnique.mockResolvedValue(sampleTask() as any);
       prismaMock.task.delete.mockResolvedValue(sampleTask() as any);
 
       await taskController.deleteTask(req as any, res as any);

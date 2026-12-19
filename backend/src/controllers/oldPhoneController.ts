@@ -123,25 +123,24 @@ export const addOldPhone = async (req: Request, res: Response): Promise<void> =>
 
     // Create Admin Task
     await createAdminTask({
-        title: 'Price Assignment Required',
-        description: `Employee ${oldPhone.addedBy.name} added ${oldPhone.brand} ${oldPhone.model} for pricing.`,
-        priority: TaskPriority.HIGH,
-        storeId,
-        createdById: userId,
-        relatedEntity: 'OLD_PHONE',
-        relatedId: oldPhone.id
+      title: 'Price Assignment Required',
+      description: `Employee ${oldPhone.addedBy.name} added ${oldPhone.brand} ${oldPhone.model} for pricing.`,
+      priority: TaskPriority.HIGH,
+      storeId,
+      createdById: userId,
+      relatedEntity: 'OLD_PHONE',
+      relatedId: oldPhone.id,
     });
 
     await logActivity({
-        action: 'INVENTORY_ADDED',
-        entity: 'OldPhone',
-        entityId: oldPhone.id,
-        userId: userId,
-        storeId: storeId,
-        priority: TaskPriority.MEDIUM,
-        details: { brand, model, customerId }
+      action: 'INVENTORY_ADDED',
+      entity: 'OldPhone',
+      entityId: oldPhone.id,
+      userId: userId,
+      storeId: storeId,
+      priority: TaskPriority.MEDIUM,
+      details: { brand, model, customerId },
     });
-
 
     res.status(201).json({
       message: 'Old phone added successfully',
@@ -204,22 +203,17 @@ export const assignPrice = async (req: Request, res: Response): Promise<void> =>
       entityId: oldPhone.id,
     });
 
-    await resolveTaskByRelatedEntity(
-        'OLD_PHONE',
-        oldPhone.id,
-        'Price assigned by Admin'
-    );
+    await resolveTaskByRelatedEntity('OLD_PHONE', oldPhone.id, 'Price assigned by Admin');
 
     await logActivity({
-        action: 'PRICE_ASSIGNED',
-        entity: 'OldPhone',
-        entityId: oldPhone.id,
-        userId: userId,
-        storeId: oldPhone.storeId, // Can infer from oldPhone if available? Yes.
-        priority: TaskPriority.HIGH,
-        details: { pricingMin, pricingMax, comment }
+      action: 'PRICE_ASSIGNED',
+      entity: 'OldPhone',
+      entityId: oldPhone.id,
+      userId: userId,
+      storeId: oldPhone.storeId, // Can infer from oldPhone if available? Yes.
+      priority: TaskPriority.HIGH,
+      details: { pricingMin, pricingMax, comment },
     });
-
 
     res.status(200).json({
       message: 'Price assigned successfully',
@@ -647,8 +641,7 @@ export const getAllOldPhones = async (req: Request, res: Response): Promise<void
       const requested = purchaseStatus
         .split(',')
         .map((s) => s.trim().toUpperCase())
-        .filter((s): s is keyof typeof PurchaseStatus => s in PurchaseStatus)
-        .map((s) => PurchaseStatus[s]);
+        .filter((s): s is keyof typeof PurchaseStatus => Object.hasOwn(PurchaseStatus, s));
 
       if (requested.length > 0) {
         where.purchaseStatus = { in: requested };
@@ -724,7 +717,7 @@ export const exportOldPhones = async (req: Request, res: Response): Promise<void
       storage?: string;
       storeId?: number;
     };
-    const requesterStoreId = req.user?.role === 'ADMIN' ? null : req.user?.storeId ?? null;
+    const requesterStoreId = req.user?.role === 'ADMIN' ? null : (req.user?.storeId ?? null);
 
     if (req.user?.role !== 'ADMIN' && !requesterStoreId) {
       res.status(403).json({ message: 'A store assignment is required to export old phones' });
@@ -778,8 +771,7 @@ export const exportOldPhones = async (req: Request, res: Response): Promise<void
       const requested = purchaseStatus
         .split(',')
         .map((s) => s.trim().toUpperCase())
-        .filter((s): s is keyof typeof PurchaseStatus => s in PurchaseStatus)
-        .map((s) => PurchaseStatus[s]);
+        .filter((s): s is keyof typeof PurchaseStatus => Object.hasOwn(PurchaseStatus, s));
       if (requested.length > 0) {
         where.purchaseStatus = { in: requested };
       }

@@ -1,14 +1,16 @@
+import { useColorScheme } from 'nativewind';
+import { FontAwesome } from '@expo/vector-icons';
+import { PieChart } from 'react-native-chart-kit';
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Dimensions, ScrollView, Pressable, Modal, FlatList } from 'react-native';
-import { useColorScheme } from 'nativewind';
-import { PieChart } from 'react-native-chart-kit';
+
+import { notifyError } from '@/lib/toast';
 import api from '@/services/dashboard.service';
 import { useAuth } from '@/context/AuthContext';
-import { FontAwesome } from '@expo/vector-icons';
-import { notifyError } from '@/lib/toast';
+import { Button } from '@/components/ui/Button';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { Button } from '@/components/ui/Button';
 
 const screenWidth = Dimensions.get('window').width;
 
@@ -24,9 +26,9 @@ const colorPalette = ['#6366F1', '#10B981', '#F59E0B', '#EC4899', '#3B82F6', '#E
 interface StoreBreakdown {
   storeId: number;
   storeName: string;
-  inventoryType: string;
   totalSales: number;
   totalRevenue: number;
+  inventoryType: string;
   totalQuantity: number;
 }
 
@@ -39,8 +41,8 @@ interface BreakdownType {
 
 interface SalesSummaryResponse {
   message: string;
-  startDate: string | null;
   endDate: string | null;
+  startDate: string | null;
   totalSummary: {
     totalSales: number;
     totalRevenue: number;
@@ -59,7 +61,11 @@ type SalesSummaryProps = {
   onRefresh?: () => void;
 };
 
-export const SalesSummary = ({ initialSummary = null, loading: externalLoading = false, onRefresh }: SalesSummaryProps) => {
+export const SalesSummary = ({
+  initialSummary = null,
+  loading: externalLoading = false,
+  onRefresh,
+}: SalesSummaryProps) => {
   const { accessToken } = useAuth();
   const [summary, setSummary] = useState<SalesSummaryResponse | null>(initialSummary);
   const [loading, setLoading] = useState(!initialSummary);
@@ -78,70 +84,72 @@ export const SalesSummary = ({ initialSummary = null, loading: externalLoading =
       setSummary(response.data);
       setLastUpdatedAt(new Date());
     } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sales summary" });
+      notifyError(error, { fallbackMessage: 'Failed to load sales summary', title: 'Error' });
     } finally {
       setLoading(false);
     }
   }, [accessToken]);
 
   useEffect(() => {
-    setSummary(initialSummary);
-    setLoading(!initialSummary);
+    return scheduleAfterRender(() => {
+      setSummary(initialSummary);
+      setLoading(!initialSummary);
+    });
   }, [initialSummary]);
 
   useEffect(() => {
-    if (initialSummary) return;
-    void fetchSummary();
+    return scheduleAfterRender(() => {
+      if (initialSummary) return;
+      void fetchSummary();
+    });
   }, [fetchSummary, initialSummary]);
 
   const currency = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
   if (loading || externalLoading) return <CardSkeleton />;
 
-
-
   if (!summary) return null;
 
   const categories = [
-    { key: 'Old Phone', data: summary.breakdownByType?.oldPhone },
-    { key: 'New Phone', data: summary.breakdownByType?.newPhone },
-    { key: 'Other Inventory', data: summary.breakdownByType?.otherInventory },
+    { data: summary.breakdownByType?.oldPhone, key: 'Old Phone' },
+    { data: summary.breakdownByType?.newPhone, key: 'New Phone' },
+    { data: summary.breakdownByType?.otherInventory, key: 'Other Inventory' },
   ];
 
   const categoryData = categories
     .filter(c => c.data.totalRevenue > 0)
     .map((c, index) => ({
-      name: c.key,
-      value: c.data.totalRevenue,
       color: colorPalette[index % colorPalette.length],
       legendFontColor: isDark ? '#D1D5DB' : '#374151',
       legendFontSize: 13,
+      name: c.key,
+      value: c.data.totalRevenue,
     }));
 
   const getSelectedData = () => categories.find(cat => cat.key === selectedCategory)?.data.stores || [];
   const summaryRows = [
     {
-      section: 'TOTAL',
       category: 'All Categories',
-      storeName: 'All Stores',
-      totalSales: summary.totalSummary.totalSales,
-      totalRevenue: summary.totalSummary.totalRevenue,
-      totalQuantity: summary.totalSummary.totalQuantity,
-      startDate: summary.startDate || '',
       endDate: summary.endDate || '',
+      section: 'TOTAL',
+      startDate: summary.startDate || '',
+      storeName: 'All Stores',
+      totalQuantity: summary.totalSummary.totalQuantity,
+      totalRevenue: summary.totalSummary.totalRevenue,
+      totalSales: summary.totalSummary.totalSales,
     },
-    ...categories.flatMap((category) =>
-      category.data.stores.map((store) => ({
-        section: 'BREAKDOWN',
+    ...categories.flatMap(category =>
+      category.data.stores.map(store => ({
         category: category.key,
-        storeName: store.storeName,
-        inventoryType: store.inventoryType,
-        totalSales: store.totalSales,
-        totalRevenue: store.totalRevenue,
-        totalQuantity: store.totalQuantity,
-        startDate: summary.startDate || '',
         endDate: summary.endDate || '',
-      }))
+        inventoryType: store.inventoryType,
+        section: 'BREAKDOWN',
+        startDate: summary.startDate || '',
+        storeName: store.storeName,
+        totalQuantity: store.totalQuantity,
+        totalRevenue: store.totalRevenue,
+        totalSales: store.totalSales,
+      })),
     ),
   ];
 
@@ -149,7 +157,7 @@ export const SalesSummary = ({ initialSummary = null, loading: externalLoading =
     <>
       <ScrollView
         className={`flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl mt-4`}
-        contentContainerStyle={{ paddingHorizontal: 0, paddingBottom: 12 }}
+        contentContainerStyle={{ paddingBottom: 12, paddingHorizontal: 0 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}

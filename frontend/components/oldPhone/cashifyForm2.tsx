@@ -1,10 +1,12 @@
 import { Text, View } from 'react-native';
-import { Card, ProgressBar, OptionTile } from '@/components/ui/Kit';
+
 import type { OldPhoneFormData } from '@/types/oldPhone.types';
 
+import { Card, ProgressBar, OptionTile } from '@/components/ui/Kit';
+
 export default function Form2Step({
-  value,
   setField,
+  value,
 }: {
   value: OldPhoneFormData;
   setField: (k: keyof OldPhoneFormData, v: any) => void;
@@ -12,8 +14,8 @@ export default function Form2Step({
   // Ensure object exists
   const form2 = (typeof value.cashifyForm2 === 'object' && value.cashifyForm2) || {
     calls: false,
-    touch: false,
     originalScreen: false,
+    touch: false,
   };
 
   const completed = Object.values(form2).filter(Boolean).length;
@@ -25,19 +27,19 @@ export default function Form2Step({
 
   const tiles = [
     {
+      image: require('../../assets/images/form2/01.png'),
       key: 'calls',
       label: 'Call capability- Phone can dail and receive calls',
-      image: require('../../assets/images/form2/01.png'),
     },
     {
+      image: require('../../assets/images/form2/02.png'),
       key: 'touch',
       label: 'Touch capability - Touch screen is working',
-      image: require('../../assets/images/form2/02.png'),
     },
     {
+      image: require('../../assets/images/form2/03.png'),
       key: 'originalScreen',
       label: 'Original display - The Display is original and not replaced',
-      image: require('../../assets/images/form2/03.png'),
     },
   ] as const;
 

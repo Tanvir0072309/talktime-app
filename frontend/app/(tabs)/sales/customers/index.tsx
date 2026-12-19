@@ -1,33 +1,35 @@
-import { useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { notifyError } from '@/lib/toast';
 import api from '@/services/sales.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
 import { CustomerItem } from '@/components/sale/CustomerItem';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { Customer, CustomerRole } from '@/types/customer.types';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
 import { AdminExportModal } from '@/components/common/AdminExportModal';
 import { PaginationControls } from '@/components/common/PaginationControls';
 
+import { useEventCallback } from '../../../../hooks/useEventCallback';
+
 interface FilterState {
   city: string;
-  hasLostLead: string;
-  hasOpenLead: string;
-  hasWonLead: string;
-  inactiveDays: string;
-  leadOwnerId: string;
   state: string;
   search: string;
+  hasWonLead: string;
+  hasLostLead: string;
+  hasOpenLead: string;
+  leadOwnerId: string;
+  inactiveDays: string;
   role: CustomerRole | '';
   [key: string]: string | null;
 }
@@ -130,11 +132,14 @@ export default function CustomerIndex() {
     }
   };
 
+  const fetchCustomersEvent = useEventCallback((...args: Parameters<typeof fetchCustomers>) => fetchCustomers(...args));
   useEffect(() => {
-    if (accessToken) {
-      fetchCustomers();
-    }
-  }, [accessToken, page, filters]);
+    return scheduleAfterRender(() => {
+      if (accessToken) {
+        fetchCustomersEvent();
+      }
+    });
+  }, [accessToken, page, filters, fetchCustomersEvent]);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
     if (key === 'search') {
@@ -174,7 +179,15 @@ export default function CustomerIndex() {
         renderItemContent={(item: Customer) => <CustomerItem item={item} isDark={isDark} />}
         keyExtractor={item => item.id.toString()}
         emptyMessage={
-          filters.search || filters.role || filters.city || filters.state || filters.hasOpenLead || filters.hasWonLead || filters.hasLostLead || filters.leadOwnerId || filters.inactiveDays
+          filters.search ||
+          filters.role ||
+          filters.city ||
+          filters.state ||
+          filters.hasOpenLead ||
+          filters.hasWonLead ||
+          filters.hasLostLead ||
+          filters.leadOwnerId ||
+          filters.inactiveDays
             ? 'No customers found matching your criteria'
             : 'No customers found'
         }
@@ -229,7 +242,8 @@ export default function CustomerIndex() {
               filterDisplay={{
                 city: value => value || 'All Cities',
                 hasLostLead: value => (value === 'true' ? 'Lost Leads' : value || 'All Lost'),
-                hasOpenLead: value => (value === 'true' ? 'Open Leads' : value === 'false' ? 'No Open Leads' : 'All Open'),
+                hasOpenLead: value =>
+                  value === 'true' ? 'Open Leads' : value === 'false' ? 'No Open Leads' : 'All Open',
                 hasWonLead: value => (value === 'true' ? 'Won Leads' : value || 'All Won'),
                 inactiveDays: value => (value ? `Inactive ${value}+ days` : 'All Activity'),
                 leadOwnerId: value => (value ? `Owner #${value}` : 'All Owners'),

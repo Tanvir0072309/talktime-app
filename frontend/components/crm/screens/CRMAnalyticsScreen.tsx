@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useAuth } from '@/context/AuthContext';
 import { notifyError } from '@/lib/toast';
-import crmIntelligenceService from '@/services/crm/intelligence.service';
-import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
+import crmIntelligenceService from '@/services/crm/intelligence.service';
 
 type AnalyticsParams = {
   dateFrom?: string;
@@ -54,15 +55,7 @@ function StatCard({
   );
 }
 
-function BarList({
-  colorClass,
-  emptyText,
-  rows,
-}: {
-  colorClass: string;
-  emptyText: string;
-  rows: CountRow[];
-}) {
+function BarList({ colorClass, emptyText, rows }: { colorClass: string; emptyText: string; rows: CountRow[] }) {
   const max = Math.max(...rows.map(row => row.count), 1);
 
   if (!rows.length) {
@@ -130,16 +123,8 @@ export function CRMAnalyticsScreen({ namespace }: { namespace: 'crm' | 'sales' }
   const activeFilters = useMemo(
     () =>
       [
-        isManager
-          ? `My Store #${effectiveStoreId}`
-          : effectiveStoreId
-            ? `Store #${effectiveStoreId}`
-            : null,
-        isEmployee
-          ? 'My CRM'
-          : effectiveEmployeeId
-            ? `Employee #${effectiveEmployeeId}`
-            : null,
+        isManager ? `My Store #${effectiveStoreId}` : effectiveStoreId ? `Store #${effectiveStoreId}` : null,
+        isEmployee ? 'My CRM' : effectiveEmployeeId ? `Employee #${effectiveEmployeeId}` : null,
         params.dateFrom ? `From: ${params.dateFrom}` : null,
         params.dateTo ? `To: ${params.dateTo}` : null,
         params.source ? `Source: ${params.source.replaceAll('_', ' ')}` : null,
@@ -177,7 +162,9 @@ export function CRMAnalyticsScreen({ namespace }: { namespace: 'crm' | 'sales' }
   }, [accessToken, query]);
 
   useEffect(() => {
-    void load();
+    return scheduleAfterRender(() => {
+      void load();
+    });
   }, [load]);
 
   const overview = data?.overview;
@@ -220,8 +207,8 @@ export function CRMAnalyticsScreen({ namespace }: { namespace: 'crm' | 'sales' }
                 size="small"
                 onPress={() =>
                   router.push({
-                    pathname: filterPath,
                     params: { ...params, leadStage: resolvedLeadStage, namespace, target: 'analysis' },
+                    pathname: filterPath,
                   } as any)
                 }
               />
@@ -295,8 +282,8 @@ export function CRMAnalyticsScreen({ namespace }: { namespace: 'crm' | 'sales' }
                 colorClass="bg-violet-600"
                 emptyText="No funnel data available."
                 rows={Object.entries(funnel?.stageCounts || {}).map(([label, count]) => ({
-                  label: label.replaceAll('_', ' '),
                   count: Number(count || 0),
+                  label: label.replaceAll('_', ' '),
                 }))}
               />
               <View className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
@@ -371,12 +358,20 @@ export function CRMAnalyticsScreen({ namespace }: { namespace: 'crm' | 'sales' }
               <Text className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                 Top Win Reasons
               </Text>
-              <BarList colorClass="bg-emerald-500" emptyText="No win reasons captured yet." rows={data.reasonBreakdown?.wins || []} />
+              <BarList
+                colorClass="bg-emerald-500"
+                emptyText="No win reasons captured yet."
+                rows={data.reasonBreakdown?.wins || []}
+              />
               <View className="my-4 h-px bg-gray-100 dark:bg-gray-800" />
               <Text className="mb-2 text-xs font-semibold uppercase tracking-wide text-rose-700 dark:text-rose-300">
                 Top Loss Reasons
               </Text>
-              <BarList colorClass="bg-rose-500" emptyText="No loss reasons captured yet." rows={data.reasonBreakdown?.losses || []} />
+              <BarList
+                colorClass="bg-rose-500"
+                emptyText="No loss reasons captured yet."
+                rows={data.reasonBreakdown?.losses || []}
+              />
             </View>
 
             <SectionHeader title="Activity Types" />

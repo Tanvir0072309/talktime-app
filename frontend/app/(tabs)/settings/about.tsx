@@ -1,8 +1,14 @@
-import { View, Text, Image, Pressable, ScrollView, Linking, Alert } from 'react-native';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import * as Application from 'expo-application';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { View, Text, Pressable, ScrollView, Linking, Alert } from 'react-native';
+
 import { notifyError, notifyInfo } from '@/lib/toast';
-import { CommonHeader } from '@/components/common/CommonHeader';
+const InfoRow = ({ label, value }: { label: string; value: string }) => (
+  <View className="flex-row justify-between py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
+    <Text className="text-gray-500 dark:text-gray-400">{label}</Text>
+    <Text className="font-medium text-gray-900 dark:text-white">{value}</Text>
+  </View>
+);
 export default function AboutScreen() {
   const appVersion = Application.nativeApplicationVersion || '1.0.0';
   const buildNumber = Application.nativeBuildVersion || '100';
@@ -14,13 +20,6 @@ export default function AboutScreen() {
   const checkForUpdates = () => {
     notifyInfo('Checking...', 'You are on the latest version.');
   };
-
-  const InfoRow = ({ label, value }: { label: string; value: string }) => (
-    <View className="flex-row justify-between py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
-      <Text className="text-gray-500 dark:text-gray-400">{label}</Text>
-      <Text className="font-medium text-gray-900 dark:text-white">{value}</Text>
-    </View>
-  );
 
   return (
     <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950 px-6" showsVerticalScrollIndicator={false}>

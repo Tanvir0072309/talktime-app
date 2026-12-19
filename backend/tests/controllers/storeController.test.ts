@@ -13,7 +13,7 @@ import {
 } from '../utils/testHelpers';
 
 // Mock encryption utility
-jest.mock('../src/utils/encryption', () => ({
+jest.mock('../../src/utils/encryption', () => ({
   encrypt: jest.fn().mockReturnValue('encrypted-token'),
   decrypt: jest.fn().mockReturnValue('decrypted-token'),
   safeEncrypt: jest.fn().mockReturnValue('encrypted-token'),
@@ -49,11 +49,11 @@ describe('StoreController', () => {
 
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Store created successfully' })
+        expect.objectContaining({ message: 'Store added successfully' })
       );
     });
 
-    it('should return 400 if store already exists', async () => {
+    it('should return 409 if store already exists', async () => {
       const req = createMockRequest({
         body: { name: 'Existing Store', phone: '1234567890' },
       });
@@ -63,7 +63,7 @@ describe('StoreController', () => {
 
       await storeController.addStore(req as any, res as any);
 
-      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.status).toHaveBeenCalledWith(409);
     });
   });
 
@@ -251,9 +251,7 @@ describe('StoreController', () => {
       const req = createMockRequest({ query: {} });
       const res = createMockResponse();
 
-      prismaMock.store.findMany.mockResolvedValue([
-        { ...sampleStore(), isActive: false },
-      ] as any);
+      prismaMock.store.findMany.mockResolvedValue([{ ...sampleStore(), isActive: false }] as any);
       prismaMock.store.count.mockResolvedValue(1);
 
       await storeController.getDeactivatedStores(req as any, res as any);
@@ -265,6 +263,7 @@ describe('StoreController', () => {
   describe('exportStores', () => {
     it('should export stores with current filters', async () => {
       const req = createMockRequest({
+        user: { id: 1, role: 'ADMIN', storeId: 1 },
         body: {
           city: 'Vadodara',
           format: 'csv',
@@ -284,11 +283,11 @@ describe('StoreController', () => {
       ] as any);
 
       await storeController.exportStores(req as any, res as any);
+      expect(prismaMock.store.findMany.mock.calls[0][0]?.where).not.toHaveProperty('isActive');
 
       expect(prismaMock.store.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            isActive: true,
             city: { contains: 'Vadodara', mode: 'insensitive' },
             state: { contains: 'Gujarat', mode: 'insensitive' },
             OR: [
@@ -340,8 +339,11 @@ describe('StoreController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          configured: true,
-          whatsappPhoneNumberId: '123456',
+          success: true,
+          data: expect.objectContaining({
+            configured: true,
+            whatsappPhoneNumberId: '123456',
+          }),
         })
       );
     });
@@ -415,8 +417,11 @@ describe('StoreController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          isConfigured: true,
-          hasAccessToken: true,
+          success: true,
+          data: expect.objectContaining({
+            isConfigured: true,
+            hasAccessToken: true,
+          }),
         })
       );
     });
@@ -432,8 +437,11 @@ describe('StoreController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          isConfigured: false,
-          hasAccessToken: false,
+          success: true,
+          data: expect.objectContaining({
+            isConfigured: false,
+            hasAccessToken: false,
+          }),
         })
       );
     });
@@ -476,7 +484,10 @@ describe('StoreController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          connectionStatus: 'success',
+          success: true,
+          data: expect.objectContaining({
+            connectionStatus: 'success',
+          }),
         })
       );
     });
@@ -536,7 +547,10 @@ describe('StoreController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          configured: false,
+          success: true,
+          data: expect.objectContaining({
+            configured: false,
+          }),
         })
       );
     });

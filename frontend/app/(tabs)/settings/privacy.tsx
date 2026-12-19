@@ -1,11 +1,28 @@
 import { useState } from 'react';
-import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
 import authService from '@/services/auth.service';
-import { notifyError, notifyInfo, notifySuccess } from '@/lib/toast';
 import { FormModal } from '@/components/common/FormModal';
+import { notifyError, notifyInfo, notifySuccess } from '@/lib/toast';
+const Option = ({ color = 'gray', icon, label, onPress, value }: any) => (
+  <Pressable
+    onPress={onPress}
+    className="flex-row items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800 last:border-0"
+  >
+    <View className="flex-row items-center">
+      <View className={`w-8 h-8 rounded-lg bg-${color}-100 dark:bg-${color}-900/30 items-center justify-center mr-3`}>
+        <FontAwesome name={icon} size={14} color="#374151" />
+      </View>
+      <Text className="text-base font-medium text-gray-900 dark:text-white">{label}</Text>
+    </View>
+    <View className="flex-row items-center">
+      {value && <Text className="text-gray-500 text-sm mr-2">{value}</Text>}
+      <FontAwesome name="chevron-right" size={12} color="#9CA3AF" />
+    </View>
+  </Pressable>
+);
 
 export default function PrivacyScreen() {
   const { accessToken } = useAuth();
@@ -42,10 +59,7 @@ export default function PrivacyScreen() {
 
     setChangingPassword(true);
     try {
-      await authService.changePassword(
-        { confirmPassword, newPassword },
-        { accessToken: accessToken || undefined },
-      );
+      await authService.changePassword({ confirmPassword, newPassword }, { accessToken: accessToken || undefined });
       notifySuccess('Password changed successfully');
       setShowChangePasswordModal(false);
       setNewPassword('');
@@ -57,24 +71,6 @@ export default function PrivacyScreen() {
     }
   };
 
-  const Option = ({ label, value, icon, color = 'gray', onPress }: any) => (
-    <Pressable
-      onPress={onPress}
-      className="flex-row items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800 last:border-0"
-    >
-      <View className="flex-row items-center">
-        <View className={`w-8 h-8 rounded-lg bg-${color}-100 dark:bg-${color}-900/30 items-center justify-center mr-3`}>
-          <FontAwesome name={icon} size={14} color="#374151" />
-        </View>
-        <Text className="text-base font-medium text-gray-900 dark:text-white">{label}</Text>
-      </View>
-      <View className="flex-row items-center">
-        {value && <Text className="text-gray-500 text-sm mr-2">{value}</Text>}
-        <FontAwesome name="chevron-right" size={12} color="#9CA3AF" />
-      </View>
-    </Pressable>
-  );
-
   return (
     <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950 px-6">
       {/* <CommonHeader title="Privacy & Security" description="Data protection and account security" showBackButton /> */}
@@ -82,12 +78,7 @@ export default function PrivacyScreen() {
       <View className="mb-6">
         <Text className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-3 px-1 uppercase">Security</Text>
         <View className="bg-white dark:bg-gray-900 rounded-2xl px-5 shadow-sm border border-gray-100 dark:border-gray-800">
-          <Option
-            label="Change Password"
-            icon="lock"
-            color="blue"
-            onPress={() => setShowChangePasswordModal(true)}
-          />
+          <Option label="Change Password" icon="lock" color="blue" onPress={() => setShowChangePasswordModal(true)} />
           <Option
             label="Two-Factor Auth"
             value="Off"

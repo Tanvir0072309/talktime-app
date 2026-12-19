@@ -2,7 +2,13 @@ import type { Request, Response } from 'express';
 
 import { prisma } from '../configs/database';
 import { logActivity } from '../services/auditService';
-import { badRequestResponse, createdResponse, errorResponse, notFoundResponse, successResponse, unauthorizedResponse } from '../utils/apiResponse';
+import {
+  createdResponse,
+  errorResponse,
+  notFoundResponse,
+  successResponse,
+  unauthorizedResponse,
+} from '../utils/apiResponse';
 
 const buildQuoteNumber = () => `QT-${Date.now().toString().slice(-8)}`;
 

@@ -1,4 +1,5 @@
 import type { RequestOptions } from '@/services/core/types';
+
 import { createCrudService } from '@/services/core/request';
 
 const crud = createCrudService('Export jobs request failed');
@@ -22,6 +23,16 @@ export type ExportJob = {
 };
 
 const exportJobsService = {
+  delete: <TResponse = any>(jobId: number | string, options?: RequestOptions) =>
+    crud.delete<TResponse>(`/exports/jobs/${jobId}`, undefined, {
+      ...(options || {}),
+      context: { action: 'Delete export job failed', endpoint: `/exports/jobs/${jobId}` },
+    }),
+  getById: <TResponse = any>(jobId: number | string, options?: RequestOptions) =>
+    crud.get<TResponse>(`/exports/jobs/${jobId}`, undefined, {
+      ...(options || {}),
+      context: { action: 'Load export job failed', endpoint: `/exports/jobs/${jobId}` },
+    }),
   list: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
     crud.get<TResponse>(
       '/exports/jobs',
@@ -31,34 +42,11 @@ const exportJobsService = {
         context: { action: 'Load export jobs failed', endpoint: '/exports/jobs' },
       },
     ),
-  getById: <TResponse = any>(jobId: number | string, options?: RequestOptions) =>
-    crud.get<TResponse>(
-      `/exports/jobs/${jobId}`,
-      undefined,
-      {
-        ...(options || {}),
-        context: { action: 'Load export job failed', endpoint: `/exports/jobs/${jobId}` },
-      },
-    ),
   retry: <TResponse = any>(jobId: number | string, options?: RequestOptions) =>
-    crud.post<TResponse>(
-      `/exports/jobs/${jobId}/retry`,
-      {},
-      undefined,
-      {
-        ...(options || {}),
-        context: { action: 'Retry export job failed', endpoint: `/exports/jobs/${jobId}/retry` },
-      },
-    ),
-  delete: <TResponse = any>(jobId: number | string, options?: RequestOptions) =>
-    crud.delete<TResponse>(
-      `/exports/jobs/${jobId}`,
-      undefined,
-      {
-        ...(options || {}),
-        context: { action: 'Delete export job failed', endpoint: `/exports/jobs/${jobId}` },
-      },
-    ),
+    crud.post<TResponse>(`/exports/jobs/${jobId}/retry`, {}, undefined, {
+      ...(options || {}),
+      context: { action: 'Retry export job failed', endpoint: `/exports/jobs/${jobId}/retry` },
+    }),
 };
 
 export default exportJobsService;

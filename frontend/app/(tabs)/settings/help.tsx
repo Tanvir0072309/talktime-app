@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   View,
   Text,
@@ -10,9 +12,6 @@ import {
   UIManager,
   Linking,
 } from 'react-native';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { CommonHeader } from '@/components/common/CommonHeader';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -23,113 +22,113 @@ type FAQCategory = 'All' | 'Account' | 'Sales' | 'Inventory' | 'Security' | 'Rol
 const FAQ_DATA: { id: number; question: string; answer: string; category: FAQCategory }[] = [
   // Account
   {
-    id: 1,
-    category: 'Account',
-    question: 'How do I reset my password?',
     answer:
       "Go to Settings → Privacy & Security and tap 'Change Password'. Enter your new password and confirm it, then submit.",
+    category: 'Account',
+    id: 1,
+    question: 'How do I reset my password?',
   },
   {
-    id: 2,
-    category: 'Account',
-    question: 'How do I update my profile information?',
     answer:
       "Navigate to Settings → Profile. You can edit your name, phone number, and profile photo. Tap 'Save Changes' when done.",
+    category: 'Account',
+    id: 2,
+    question: 'How do I update my profile information?',
   },
   {
-    id: 3,
-    category: 'Account',
-    question: 'Why is my account inactive or locked?',
     answer:
       'Accounts can be deactivated by an Admin. If you cannot log in, contact your Store Manager or Admin to reactivate your account.',
+    category: 'Account',
+    id: 3,
+    question: 'Why is my account inactive or locked?',
   },
   // Sales
   {
-    id: 4,
-    category: 'Sales',
-    question: 'How do I record a new sale?',
     answer:
       "Go to the Sales tab and tap 'Add New Sale'. Select the inventory type (New Phone, Old Phone, or Other), choose the customer, set the quantity and payment method, then submit.",
+    category: 'Sales',
+    id: 4,
+    question: 'How do I record a new sale?',
   },
   {
-    id: 5,
-    category: 'Sales',
-    question: 'Can I edit or cancel a sale after it is recorded?',
     answer:
       "Yes. Open the sale from the Sales list, tap the edit icon, and update the details. To cancel, change the status to 'Cancelled'. Note: permanent deletion requires Admin access.",
+    category: 'Sales',
+    id: 5,
+    question: 'Can I edit or cancel a sale after it is recorded?',
   },
   {
-    id: 6,
-    category: 'Sales',
-    question: 'How do I apply a discount to a sale?',
     answer:
       "While creating or editing a sale, tap 'Select Discount'. You can choose from pre-approved discounts. If the required discount isn't listed, submit a Discount Request for Admin approval.",
+    category: 'Sales',
+    id: 6,
+    question: 'How do I apply a discount to a sale?',
   },
   {
-    id: 7,
-    category: 'Sales',
-    question: 'Where can I see today\'s sales?',
     answer:
       "The Sales tab shows today's sales by default. Use the date filter to view sales from any date range. You can also filter by inventory type, payment method, or status.",
+    category: 'Sales',
+    id: 7,
+    question: "Where can I see today's sales?",
   },
   {
-    id: 8,
-    category: 'Sales',
-    question: 'How do I add or manage customers?',
     answer:
       "Go to Sales → Customers. Tap 'Add Customer' to register a new customer with their name, phone, email, and address. You can search and edit existing customers from the same screen.",
+    category: 'Sales',
+    id: 8,
+    question: 'How do I add or manage customers?',
   },
   // Inventory
   {
-    id: 9,
-    category: 'Inventory',
-    question: 'How do I add a new phone to inventory?',
     answer:
       "Go to the New Phones tab and tap 'Add New Phone'. Enter the brand, model, variant details (storage, RAM, color), and pricing. You can also add phone specifications and photos.",
+    category: 'Inventory',
+    id: 9,
+    question: 'How do I add a new phone to inventory?',
   },
   {
-    id: 10,
-    category: 'Inventory',
-    question: 'How do I list an old (used) phone for sale?',
     answer:
       "Navigate to Old Phones and tap 'Add Old Phone'. Enter the IMEI, condition, brand, model, and pricing. The phone will be listed as available inventory once submitted.",
+    category: 'Inventory',
+    id: 10,
+    question: 'How do I list an old (used) phone for sale?',
   },
   {
-    id: 11,
-    category: 'Inventory',
-    question: 'What is Other Inventory?',
     answer:
       'Other Inventory covers accessories and non-phone items such as cases, chargers, earphones, and screen protectors. You can add and sell these from the Other Inventory section.',
+    category: 'Inventory',
+    id: 11,
+    question: 'What is Other Inventory?',
   },
   // Roles
   {
-    id: 12,
-    category: 'Roles',
-    question: "Why can't I see the Users or Admin sections?",
     answer:
-      "Access to Users and Admin features is role-based. Only Admins and Store Managers can view and manage users. Employees have access limited to sales and inventory operations.",
+      'Access to Users and Admin features is role-based. Only Admins and Store Managers can view and manage users. Employees have access limited to sales and inventory operations.',
+    category: 'Roles',
+    id: 12,
+    question: "Why can't I see the Users or Admin sections?",
   },
   {
-    id: 13,
-    category: 'Roles',
-    question: 'What is the difference between roles in TalkTime?',
     answer:
       'There are three roles:\n• Admin — full access including user management, reports, and settings.\n• Store Manager — can manage sales, inventory, customers, and employees in their store.\n• Employee — can record sales and manage inventory but cannot manage users or view admin reports.',
+    category: 'Roles',
+    id: 13,
+    question: 'What is the difference between roles in TalkTime?',
   },
   // Security
   {
-    id: 14,
-    category: 'Security',
-    question: 'Is my data secure on TalkTime?',
     answer:
       'Yes. All data is encrypted in transit (HTTPS/TLS) and at rest. Authentication uses short-lived JWT access tokens and refresh tokens. We never share your personal data with third parties.',
+    category: 'Security',
+    id: 14,
+    question: 'Is my data secure on TalkTime?',
   },
   {
-    id: 15,
-    category: 'Security',
-    question: 'What should I do if I suspect unauthorized access?',
     answer:
       'Immediately go to Settings → Privacy & Security and change your password. Then contact your Admin to review recent activity. Our audit log records all logins and key actions.',
+    category: 'Security',
+    id: 15,
+    question: 'What should I do if I suspect unauthorized access?',
   },
 ];
 
@@ -148,18 +147,13 @@ export default function HelpScreen() {
   const filteredData = FAQ_DATA.filter(item => {
     const matchesCategory = activeCategory === 'All' || item.category === activeCategory;
     const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      !q || item.question.toLowerCase().includes(q) || item.answer.toLowerCase().includes(q);
+    const matchesSearch = !q || item.question.toLowerCase().includes(q) || item.answer.toLowerCase().includes(q);
     return matchesCategory && matchesSearch;
   });
 
   return (
     <SafeAreaView edges={['bottom']} className="flex-1 bg-gray-50 dark:bg-gray-950">
-      <ScrollView
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
-      >
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         {/* <CommonHeader title="Help Center" description="FAQs and support" showBackButton /> */}
         {/* Hero banner */}
         <View className="bg-white dark:bg-gray-800 px-6 pt-8 pb-4">
@@ -189,12 +183,15 @@ export default function HelpScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           className="mt-4 mb-2"
-          contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
         >
           {CATEGORIES.map(cat => (
             <Pressable
               key={cat}
-              onPress={() => { setActiveCategory(cat); setExpandedId(null); }}
+              onPress={() => {
+                setActiveCategory(cat);
+                setExpandedId(null);
+              }}
               className={`px-4 py-1.5 rounded-full border ${
                 activeCategory === cat
                   ? 'bg-violet-600 border-violet-600'
@@ -249,9 +246,7 @@ export default function HelpScreen() {
                   </View>
                   <View
                     className={`w-7 h-7 rounded-full items-center justify-center ${
-                      expandedId === item.id
-                        ? 'bg-violet-600'
-                        : 'bg-gray-100 dark:bg-gray-800'
+                      expandedId === item.id ? 'bg-violet-600' : 'bg-gray-100 dark:bg-gray-800'
                     }`}
                   >
                     <FontAwesome

@@ -1,8 +1,9 @@
 import { useState, useCallback } from 'react';
 
 import type { ErrorContext } from '@/lib/errors/appError';
-import { mapApiError } from '@/lib/errors/mapApiError';
+
 import { notifyError } from '@/lib/toast';
+import { mapApiError } from '@/lib/errors/mapApiError';
 
 type UseAsyncTaskOptions = {
   toastOnError?: boolean;
@@ -46,5 +47,5 @@ export function useAsyncTask<TArgs extends unknown[], TResult>(
     setIsBlocking(false);
   }, []);
 
-  return { loading, error, run, reset, isBlocking };
+  return { error, isBlocking, loading, reset, run };
 }

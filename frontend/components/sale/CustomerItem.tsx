@@ -8,7 +8,7 @@ interface CustomerItemProps {
   isDark: boolean;
 }
 
-export const CustomerItem = ({ isDark, item }: CustomerItemProps) => (
+export const CustomerItem = ({ item }: CustomerItemProps) => (
   <View className="flex-row items-center justify-between p-2">
     <View className="flex-row items-center flex-1">
       <View className="w-12 h-12 rounded-full bg-primary/80 items-center justify-center mr-4">

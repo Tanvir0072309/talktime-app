@@ -1,13 +1,17 @@
 import { useState, useEffect } from 'react';
-import { Modal, View, Text, TextInput, Pressable, ActivityIndicator } from 'react-native';
+import { useColorScheme } from 'nativewind';
 import { Picker } from '@react-native-picker/picker';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { useColorScheme } from 'nativewind';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import api from '@/services/discountRequest.service';
+import { Modal, View, Text, TextInput, Pressable, ActivityIndicator } from 'react-native';
+
 import { useAuth } from '@/context/AuthContext';
+import api from '@/services/discountRequest.service';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 import { DiscountRequestDetails, DiscountStatus } from '@/types/discountRequest.types';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 interface DiscountRequestReviewModalProps {
   visible: boolean;
@@ -17,10 +21,10 @@ interface DiscountRequestReviewModalProps {
 }
 
 export default function DiscountRequestReviewModal({
-  visible,
-  onClose,
   discountRequestId,
+  onClose,
   onReviewSuccess,
+  visible,
 }: DiscountRequestReviewModalProps) {
   const [status, setStatus] = useState<DiscountStatus>(DiscountStatus.APPROVED);
   const [modifiedPrice, setModifiedPrice] = useState('');
@@ -33,15 +37,18 @@ export default function DiscountRequestReviewModal({
 
   // Clean state on modal close
   useEffect(() => {
-    if (!visible) {
-      setStatus(DiscountStatus.APPROVED);
-      setModifiedPrice('');
-      setAdminComment('');
-      setDiscountRequest(null);
-      setLoading(false);
-    }
+    return scheduleAfterRender(() => {
+      if (!visible) {
+        setStatus(DiscountStatus.APPROVED);
+        setModifiedPrice('');
+        setAdminComment('');
+        setDiscountRequest(null);
+        setLoading(false);
+      }
+    });
   }, [visible]);
 
+  const onCloseEvent = useEventCallback((...args: Parameters<typeof onClose>) => onClose(...args));
   useEffect(() => {
     const fetchDiscountRequest = async () => {
       try {
@@ -52,10 +59,10 @@ export default function DiscountRequestReviewModal({
         setDiscountRequest(response.data.discountRequest);
       } catch (error: any) {
         notifyError(error, {
-          title: 'Load Failed',
           fallbackMessage: 'Failed to load discount request details',
+          title: 'Load Failed',
         });
-        onClose();
+        onCloseEvent();
       } finally {
         setLoading(false);
       }
@@ -63,7 +70,7 @@ export default function DiscountRequestReviewModal({
     if (visible && accessToken && discountRequestId) {
       fetchDiscountRequest();
     }
-  }, [visible, accessToken, discountRequestId]);
+  }, [visible, accessToken, discountRequestId, onCloseEvent]);
 
   const handleSubmit = async () => {
     if (status === DiscountStatus.MODIFIED && !modifiedPrice) {
@@ -87,8 +94,8 @@ export default function DiscountRequestReviewModal({
       onClose();
     } catch (error: any) {
       notifyError(error, {
-        title: 'Review Failed',
         fallbackMessage: 'Failed to review discount request',
+        title: 'Review Failed',
       });
     } finally {
       setLoading(false);
@@ -171,8 +178,8 @@ export default function DiscountRequestReviewModal({
                 selectedValue={status}
                 onValueChange={setStatus}
                 style={{
-                  color: isDark ? '#fff' : '#000',
                   backgroundColor: 'transparent',
+                  color: isDark ? '#fff' : '#000',
                   minHeight: 45,
                 }}
                 dropdownIconColor={isDark ? '#60a5fa' : '#3b82f6'}

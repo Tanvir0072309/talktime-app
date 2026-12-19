@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import { View, Text, Pressable, Modal, FlatList } from 'react-native';
+
 import { notifyError } from '@/lib/toast';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { InventoryType } from '@/types/sale.types';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 interface VariantSelectorProps {
   isDark: boolean;
@@ -62,11 +66,14 @@ export const VariantSelector = ({
     }
   };
 
+  const fetchVariantsEvent = useEventCallback((...args: Parameters<typeof fetchVariants>) => fetchVariants(...args));
   useEffect(() => {
-    if (selectedInventoryType === InventoryType.NEW_PHONE && selectedInventoryId) {
-      fetchVariants(Number(selectedInventoryId));
-    }
-  }, [selectedInventoryId, selectedInventoryType]);
+    return scheduleAfterRender(() => {
+      if (selectedInventoryType === InventoryType.NEW_PHONE && selectedInventoryId) {
+        fetchVariantsEvent(Number(selectedInventoryId));
+      }
+    });
+  }, [selectedInventoryId, selectedInventoryType, fetchVariantsEvent]);
 
   const selectedVariant = variants.find(v => v.id.toString() === selectedPhoneVariantId);
 

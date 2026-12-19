@@ -1,5 +1,5 @@
-import rateLimit from 'express-rate-limit';
 import type { Request } from 'express';
+import rateLimit from 'express-rate-limit';
 
 const isProd = process.env.NODE_ENV === 'production';
 

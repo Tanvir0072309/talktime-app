@@ -15,10 +15,10 @@ export const getAuditLogs = async (req: Request, res: Response): Promise<void> =
       priority,
       startDate,
       endDate,
-    } = req.query as any;
+    } = req.query as Record<string, string>;
 
     // Build filters
-    const filters: any = {
+    const filters: Parameters<typeof getLogsService>[0] = {
       page: Number(page),
       limit: Number(limit),
       action,
@@ -33,7 +33,7 @@ export const getAuditLogs = async (req: Request, res: Response): Promise<void> =
 
     // If user is restricted to a store (e.g., Store Manager), force storeId
     if (req.user?.role === 'STORE_MANAGER' && req.user?.storeId) {
-        filters.storeId = req.user.storeId;
+      filters.storeId = req.user.storeId;
     }
 
     const result = await getLogsService(filters);

@@ -1,31 +1,23 @@
 import { useEffect, useState } from 'react';
-import { notifyError } from '@/lib/toast';
-import {
-  View,
-  Text,
-  Dimensions,
-  Pressable,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-  Platform,
-} from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { PieChart } from 'react-native-chart-kit';
-import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
-import { EmployeeSelector } from '@/components/common/EmployeeSelector';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import { useAuth } from '@/context/AuthContext';
+import { View, Text, Dimensions, Pressable, ScrollView, Platform } from 'react-native';
+
+import { notifyError } from '@/lib/toast';
 import api from '@/services/dashboard.service';
-import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { FormModal } from '@/components/common/FormModal';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { FormModal } from '@/components/common/FormModal';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
+import { EmployeeSelector } from '@/components/common/EmployeeSelector';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { CrossPlatformDatePicker } from '@/components/ui/CrossPlatformDatePicker';
 
 interface EmployeeSales {
   employeeId: number;
-  employeeName?: string;
   totalSales: number;
   totalRevenue: number;
+  employeeName?: string;
   totalQuantity: number;
 }
 
@@ -43,7 +35,7 @@ export const SalesByEmployee = () => {
   const [loading, setLoading] = useState(false);
 
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [isDetailsVisible, setIsDetailsVisible] = useState(false);
+  const [,] = useState(false);
 
   const [startDate, setStartDate] = useState(new Date(new Date().getFullYear(), 0, 1));
   const [endDate, setEndDate] = useState(new Date());
@@ -58,7 +50,7 @@ export const SalesByEmployee = () => {
 
   const handleConfirmRange = () => {
     if (tempStart > tempEnd) {
-      notifyError('Start date must be before end date' );
+      notifyError('Start date must be before end date');
       return;
     }
     setStartDate(tempStart);
@@ -84,8 +76,8 @@ export const SalesByEmployee = () => {
         const response = await api.get(endpoint, {
           headers: { Authorization: `Bearer ${accessToken}` },
           params: {
-            startDate: startDate.toISOString().split('T')[0],
             endDate: endDate.toISOString().split('T')[0],
+            startDate: startDate.toISOString().split('T')[0],
           },
         });
 
@@ -96,8 +88,8 @@ export const SalesByEmployee = () => {
           setAllEmployees(response.data.employees || []);
           setSalesData(null);
         }
-      } catch (error: any) {
-        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sales data" });
+      } catch (error) {
+        notifyError(error, { fallbackMessage: 'Failed to load sales data', title: 'Error' });
         setSalesData(null);
         setAllEmployees([]);
       } finally {
@@ -112,8 +104,8 @@ export const SalesByEmployee = () => {
     backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
     backgroundGradientTo: isDark ? '#111827' : '#ffffff',
     color: (opacity = 1) => (isDark ? `rgba(139,92,246,${opacity})` : `rgba(79,70,229,${opacity})`),
-    strokeWidth: 2,
     decimalPlaces: 0,
+    strokeWidth: 2,
   };
 
   // Chart data for single employee or all employees
@@ -121,50 +113,51 @@ export const SalesByEmployee = () => {
     selectedEmployeeId && salesData
       ? [
           {
-            name: 'Revenue',
-            population: salesData.totalRevenue,
             color: isDark ? '#8B5CF6' : '#6366F1',
             legendFontColor: isDark ? '#D1D5DB' : '#4B5563',
             legendFontSize: 12,
+            name: 'Revenue',
+            population: salesData.totalRevenue,
           },
           {
-            name: 'Quantity',
-            population: salesData.totalQuantity,
             color: isDark ? '#10B981' : '#059669',
             legendFontColor: isDark ? '#D1D5DB' : '#4B5563',
             legendFontSize: 12,
+            name: 'Quantity',
+            population: salesData.totalQuantity,
           },
         ]
       : allEmployees.length > 0
-      ? allEmployees.map((emp, i) => ({
-          name: emp.employeeName || `Emp ${emp.employeeId}`,
-          population: emp.totalRevenue,
-          color: ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#8B5CF6', '#14B8A6'][i % 7],
-          legendFontColor: isDark ? '#D1D5DB' : '#4B5563',
-          legendFontSize: 12,
-        }))
-      : [];
-  const exportRows = selectedEmployeeId && salesData
-    ? [
-        {
-          employeeId: salesData.employeeId,
-          employeeName: salesData.employeeName || selectedEmployeeName || '',
-          totalSales: salesData.totalSales,
-          totalRevenue: salesData.totalRevenue,
-          totalQuantity: salesData.totalQuantity,
-          startDate: startDate.toISOString().split('T')[0],
+        ? allEmployees.map((emp, i) => ({
+            color: ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#8B5CF6', '#14B8A6'][i % 7],
+            legendFontColor: isDark ? '#D1D5DB' : '#4B5563',
+            legendFontSize: 12,
+            name: emp.employeeName || `Emp ${emp.employeeId}`,
+            population: emp.totalRevenue,
+          }))
+        : [];
+  const exportRows =
+    selectedEmployeeId && salesData
+      ? [
+          {
+            employeeId: salesData.employeeId,
+            employeeName: salesData.employeeName || selectedEmployeeName || '',
+            endDate: endDate.toISOString().split('T')[0],
+            startDate: startDate.toISOString().split('T')[0],
+            totalQuantity: salesData.totalQuantity,
+            totalRevenue: salesData.totalRevenue,
+            totalSales: salesData.totalSales,
+          },
+        ]
+      : allEmployees.map(employee => ({
+          employeeId: employee.employeeId,
+          employeeName: employee.employeeName || '',
           endDate: endDate.toISOString().split('T')[0],
-        },
-      ]
-    : allEmployees.map((employee) => ({
-        employeeId: employee.employeeId,
-        employeeName: employee.employeeName || '',
-        totalSales: employee.totalSales,
-        totalRevenue: employee.totalRevenue,
-        totalQuantity: employee.totalQuantity,
-        startDate: startDate.toISOString().split('T')[0],
-        endDate: endDate.toISOString().split('T')[0],
-      }));
+          startDate: startDate.toISOString().split('T')[0],
+          totalQuantity: employee.totalQuantity,
+          totalRevenue: employee.totalRevenue,
+          totalSales: employee.totalSales,
+        }));
 
   return (
     <View className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden mb-6">
@@ -206,56 +199,50 @@ export const SalesByEmployee = () => {
         description="Apply a date range for the current employee analytics view."
         onClose={() => setIsModalVisible(false)}
       >
-            <View className="space-y-5">
-              <View>
-                <Text className="text-sm text-gray-600 dark:text-gray-400 mb-2">Start Date</Text>
-                <Pressable
-                  onPress={() => setShowStartPicker(true)}
-                  className="p-3 bg-gray-100 dark:bg-gray-800 rounded-xl"
-                >
-                  <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempStart)}</Text>
-                </Pressable>
-                {showStartPicker && (
-                  <CrossPlatformDatePicker
-                    value={tempStart}
-                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                    onChange={(e, date) => {
-                      setShowStartPicker(Platform.OS === 'ios');
-                      if (date) setTempStart(date);
-                    }}
-                  />
-                )}
-              </View>
+        <View className="space-y-5">
+          <View>
+            <Text className="text-sm text-gray-600 dark:text-gray-400 mb-2">Start Date</Text>
+            <Pressable onPress={() => setShowStartPicker(true)} className="p-3 bg-gray-100 dark:bg-gray-800 rounded-xl">
+              <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempStart)}</Text>
+            </Pressable>
+            {showStartPicker && (
+              <CrossPlatformDatePicker
+                value={tempStart}
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={(e, date) => {
+                  setShowStartPicker(Platform.OS === 'ios');
+                  if (date) setTempStart(date);
+                }}
+              />
+            )}
+          </View>
 
-              <View>
-                <Text className="text-sm text-gray-600 dark:text-gray-400 mb-2">End Date</Text>
-                <Pressable
-                  onPress={() => setShowEndPicker(true)}
-                  className="p-3 bg-gray-100 dark:bg-gray-800 rounded-xl"
-                >
-                  <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempEnd)}</Text>
-                </Pressable>
-                {showEndPicker && (
-                  <CrossPlatformDatePicker
-                    value={tempEnd}
-                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                    onChange={(e, date) => {
-                      setShowEndPicker(Platform.OS === 'ios');
-                      if (date) setTempEnd(date);
-                    }}
-                  />
-                )}
-              </View>
-            </View>
+          <View>
+            <Text className="text-sm text-gray-600 dark:text-gray-400 mb-2">End Date</Text>
+            <Pressable onPress={() => setShowEndPicker(true)} className="p-3 bg-gray-100 dark:bg-gray-800 rounded-xl">
+              <Text className="text-base text-gray-900 dark:text-white">{formatDate(tempEnd)}</Text>
+            </Pressable>
+            {showEndPicker && (
+              <CrossPlatformDatePicker
+                value={tempEnd}
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={(e, date) => {
+                  setShowEndPicker(Platform.OS === 'ios');
+                  if (date) setTempEnd(date);
+                }}
+              />
+            )}
+          </View>
+        </View>
 
-            <View className="flex-row justify-between mt-6">
-              <View className="mr-2 flex-1">
-                <Button title="Cancel" variant="outline" size="small" onPress={() => setIsModalVisible(false)} />
-              </View>
-              <View className="flex-1">
-                <Button title="Confirm" variant="primary" size="small" onPress={handleConfirmRange} />
-              </View>
-            </View>
+        <View className="flex-row justify-between mt-6">
+          <View className="mr-2 flex-1">
+            <Button title="Cancel" variant="outline" size="small" onPress={() => setIsModalVisible(false)} />
+          </View>
+          <View className="flex-1">
+            <Button title="Confirm" variant="primary" size="small" onPress={handleConfirmRange} />
+          </View>
+        </View>
       </FormModal>
 
       {/* Data */}

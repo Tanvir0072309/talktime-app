@@ -1,15 +1,14 @@
 import { useState, useEffect } from 'react';
-import { useColorScheme } from 'nativewind';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { View, Text, ScrollView, Image } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { View, Text, ActivityIndicator, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 import api from '@/services/newPhone.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 
 interface NewPhone {
   id: number;
@@ -71,11 +70,10 @@ interface NewPhone {
 export default function NewPhoneProfile() {
   const [phone, setPhone] = useState<NewPhone | null>(null);
   const [loading, setLoading] = useState(true);
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const { accessToken, role } = useAuth();
+  const { accessToken } = useAuth();
 
   useEffect(() => {
     const fetchPhone = async () => {
@@ -92,7 +90,7 @@ export default function NewPhoneProfile() {
           response: error.response?.data,
           status: error.response?.status,
         });
-        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load phone details." });
+        notifyError(error, { fallbackMessage: 'Failed to load phone details.', title: 'Error' });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -109,11 +107,9 @@ export default function NewPhoneProfile() {
       notifyError('Please log in to view phone details.', { title: 'Authentication Error' });
       router.push('/auth/login');
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!phone) {
     return null;

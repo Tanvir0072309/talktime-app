@@ -1,8 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useMemo, useEffect, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 
 import { useAuth } from '@/context/AuthContext';
 import followUpsService from '@/services/crm/followUps.service';
@@ -28,16 +28,16 @@ type Metric = { icon: string; label: string; value: number };
 // ─── Sub-components ────────────────────────────────────────────────────────
 
 /** Gradient metric card */
-function MetricCard({ icon, label, value, accent = false }: Metric & { accent?: boolean }) {
+function MetricCard({ accent = false, icon, label, value }: Metric & { accent?: boolean }) {
   return (
     <View
       className="w-[48%] mb-3 rounded-2xl overflow-hidden"
       style={{
+        elevation: accent ? 6 : 3,
         shadowColor: accent ? '#6D00D9' : '#000',
-        shadowOffset: { width: 0, height: 4 },
+        shadowOffset: { height: 4, width: 0 },
         shadowOpacity: accent ? 0.18 : 0.07,
         shadowRadius: 8,
-        elevation: accent ? 6 : 3,
       }}
     >
       {accent ? (
@@ -68,7 +68,7 @@ function MetricCard({ icon, label, value, accent = false }: Metric & { accent?: 
 }
 
 /** Funnel bar row */
-function FunnelRow({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
+function FunnelRow({ color, label, max, value }: { label: string; value: number; max: number; color: string }) {
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <View className="mb-3">
@@ -80,14 +80,14 @@ function FunnelRow({ label, value, max, color }: { label: string; value: number;
         </View>
       </View>
       <View className="h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-        <View className="h-2 rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+        <View className="h-2 rounded-full" style={{ backgroundColor: color, width: `${pct}%` }} />
       </View>
     </View>
   );
 }
 
 /** Section header */
-function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+function SectionHeader({ action, onAction, title }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View className="flex-row justify-between items-center mb-3 mt-2">
       <Text className="text-base font-bold text-gray-900 dark:text-white tracking-tight">{title}</Text>
@@ -101,19 +101,19 @@ function SectionHeader({ title, action, onAction }: { title: string; action?: st
 }
 
 /** Module grid tile */
-function ModuleTile({ icon, title, onPress }: { icon: string; title: string; onPress: () => void }) {
+function ModuleTile({ icon, onPress, title }: { icon: string; title: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       className="w-[31%] bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-3 mb-3 items-center"
       style={({ pressed }) => ({
+        elevation: 2,
         opacity: pressed ? 0.75 : 1,
-        transform: [{ scale: pressed ? 0.97 : 1 }],
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { height: 2, width: 0 },
         shadowOpacity: 0.06,
         shadowRadius: 6,
-        elevation: 2,
+        transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >
       <LinearGradient
@@ -138,8 +138,8 @@ export default function CRMDashboardPage() {
   const params = useLocalSearchParams<DashboardFilters>();
   const { accessToken, role, storeId, userId } = useAuth();
 
-  const [loading, setLoading] = useState(false);
-  const [metrics, setMetrics] = useState<Metric[]>([]);
+  const [, setLoading] = useState(false);
+  const [, setMetrics] = useState<Metric[]>([]);
   const [managerFocus, setManagerFocus] = useState<Metric[]>([]);
   const [funnel, setFunnel] = useState<any>(null);
 
@@ -200,35 +200,9 @@ export default function CRMDashboardPage() {
       if (!accessToken) return;
       setLoading(true);
       try {
-        const [
-          overviewRes,
-          followSummaryRes,
-          unreadRes,
-          todayRes,
-          overdueRes,
-          missedRes,
-          funnelRes,
-        ] = await Promise.all([
-          crmIntelligenceService.getOverview<any>(
-            {
-              ...(effectiveStoreId ? { storeId: Number(effectiveStoreId) } : {}),
-              ...(params.dateFrom ? { dateFrom: params.dateFrom } : {}),
-              ...(params.dateTo ? { dateTo: params.dateTo } : {}),
-              ...(effectiveEmployeeId ? { employeeId: Number(effectiveEmployeeId) } : {}),
-              ...(params.paymentPref ? { paymentPref: params.paymentPref } : {}),
-              ...(params.source ? { source: params.source } : {}),
-              ...(params.templateStatus ? { templateStatus: params.templateStatus } : {}),
-              ...(params.leadStatus ? { leadStage: params.leadStatus } : {}),
-            },
-            { accessToken },
-          ),
-          followUpsService.summary<any>({ accessToken }),
-          notificationsService.getUnreadCount<any>({ accessToken }),
-          followUpsService.today<any>({ accessToken }).catch(() => ({ data: { data: { followUps: [] } } })),
-          followUpsService.overdue<any>({ accessToken }).catch(() => ({ data: { data: { followUps: [] } } })),
-          followUpsService.missed<any>({ accessToken }).catch(() => ({ data: { data: { followUps: [] } } })),
-          crmIntelligenceService
-            .getFunnel<any>(
+        const [overviewRes, followSummaryRes, unreadRes, todayRes, overdueRes, missedRes, funnelRes] =
+          await Promise.all([
+            crmIntelligenceService.getOverview<any>(
               {
                 ...(effectiveStoreId ? { storeId: Number(effectiveStoreId) } : {}),
                 ...(params.dateFrom ? { dateFrom: params.dateFrom } : {}),
@@ -236,11 +210,30 @@ export default function CRMDashboardPage() {
                 ...(effectiveEmployeeId ? { employeeId: Number(effectiveEmployeeId) } : {}),
                 ...(params.paymentPref ? { paymentPref: params.paymentPref } : {}),
                 ...(params.source ? { source: params.source } : {}),
+                ...(params.templateStatus ? { templateStatus: params.templateStatus } : {}),
+                ...(params.leadStatus ? { leadStage: params.leadStatus } : {}),
               },
               { accessToken },
-            )
-            .catch(() => ({ data: { data: null } })),
-        ]);
+            ),
+            followUpsService.summary<any>({ accessToken }),
+            notificationsService.getUnreadCount<any>({ accessToken }),
+            followUpsService.today<any>({ accessToken }).catch(() => ({ data: { data: { followUps: [] } } })),
+            followUpsService.overdue<any>({ accessToken }).catch(() => ({ data: { data: { followUps: [] } } })),
+            followUpsService.missed<any>({ accessToken }).catch(() => ({ data: { data: { followUps: [] } } })),
+            crmIntelligenceService
+              .getFunnel<any>(
+                {
+                  ...(effectiveStoreId ? { storeId: Number(effectiveStoreId) } : {}),
+                  ...(params.dateFrom ? { dateFrom: params.dateFrom } : {}),
+                  ...(params.dateTo ? { dateTo: params.dateTo } : {}),
+                  ...(effectiveEmployeeId ? { employeeId: Number(effectiveEmployeeId) } : {}),
+                  ...(params.paymentPref ? { paymentPref: params.paymentPref } : {}),
+                  ...(params.source ? { source: params.source } : {}),
+                },
+                { accessToken },
+              )
+              .catch(() => ({ data: { data: null } })),
+          ]);
 
         const overview = overviewRes.data?.data || null;
 
@@ -311,11 +304,11 @@ export default function CRMDashboardPage() {
           end={{ x: 1, y: 1 }}
           className="rounded-3xl px-5 pt-6 pb-5 mt-4 mb-4 overflow-hidden"
           style={{
+            elevation: 10,
             shadowColor: '#720e9e',
-            shadowOffset: { width: 0, height: 8 },
+            shadowOffset: { height: 8, width: 0 },
             shadowOpacity: 0.35,
             shadowRadius: 16,
-            elevation: 10,
           }}
         >
           {/* Decorative circle */}
@@ -355,12 +348,12 @@ export default function CRMDashboardPage() {
           <Pressable
             onPress={() =>
               router.push({
-                pathname: '/(tabs)/crm/dashboard/analysis',
                 params: {
                   ...params,
                   ...(isManager ? {} : { storeId: effectiveStoreId || params.storeId || '' }),
                   ...(isEmployee ? { employeeId: effectiveEmployeeId } : {}),
                 },
+                pathname: '/(tabs)/crm/dashboard/analysis',
               } as any)
             }
             className="mt-4 self-start rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5"
@@ -425,11 +418,11 @@ export default function CRMDashboardPage() {
             <View
               className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-4 mb-4"
               style={{
+                elevation: 2,
                 shadowColor: '#000',
-                shadowOffset: { width: 0, height: 2 },
+                shadowOffset: { height: 2, width: 0 },
                 shadowOpacity: 0.06,
                 shadowRadius: 8,
-                elevation: 2,
               }}
             >
               <FunnelRow label="Pending" value={funnel.stageCounts?.PENDING || 0} max={funnelMax} color="#A855F7" />

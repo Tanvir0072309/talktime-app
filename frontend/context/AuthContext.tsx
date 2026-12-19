@@ -6,6 +6,8 @@ import type { JwtPayload, AuthContextType } from '@/types/auth.types';
 import api from '@/services/auth.service';
 import { set, get, remove } from '@/lib/storage';
 
+import { useEventCallback } from '../hooks/useEventCallback';
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -35,6 +37,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const logout = async () => {
+    await remove('accessToken');
+    await remove('refreshToken');
+    await remove('userId');
+    await remove('role');
+    await remove('storeId');
+    setAccessToken(null);
+    setRefreshToken(null);
+    setUserId(null);
+    setRole(null);
+    setStoreId(null);
+    console.log('🚪 User logged out');
+  };
   const refreshTokenApi = async (refreshToken: string): Promise<string | null> => {
     try {
       if (!refreshToken) throw new Error('No refresh token available');
@@ -55,16 +70,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const refreshTokenApiEvent = useEventCallback((...args: Parameters<typeof refreshTokenApi>) =>
+    refreshTokenApi(...args),
+  );
   useEffect(() => {
     let isMounted = true;
 
     const loadAuthData = async () => {
       try {
-        const [storedAccessToken, storedRefreshToken, storedUserId, storedRole, storedStoreId] =
-          await withTimeout(
-            Promise.all([get('accessToken'), get('refreshToken'), get('userId'), get('role'), get('storeId')]),
-            8000,
-          ).catch(() => [null, null, null, null, null]);
+        const [storedAccessToken, storedRefreshToken, storedUserId, storedRole, storedStoreId] = await withTimeout(
+          Promise.all([get('accessToken'), get('refreshToken'), get('userId'), get('role'), get('storeId')]),
+          8000,
+        ).catch(() => [null, null, null, null, null]);
 
         if (!isMounted) return;
 
@@ -75,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setStoreId(storedStoreId ?? null);
 
         if (storedAccessToken && isTokenExpired(storedAccessToken)) {
-          const newAccessToken = await refreshTokenApi(refreshToken || storedRefreshToken || '');
+          const newAccessToken = await refreshTokenApiEvent(storedRefreshToken || '');
           if (newAccessToken) {
             const decoded = jwtDecode<JwtPayload>(newAccessToken);
             setUserId(decoded.userId);
@@ -90,8 +107,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             storedAccessToken,
             storedRefreshToken,
             storedRole,
-            storedUserId,
             storedStoreId,
+            storedUserId,
           });
         }
       } catch (error) {
@@ -107,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [refreshTokenApiEvent]);
 
   const login = async (accessToken: string, refreshToken: string, userId: string, role: string, storeId: string) => {
     await set('accessToken', accessToken);
@@ -120,28 +137,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserId(userId);
     setRole(role);
     setStoreId(storeId);
-    console.log('✅ User logged in:', { accessToken, refreshToken, role, userId, storeId });
-  };
-
-  const logout = async () => {
-    await remove('accessToken');
-    await remove('refreshToken');
-    await remove('userId');
-    await remove('role');
-    await remove('storeId');
-    setAccessToken(null);
-    setRefreshToken(null);
-    setUserId(null);
-    setRole(null);
-    setStoreId(null);
-    console.log('🚪 User logged out');
+    console.log('✅ User logged in:', { accessToken, refreshToken, role, storeId, userId });
   };
 
   const isAuthenticated = !!accessToken;
 
   return (
     <AuthContext.Provider
-      value={{ accessToken, isAuthenticated, loading, login, logout, refreshToken, role, userId, storeId }}
+      value={{ accessToken, isAuthenticated, loading, login, logout, refreshToken, role, storeId, userId }}
     >
       {children}
     </AuthContext.Provider>

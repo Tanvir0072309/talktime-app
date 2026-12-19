@@ -13,11 +13,11 @@ api.interceptors.response.use(
   response => {
     if (__DEV__) {
       console.log(
-          `API RESPONSE:\n` +
+        `API RESPONSE:\n` +
           `URL: ${response.config.url ?? 'unknown'}\n` +
           `Method: ${response.config.method ?? 'unknown'}\n` +
           `Status: ${response.status}\n`,
-          // `Data: ${JSON.stringify(response.data)}`,
+        // `Data: ${JSON.stringify(response.data)}`,
       );
     }
     return response;
@@ -25,11 +25,11 @@ api.interceptors.response.use(
   error => {
     if (__DEV__) {
       const safeError = {
-        url: error?.config?.url ?? 'unknown',
-        method: error?.config?.method ?? 'unknown',
-        status: error?.response?.status ?? 'No status',
         code: error?.code ?? 'No code',
         message: error?.message ?? 'No message',
+        method: error?.config?.method ?? 'unknown',
+        status: error?.response?.status ?? 'No status',
+        url: error?.config?.url ?? 'unknown',
       };
       console.log('API ERROR:', safeError);
     }

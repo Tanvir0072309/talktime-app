@@ -1,5 +1,6 @@
 import { prisma } from '../configs/database';
 import type { BatchSendResult, QueuedMessage } from '../workers/gupshup/gupshupTypes';
+
 import { applyDeliveryStatusByMessageId, markMessageSent } from './whatsappStatusService';
 
 const BATCH_SIZE = 50;
@@ -23,11 +24,7 @@ const hashMessage = (message: QueuedMessage) => {
 
 const buildMessageId = (logId: number) => `sim-wa-${logId}-${Date.now()}`;
 
-const scheduleStatusStep = (
-  key: string,
-  delayMs: number,
-  task: () => Promise<void>
-) => {
+const scheduleStatusStep = (key: string, delayMs: number, task: () => Promise<void>) => {
   if (messageTimers.has(key)) {
     return;
   }
@@ -203,7 +200,7 @@ export const scheduleTemplateApproval = async (templateId: number): Promise<void
     return;
   }
 
-  const delayMs = 1000 + ((templateId % 3) * 1000);
+  const delayMs = 1000 + (templateId % 3) * 1000;
 
   const timer = setTimeout(async () => {
     try {

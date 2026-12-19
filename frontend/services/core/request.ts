@@ -1,5 +1,6 @@
-import axios from 'axios';
 import type { AxiosResponse } from 'axios';
+
+import axios from 'axios';
 
 import api from '@/api/api';
 import { mapApiError } from '@/lib/errors/mapApiError';
@@ -108,11 +109,7 @@ export const createCrudService = (baseContextAction: string) => {
       },
     );
 
-  const del = <TResponse = any, TData = any>(
-    url: string,
-    config?: RequestConfig<TData>,
-    options?: RequestOptions,
-  ) =>
+  const del = <TResponse = any, TData = any>(url: string, config?: RequestConfig<TData>, options?: RequestOptions) =>
     request<TResponse, TData>(
       {
         ...(config || {}),

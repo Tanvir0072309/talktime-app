@@ -5,10 +5,7 @@
 
 import { prisma } from '../../configs/database';
 
-import {
-  filterCustomers,
-  type CustomerFilter,
-} from './customerFilterService';
+import { filterCustomers, type CustomerFilter } from './customerFilterService';
 
 interface OfferNotificationConfig {
   offerId?: number;
@@ -36,7 +33,6 @@ export async function createOfferNotificationCampaign(
   config: OfferNotificationConfig
 ): Promise<OfferCampaignResult> {
   const {
-    offerId,
     offerTitle,
     offerDescription,
     offerLink,
@@ -58,7 +54,7 @@ export async function createOfferNotificationCampaign(
       channel: 'WHATSAPP',
       status: 'DRAFT',
       whatsappTemplateName: templateName,
-      filterCriteria: customerFilter as object ?? null,
+      filterCriteria: (customerFilter as object) ?? null,
       createdById,
       storeId,
     },
@@ -178,7 +174,9 @@ export async function onNewOfferCreated(params: {
   });
 
   if (!store?.whatsappPhoneNumberId || !store?.whatsappAccessToken) {
-    console.warn(`Store ${params.storeId} does not have WhatsApp configured. Skipping auto-notification.`);
+    console.warn(
+      `Store ${params.storeId} does not have WhatsApp configured. Skipping auto-notification.`
+    );
     return null;
   }
 
@@ -258,7 +256,7 @@ export async function scheduleOfferNotification(params: {
   scheduledAt: Date;
   customerFilter?: CustomerFilter;
 }): Promise<{ campaignId: number; scheduledAt: Date }> {
-  const { scheduledAt, customerFilter, ...rest } = params;
+  const { scheduledAt, customerFilter } = params;
 
   // Create campaign in SCHEDULED status
   const campaign = await prisma.campaign.create({
@@ -271,7 +269,7 @@ export async function scheduleOfferNotification(params: {
       status: 'SCHEDULED',
       scheduledAt,
       whatsappTemplateName: params.templateName,
-      filterCriteria: customerFilter as object ?? null,
+      filterCriteria: (customerFilter as object) ?? null,
       createdById: params.createdById,
       storeId: params.storeId,
     },

@@ -428,7 +428,11 @@ export const updateCustomer = async (req: Request, res: Response): Promise<void>
         }
       : updatedCustomer;
 
-    successResponse(res, { customer: signedUpdatedCustomer, updatedFields }, 'Customer updated successfully');
+    successResponse(
+      res,
+      { customer: signedUpdatedCustomer, updatedFields },
+      'Customer updated successfully'
+    );
 
     if (updatedFields.preferredPaymentMethod || updatedFields.preferredPaymentBank) {
       await recomputeScoresForCustomer(Number(id)).catch(() => null);

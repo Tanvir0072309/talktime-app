@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import { View, Text, TextInput, FlatList, Pressable, Modal } from 'react-native';
-import { notifyError } from '@/lib/toast';
+
 import type { Customer } from '@/types/customer.types';
 
+import { notifyError } from '@/lib/toast';
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+
+import { useEventCallback } from '../../hooks/useEventCallback';
 
 interface CustomerSelectorProps {
   isDark: boolean;
@@ -49,17 +53,20 @@ export const CustomerSelector = ({ isDark, onSelect, selectedCustomerId }: Custo
       });
       setCustomers(response.data?.data || response.data?.customers || response?.data?.customers || []);
     } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to load customers" });
+      notifyError(error, { fallbackMessage: 'Failed to load customers', title: 'Error' });
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchCustomersEvent = useEventCallback((...args: Parameters<typeof fetchCustomers>) => fetchCustomers(...args));
   useEffect(() => {
-    if (modalVisible && accessToken) {
-      fetchCustomers();
-    }
-  }, [modalVisible, accessToken, search]);
+    return scheduleAfterRender(() => {
+      if (modalVisible && accessToken) {
+        fetchCustomersEvent();
+      }
+    });
+  }, [modalVisible, accessToken, search, fetchCustomersEvent]);
 
   const selectedCustomer = customers.find(c => c.id.toString() === selectedCustomerId);
 
@@ -67,8 +74,8 @@ export const CustomerSelector = ({ isDark, onSelect, selectedCustomerId }: Custo
   const selectedDisplay = selectedCustomer
     ? `${selectedCustomer.name} (${selectedCustomer.phoneNumber})`
     : selectedCustomerId
-    ? `Selected #${selectedCustomerId}` // fallback if not in current page
-    : 'Select Customer';
+      ? `Selected #${selectedCustomerId}` // fallback if not in current page
+      : 'Select Customer';
 
   return (
     <View>

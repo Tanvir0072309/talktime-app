@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-env node */
 const fs = require('fs');
 const path = require('path');
 
@@ -29,8 +30,8 @@ const artifacts = walk(OUTPUTS_DIR)
   .map(file => {
     const stats = fs.statSync(file);
     return {
-      file,
       bytes: stats.size,
+      file,
       mtimeMs: stats.mtimeMs,
       sizeMb: mb(stats.size),
     };
@@ -55,6 +56,4 @@ if (latest.sizeMb > MAX_MB) {
   process.exit(1);
 }
 
-console.log(
-  `\nPASS: ${path.relative(ROOT, latest.file)} is ${latest.sizeMb.toFixed(2)} MB (limit ${MAX_MB} MB).`,
-);
+console.log(`\nPASS: ${path.relative(ROOT, latest.file)} is ${latest.sizeMb.toFixed(2)} MB (limit ${MAX_MB} MB).`);

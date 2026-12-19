@@ -1,16 +1,17 @@
 import { ExportJobStatus, TaskPriority, TaskStatus } from '@prisma/client';
 
 import { prisma } from '../configs/database';
+
 import { createAdminTask } from './adminTaskService';
 import { logActivity } from './auditService';
 
-type OpsUser = {
+interface OpsUser {
   id: number;
   role: string;
   storeId?: number | null;
-};
+}
 
-type OpsRules = {
+interface OpsRules {
   campaignDraftHours: number;
   discountApprovalHours: number;
   followUpEscalationMinutes: number;
@@ -18,7 +19,7 @@ type OpsRules = {
   reservationExpiringHours: number;
   retentionDueHours: number;
   staleLeadHours: number;
-};
+}
 
 const DEFAULT_RULES: OpsRules = {
   campaignDraftHours: 24,
@@ -49,7 +50,8 @@ const normalizeRules = (value: unknown): OpsRules => ({
 const resolvePriority = (item: { dueAt?: Date | null; priority?: string | null; type: string }) => {
   if (item.priority && priorityWeight[item.priority]) return item.priority;
   if (item.dueAt && item.dueAt.getTime() < Date.now()) return 'HIGH';
-  if (['DISCOUNT_APPROVAL', 'MISSED_FOLLOW_UP', 'STALE_LEAD', 'WAITLIST_MATCH'].includes(item.type)) return 'HIGH';
+  if (['DISCOUNT_APPROVAL', 'MISSED_FOLLOW_UP', 'STALE_LEAD', 'WAITLIST_MATCH'].includes(item.type))
+    return 'HIGH';
   return 'MEDIUM';
 };
 
@@ -93,7 +95,7 @@ export const updateOpsRulesForStore = async ({
     return prisma.cRMRuleConfig.update({
       where: { id: existing.id },
       data: {
-        thresholds: mergedRules,
+        thresholds: { ...mergedRules },
         version: existing.version + 1,
       },
     });
@@ -104,7 +106,7 @@ export const updateOpsRulesForStore = async ({
       scopeType,
       storeId: storeId ?? null,
       createdById,
-      thresholds: mergedRules,
+      thresholds: { ...mergedRules },
       weights: {},
     },
   });
@@ -129,141 +131,151 @@ export const buildActionCenter = async (user: OpsUser) => {
   const { rules } = await getOpsRulesForStore(user.storeId);
   const isManagerScope = user.role === 'ADMIN' || user.role === 'STORE_MANAGER';
 
-  const [notifications, followUps, tasks, discountRequests, exportJobs, staleLeads, draftCampaigns, reservations, journeys, waitlistMatches] =
-    await Promise.all([
-      prisma.notification.findMany({
-        where: { userId: user.id, isActive: true, read: false },
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-      }),
-      prisma.followUp.findMany({
-        where: {
-          isActive: true,
-          status: { in: ['PENDING', 'MISSED'] },
-          ...(user.storeId ? { storeId: user.storeId } : {}),
-          ...(isManagerScope ? {} : { assignedToId: user.id }),
-        },
-        include: {
-          customer: { select: { id: true, name: true, phoneNumber: true } },
-          assignedTo: { select: { id: true, name: true } },
-          lead: { select: { id: true } },
-        },
-        orderBy: { followUpDate: 'asc' },
-        take: 20,
-      }),
-      prisma.task.findMany({
-        where: {
-          isActive: true,
-          status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
-          ...(user.storeId ? { storeId: user.storeId } : {}),
-          ...(isManagerScope ? {} : { assignedToId: user.id }),
-        },
-        include: {
-          assignedTo: { select: { id: true, name: true } },
-        },
-        orderBy: [{ priority: 'desc' }, { dueDate: 'asc' }, { createdAt: 'desc' }],
-        take: 20,
-      }),
-      isManagerScope && user.storeId
-        ? prisma.discountRequest.findMany({
-            where: {
-              isActive: true,
-              storeId: user.storeId,
-              status: { in: ['PENDING', 'MODIFIED'] },
-            },
-            include: {
-              employee: { select: { id: true, name: true } },
-              store: { select: { id: true, name: true } },
-            },
-            orderBy: { createdAt: 'asc' },
-            take: 20,
-          })
-        : Promise.resolve([]),
-      prisma.exportJob.findMany({
-        where: {
-          userId: user.id,
-          status: ExportJobStatus.FAILED,
-        },
-        orderBy: { updatedAt: 'desc' },
-        take: 10,
-      }),
-      prisma.lead.findMany({
-        where: {
-          isActive: true,
-          status: { notIn: ['WON', 'LOST'] },
-          updatedAt: { lte: subtractHours(rules.staleLeadHours) },
-          ...(user.storeId ? { followUps: { some: { storeId: user.storeId, isActive: true } } } : {}),
-          ...(isManagerScope ? {} : { ownerId: user.id }),
-        },
-        include: {
-          customer: { select: { id: true, name: true, phoneNumber: true } },
-          owner: { select: { id: true, name: true } },
-        },
-        orderBy: { updatedAt: 'asc' },
-        take: 20,
-      }),
-      isManagerScope && user.storeId
-        ? prisma.campaign.findMany({
-            where: {
-              isActive: true,
-              storeId: user.storeId,
-              status: 'DRAFT',
-              createdAt: { lte: subtractHours(rules.campaignDraftHours) },
-            },
-            include: {
-              createdBy: { select: { id: true, name: true } },
-            },
-            orderBy: { createdAt: 'asc' },
-            take: 10,
-          })
-        : Promise.resolve([]),
-      prisma.inventoryReservation.findMany({
-        where: {
-          isActive: true,
-          status: 'ACTIVE',
-          reservedUntil: { lte: addHours(rules.reservationExpiringHours) },
-          ...(user.storeId ? { storeId: user.storeId } : {}),
-          ...(isManagerScope ? {} : { createdById: user.id }),
-        },
-        include: {
-          customer: { select: { id: true, name: true, phoneNumber: true } },
-          lead: { select: { id: true } },
-        },
-        orderBy: { reservedUntil: 'asc' },
-        take: 20,
-      }),
-      prisma.customerJourney.findMany({
-        where: {
-          isActive: true,
-          status: 'PENDING',
-          scheduledFor: { lte: addHours(rules.retentionDueHours) },
-          ...(user.storeId ? { storeId: user.storeId } : {}),
-        },
-        include: {
-          customer: { select: { id: true, name: true, phoneNumber: true } },
-          sale: { select: { id: true } },
-        },
-        orderBy: { scheduledFor: 'asc' },
-        take: 20,
-      }),
-      prisma.inventoryWaitlist.findMany({
-        where: {
-          isActive: true,
-          status: 'WAITING',
-          ...(user.storeId ? { storeId: user.storeId } : {}),
-        },
-        include: {
-          customer: { select: { id: true, name: true, phoneNumber: true } },
-          lead: { select: { id: true } },
-        },
-        orderBy: { createdAt: 'asc' },
-        take: 30,
-      }),
-    ]);
+  const [
+    notifications,
+    followUps,
+    tasks,
+    discountRequests,
+    exportJobs,
+    staleLeads,
+    draftCampaigns,
+    reservations,
+    journeys,
+    waitlistMatches,
+  ] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId: user.id, isActive: true, read: false },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    }),
+    prisma.followUp.findMany({
+      where: {
+        isActive: true,
+        status: { in: ['PENDING', 'MISSED'] },
+        ...(user.storeId ? { storeId: user.storeId } : {}),
+        ...(isManagerScope ? {} : { assignedToId: user.id }),
+      },
+      include: {
+        customer: { select: { id: true, name: true, phoneNumber: true } },
+        assignedTo: { select: { id: true, name: true } },
+        lead: { select: { id: true } },
+      },
+      orderBy: { followUpDate: 'asc' },
+      take: 20,
+    }),
+    prisma.task.findMany({
+      where: {
+        isActive: true,
+        status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
+        ...(user.storeId ? { storeId: user.storeId } : {}),
+        ...(isManagerScope ? {} : { assignedToId: user.id }),
+      },
+      include: {
+        assignedTo: { select: { id: true, name: true } },
+      },
+      orderBy: [{ priority: 'desc' }, { dueDate: 'asc' }, { createdAt: 'desc' }],
+      take: 20,
+    }),
+    isManagerScope && user.storeId
+      ? prisma.discountRequest.findMany({
+          where: {
+            isActive: true,
+            storeId: user.storeId,
+            status: { in: ['PENDING', 'MODIFIED'] },
+          },
+          include: {
+            employee: { select: { id: true, name: true } },
+            store: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'asc' },
+          take: 20,
+        })
+      : Promise.resolve([]),
+    prisma.exportJob.findMany({
+      where: {
+        userId: user.id,
+        status: ExportJobStatus.FAILED,
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 10,
+    }),
+    prisma.lead.findMany({
+      where: {
+        isActive: true,
+        status: { notIn: ['WON', 'LOST'] },
+        updatedAt: { lte: subtractHours(rules.staleLeadHours) },
+        ...(user.storeId ? { followUps: { some: { storeId: user.storeId, isActive: true } } } : {}),
+        ...(isManagerScope ? {} : { ownerId: user.id }),
+      },
+      include: {
+        customer: { select: { id: true, name: true, phoneNumber: true } },
+        owner: { select: { id: true, name: true } },
+      },
+      orderBy: { updatedAt: 'asc' },
+      take: 20,
+    }),
+    isManagerScope && user.storeId
+      ? prisma.campaign.findMany({
+          where: {
+            isActive: true,
+            storeId: user.storeId,
+            status: 'DRAFT',
+            createdAt: { lte: subtractHours(rules.campaignDraftHours) },
+          },
+          include: {
+            createdBy: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'asc' },
+          take: 10,
+        })
+      : Promise.resolve([]),
+    prisma.inventoryReservation.findMany({
+      where: {
+        isActive: true,
+        status: 'ACTIVE',
+        reservedUntil: { lte: addHours(rules.reservationExpiringHours) },
+        ...(user.storeId ? { storeId: user.storeId } : {}),
+        ...(isManagerScope ? {} : { createdById: user.id }),
+      },
+      include: {
+        customer: { select: { id: true, name: true, phoneNumber: true } },
+        lead: { select: { id: true } },
+      },
+      orderBy: { reservedUntil: 'asc' },
+      take: 20,
+    }),
+    prisma.customerJourney.findMany({
+      where: {
+        isActive: true,
+        status: 'PENDING',
+        scheduledFor: { lte: addHours(rules.retentionDueHours) },
+        ...(user.storeId ? { storeId: user.storeId } : {}),
+      },
+      include: {
+        customer: { select: { id: true, name: true, phoneNumber: true } },
+        sale: { select: { id: true } },
+      },
+      orderBy: { scheduledFor: 'asc' },
+      take: 20,
+    }),
+    prisma.inventoryWaitlist.findMany({
+      where: {
+        isActive: true,
+        status: 'WAITING',
+        ...(user.storeId ? { storeId: user.storeId } : {}),
+      },
+      include: {
+        customer: { select: { id: true, name: true, phoneNumber: true } },
+        lead: { select: { id: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 30,
+    }),
+  ]);
 
   const now = Date.now();
   const items = [
-    ...notifications.map(notification =>
+    ...notifications.map((notification) =>
       createActionItem({
         id: `notification-${notification.id}`,
         type: 'NOTIFICATION',
@@ -275,9 +287,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         cta: 'OPEN',
         owner: { id: user.id },
         storeId: user.storeId || null,
-      }),
+      })
     ),
-    ...followUps.map(followUp =>
+    ...followUps.map((followUp) =>
       createActionItem({
         id: `followup-${followUp.id}`,
         type: followUp.status === 'MISSED' ? 'MISSED_FOLLOW_UP' : 'OVERDUE_FOLLOW_UP',
@@ -295,9 +307,9 @@ export const buildActionCenter = async (user: OpsUser) => {
           leadId: followUp.leadId,
           overdue: new Date(followUp.followUpDate).getTime() < now,
         },
-      }),
+      })
     ),
-    ...tasks.map(task =>
+    ...tasks.map((task) =>
       createActionItem({
         id: `task-${task.id}`,
         type: 'TASK',
@@ -310,9 +322,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         owner: task.assignedTo || null,
         storeId: task.storeId || null,
         priority: task.priority,
-      }),
+      })
     ),
-    ...discountRequests.map(discount =>
+    ...discountRequests.map((discount) =>
       createActionItem({
         id: `discount-${discount.id}`,
         type: 'DISCOUNT_APPROVAL',
@@ -324,9 +336,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         cta: 'APPROVE',
         storeId: discount.storeId,
         owner: discount.employee,
-      }),
+      })
     ),
-    ...exportJobs.map(job =>
+    ...exportJobs.map((job) =>
       createActionItem({
         id: `export-${job.id}`,
         type: 'EXPORT_RETRY',
@@ -337,9 +349,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         dueAt: job.updatedAt,
         cta: 'RETRY',
         storeId: user.storeId || null,
-      }),
+      })
     ),
-    ...staleLeads.map(lead =>
+    ...staleLeads.map((lead) =>
       createActionItem({
         id: `lead-${lead.id}`,
         type: 'STALE_LEAD',
@@ -352,9 +364,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         owner: lead.owner || null,
         storeId: user.storeId || null,
         contactPhone: lead.customer.phoneNumber,
-      }),
+      })
     ),
-    ...draftCampaigns.map(campaign =>
+    ...draftCampaigns.map((campaign) =>
       createActionItem({
         id: `campaign-${campaign.id}`,
         type: 'CAMPAIGN_REVIEW',
@@ -366,9 +378,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         cta: 'OPEN',
         owner: campaign.createdBy,
         storeId: campaign.storeId,
-      }),
+      })
     ),
-    ...reservations.map(reservation =>
+    ...reservations.map((reservation) =>
       createActionItem({
         id: `reservation-${reservation.id}`,
         type: 'RESERVATION_EXPIRING',
@@ -381,9 +393,9 @@ export const buildActionCenter = async (user: OpsUser) => {
         storeId: reservation.storeId,
         contactPhone: reservation.customer.phoneNumber,
         meta: { leadId: reservation.leadId },
-      }),
+      })
     ),
-    ...journeys.map(journey =>
+    ...journeys.map((journey) =>
       createActionItem({
         id: `journey-${journey.id}`,
         type: 'RETENTION_DUE',
@@ -396,7 +408,7 @@ export const buildActionCenter = async (user: OpsUser) => {
         storeId: journey.storeId || null,
         contactPhone: journey.customer.phoneNumber,
         meta: { customerId: journey.customerId, saleId: journey.saleId },
-      }),
+      })
     ),
   ];
 
@@ -434,7 +446,7 @@ export const buildActionCenter = async (user: OpsUser) => {
             matchedInventoryId: matchingPhoneVariant.newPhoneId,
             matchedPhoneVariantId: matchingPhoneVariant.id,
           },
-        }),
+        })
       );
     }
   }
@@ -450,7 +462,7 @@ export const buildActionCenter = async (user: OpsUser) => {
   return {
     items: sorted,
     counts: {
-      high: sorted.filter(item => item.priority === 'HIGH').length,
+      high: sorted.filter((item) => item.priority === 'HIGH').length,
       total: sorted.length,
       unreadNotifications: notifications.length,
     },
@@ -494,13 +506,12 @@ export const runOpsAutomation = async (user: OpsUser) => {
     staleCampaignsFlagged: 0,
   };
 
-  const managerUsers =
-    user.storeId
-      ? await prisma.user.findMany({
-          where: { storeId: user.storeId, role: { in: ['ADMIN', 'STORE_MANAGER'] }, isActive: true },
-          select: { id: true },
-        })
-      : [];
+  const managerUsers = user.storeId
+    ? await prisma.user.findMany({
+        where: { storeId: user.storeId, role: { in: ['ADMIN', 'STORE_MANAGER'] }, isActive: true },
+        select: { id: true },
+      })
+    : [];
 
   const leadCutoff = subtractHours(rules.leadResponseHours);
   const staleLeads = await prisma.lead.findMany({

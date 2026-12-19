@@ -1,4 +1,6 @@
 export const envConfig = {
+  SUPABASE_URL: 'http://127.0.0.1:54321',
+  SUPABASE_SERVICE_ROLE_KEY: 'local-test-only',
   PORT: 8000,
   DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
   ACCESS_SECRET_KEY: 'test-secret',

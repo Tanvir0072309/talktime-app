@@ -13,6 +13,6 @@ export interface AuthContextType {
 export interface JwtPayload {
   exp: number;
   role: string;
-  storeId: string;
   userId: string;
+  storeId: string;
 }

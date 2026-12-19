@@ -1,6 +1,6 @@
 import type { RequestOptions } from '@/services/core/types';
-import type { CreateLeadInput, LeadExportFilters, LeadExportFormat, UpdateLeadInput } from '@/types/crm/lead.types';
 import type { LeadImportProvider } from '@/constants/crm/leadSources';
+import type { CreateLeadInput, LeadExportFilters, LeadExportFormat, UpdateLeadInput } from '@/types/crm/lead.types';
 
 import { createCrudService } from '@/services/core/request';
 
@@ -13,11 +13,7 @@ const leadsService = {
       ...(options || {}),
       context: { action: 'Create lead failed', endpoint: '/leads/add' },
     }),
-  addNote: <TResponse = any>(
-    id: number | string,
-    payload: { note: string },
-    options?: RequestOptions,
-  ) =>
+  addNote: <TResponse = any>(id: number | string, payload: { note: string }, options?: RequestOptions) =>
     crud.post<TResponse>(`/leads/${id}/notes`, payload, undefined, {
       ...(options || {}),
       context: { action: 'Add lead note failed', endpoint: `/leads/${id}/notes` },
@@ -54,24 +50,6 @@ const leadsService = {
         context: { action: 'Load leads failed', endpoint: '/leads' },
       },
     ),
-  remove: <TResponse = any>(id: number | string, options?: RequestOptions) =>
-    crud.delete<TResponse>(`/leads/${id}`, undefined, {
-      ...(options || {}),
-      context: { action: 'Delete lead failed', endpoint: `/leads/${id}` },
-    }),
-  recomputeScore: <TResponse = any>(id: number | string, options?: RequestOptions) =>
-    crud.post<TResponse>(`/leads/${id}/recompute-score`, {}, undefined, {
-      ...(options || {}),
-      context: { action: 'Recompute lead score failed', endpoint: `/leads/${id}/recompute-score` },
-    }),
-  recomputeScoresBatch: <TResponse = any>(
-    payload: { storeId?: number; status?: string; dateFrom?: string; dateTo?: string; limit?: number },
-    options?: RequestOptions,
-  ) =>
-    crud.post<TResponse>('/leads/recompute-scores', payload, undefined, {
-      ...(options || {}),
-      context: { action: 'Batch lead score recompute failed', endpoint: '/leads/recompute-scores' },
-    }),
   recommendationAct: <TResponse = any>(
     leadId: number | string,
     recommendationId: number | string,
@@ -91,6 +69,29 @@ const leadsService = {
         endpoint: `/leads/${leadId}/recommendations/${recommendationId}/act`,
       },
     }),
+  recomputeScore: <TResponse = any>(id: number | string, options?: RequestOptions) =>
+    crud.post<TResponse>(`/leads/${id}/recompute-score`, {}, undefined, {
+      ...(options || {}),
+      context: { action: 'Recompute lead score failed', endpoint: `/leads/${id}/recompute-score` },
+    }),
+  recomputeScoresBatch: <TResponse = any>(
+    payload: { storeId?: number; status?: string; dateFrom?: string; dateTo?: string; limit?: number },
+    options?: RequestOptions,
+  ) =>
+    crud.post<TResponse>('/leads/recompute-scores', payload, undefined, {
+      ...(options || {}),
+      context: { action: 'Batch lead score recompute failed', endpoint: '/leads/recompute-scores' },
+    }),
+  remove: <TResponse = any>(id: number | string, options?: RequestOptions) =>
+    crud.delete<TResponse>(`/leads/${id}`, undefined, {
+      ...(options || {}),
+      context: { action: 'Delete lead failed', endpoint: `/leads/${id}` },
+    }),
+  update: <TResponse = any>(id: number | string, payload: UpdateLeadInput, options?: RequestOptions) =>
+    crud.patch<TResponse>(`/leads/${id}`, payload, undefined, {
+      ...(options || {}),
+      context: { action: 'Update lead failed', endpoint: `/leads/${id}` },
+    }),
   updateFollowUp: <TResponse = any>(
     id: number | string,
     payload: { followUpDate: string; note?: string },
@@ -99,11 +100,6 @@ const leadsService = {
     crud.patch<TResponse>(`/leads/${id}/followup`, payload, undefined, {
       ...(options || {}),
       context: { action: 'Schedule lead follow-up failed', endpoint: `/leads/${id}/followup` },
-    }),
-  update: <TResponse = any>(id: number | string, payload: UpdateLeadInput, options?: RequestOptions) =>
-    crud.patch<TResponse>(`/leads/${id}`, payload, undefined, {
-      ...(options || {}),
-      context: { action: 'Update lead failed', endpoint: `/leads/${id}` },
     }),
   updateStatus: <TResponse = any>(
     id: number | string,

@@ -7,14 +7,46 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Platform, Text, View, ScrollView, Pressable } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
-import { CommonHeader } from '@/components/common/CommonHeader';
 import { Button } from '@/components/ui/Button';
 import { FormModal } from '@/components/common/FormModal';
+const SettingsItem = ({
+  icon,
+  iconColor = '#6B7280',
+  isLast = false,
+  onPress,
+  subtitle,
+  title,
+}: {
+  icon: any;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  isLast?: boolean;
+  iconColor?: string;
+}) => (
+  <Pressable
+    className={`px-4 py-6 flex-row items-center justify-between ${
+      !isLast ? 'border-b border-gray-100 dark:border-gray-800' : ''
+    }`}
+    onPress={onPress}
+  >
+    <View className="flex-row items-center flex-1">
+      <View className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 items-center justify-center mr-3">
+        <FontAwesome name={icon as any} size={18} color={iconColor} />
+      </View>
+      <View className="flex-1">
+        <Text className="text-base font-medium text-gray-900 dark:text-white">{title}</Text>
+        <Text className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{subtitle}</Text>
+      </View>
+    </View>
+    <FontAwesome name="chevron-right" size={12} color="#9CA3AF" />
+  </Pressable>
+);
 
 const Settings = () => {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const { colorScheme, setColorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+
   const { logout } = useAuth();
   const router = useRouter();
 
@@ -22,40 +54,6 @@ const Settings = () => {
     await logout();
     router.replace('/auth/login');
   };
-
-  const SettingsItem = ({
-    icon,
-    iconColor = '#6B7280',
-    isLast = false,
-    onPress,
-    subtitle,
-    title,
-  }: {
-    icon: any;
-    title: string;
-    subtitle: string;
-    onPress: () => void;
-    isLast?: boolean;
-    iconColor?: string;
-  }) => (
-    <Pressable
-      className={`px-4 py-6 flex-row items-center justify-between ${
-        !isLast ? 'border-b border-gray-100 dark:border-gray-800' : ''
-      }`}
-      onPress={onPress}
-    >
-      <View className="flex-row items-center flex-1">
-        <View className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 items-center justify-center mr-3">
-          <FontAwesome name={icon as any} size={18} color={iconColor} />
-        </View>
-        <View className="flex-1">
-          <Text className="text-base font-medium text-gray-900 dark:text-white">{title}</Text>
-          <Text className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{subtitle}</Text>
-        </View>
-      </View>
-      <FontAwesome name="chevron-right" size={12} color="#9CA3AF" />
-    </Pressable>
-  );
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">

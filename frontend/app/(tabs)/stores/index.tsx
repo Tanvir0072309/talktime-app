@@ -7,16 +7,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { notifyError } from '@/lib/toast';
 import api from '@/services/stores.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { Store } from '@/types/store.types';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
-import { IndexActionBar, getAnalysisRoute } from '@/components/common/IndexActionBar';
+import { IndexActionBar } from '@/components/common/IndexActionBar';
 import { PaginationControls } from '@/components/common/PaginationControls';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 interface FilterState {
   city: string;
@@ -86,18 +89,21 @@ export default function StoresIndex() {
       setStores(res.data.data ?? []);
       setTotalPages(res.data.pagination?.totalPages ?? 1);
     } catch (err) {
-      notifyError(err, { title: 'Error', fallbackMessage: "Failed to load stores" });
+      notifyError(err, { fallbackMessage: 'Failed to load stores', title: 'Error' });
       setStores([]);
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchStoresEvent = useEventCallback((...args: Parameters<typeof fetchStores>) => fetchStores(...args));
   useEffect(() => {
-    if (accessToken) {
-      fetchStores();
-    }
-  }, [accessToken, page, filters, isStoreManager, storeId]);
+    return scheduleAfterRender(() => {
+      if (accessToken) {
+        fetchStoresEvent();
+      }
+    });
+  }, [accessToken, page, filters, isStoreManager, storeId, fetchStoresEvent]);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
     if (key === 'search') {
@@ -159,14 +165,14 @@ export default function StoresIndex() {
           <>
             <IndexActionBar
               addAction={{
-                title: 'Add',
-                icon: 'building',
                 disabled: !isAdmin,
+                icon: 'building',
                 onPress: () => {
                   if (isAdmin) {
                     router.push('/(tabs)/stores/AddStore');
                   }
                 },
+                title: 'Add',
               }}
               exportAction={{
                 buttonLabel: 'Export',

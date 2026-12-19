@@ -161,10 +161,7 @@ function buildWhereClause(filter: CustomerFilter): Prisma.CustomerWhereInput {
         { followUps: { some: { isActive: true, storeId: { in: filter.storeIds } } } },
       ],
     };
-    where.AND = [
-      ...existingAnd,
-      storeScopedWhere,
-    ];
+    where.AND = [...existingAnd, storeScopedWhere];
   }
 
   if (filter.tags && filter.tags.length > 0) {
@@ -528,22 +525,22 @@ export async function getFilterOptions(): Promise<{
 
   return {
     cities: citiesResult
-      .map((c) => c.city!)
-      .filter(Boolean)
+      .map((c) => c.city)
+      .filter((value): value is NonNullable<typeof value> => Boolean(value))
       .sort(),
     states: statesResult
-      .map((s) => s.state!)
-      .filter(Boolean)
+      .map((s) => s.state)
+      .filter((value): value is NonNullable<typeof value> => Boolean(value))
       .sort(),
     districts: districtsResult
-      .map((d) => d.district!)
-      .filter(Boolean)
+      .map((d) => d.district)
+      .filter((value): value is NonNullable<typeof value> => Boolean(value))
       .sort(),
     tags: Array.from(allTags).sort(),
     leadStatuses: leadStatusesResult.map((l) => l.status).sort(),
     preferredPaymentMethods: preferredPaymentMethodsResult
-      .map((c) => c.preferredPaymentMethod!)
-      .filter(Boolean)
+      .map((c) => c.preferredPaymentMethod)
+      .filter((value): value is NonNullable<typeof value> => Boolean(value))
       .sort(),
   };
 }
@@ -573,7 +570,7 @@ export async function addFilteredCustomersToCampaign(
         },
       });
       added++;
-    } catch (error) {
+    } catch {
       // Likely duplicate - campaign+customer unique constraint
       skipped++;
     }

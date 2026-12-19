@@ -8,8 +8,8 @@ type UseDebouncedSearchOptions = {
 };
 
 export function useDebouncedSearch({
-  initialValue = '',
   delayMs = 700,
+  initialValue = '',
   minLength = 2,
   onDebouncedChange,
 }: UseDebouncedSearchOptions) {
@@ -29,15 +29,12 @@ export function useDebouncedSearch({
     }
   }, []);
 
-  const commitValue = useCallback(
-    (value: string) => {
-      const trimmedValue = value.trim();
-      if (committedRef.current === trimmedValue) return;
-      committedRef.current = trimmedValue;
-      onDebouncedChangeRef.current(trimmedValue);
-    },
-    [],
-  );
+  const commitValue = useCallback((value: string) => {
+    const trimmedValue = value.trim();
+    if (committedRef.current === trimmedValue) return;
+    committedRef.current = trimmedValue;
+    onDebouncedChangeRef.current(trimmedValue);
+  }, []);
 
   const queueCommit = useCallback(
     (value: string) => {

@@ -42,8 +42,7 @@ const extractServerDetails = (data: any) => {
 
   const dataMessage = typeof data?.message === 'string' ? data.message.trim() : '';
   const dataError = typeof data?.error === 'string' ? data.error.trim() : '';
-  const nestedErrorMessage =
-    typeof data?.errors?.message === 'string' ? data.errors.message.trim() : '';
+  const nestedErrorMessage = typeof data?.errors?.message === 'string' ? data.errors.message.trim() : '';
 
   const specificMessage =
     validationDetails ||
@@ -57,7 +56,7 @@ const extractServerDetails = (data: any) => {
 
 export const mapApiError = (error: unknown, context?: ErrorContext): AppError => {
   if (typeof error === 'string') {
-    return { code: 'UNKNOWN', message: withActionPrefix(error, context), endpoint: context?.endpoint };
+    return { code: 'UNKNOWN', endpoint: context?.endpoint, message: withActionPrefix(error, context) };
   }
 
   if (axios.isAxiosError(error)) {
@@ -65,33 +64,32 @@ export const mapApiError = (error: unknown, context?: ErrorContext): AppError =>
     const endpoint = context?.endpoint ?? error.config?.url;
     const data = error.response?.data as any;
     const { backendCode, specificMessage } = extractServerDetails(data);
-    const rawMessage =
-      specificMessage || (typeof error.message === 'string' ? error.message : undefined);
+    const rawMessage = specificMessage || (typeof error.message === 'string' ? error.message : undefined);
 
     if (!error.response) {
       const networkCode = String(error.code || '');
       const timeout = networkCode === 'ECONNABORTED' || /timeout/i.test(String(error.message || ''));
       return {
         code: timeout ? 'TIMEOUT' : 'NETWORK',
+        endpoint,
         message: withActionPrefix(
           timeout
             ? 'Request timed out. Server took too long to respond.'
             : 'Unable to connect to the server. Check your internet or backend connection.',
           context,
         ),
-        status,
         rawMessage,
-        endpoint,
+        status,
       };
     }
 
     if (backendCode === 'WHATSAPP_NOT_CONNECTED' || backendCode === 'WHATSAPP_API_ERROR') {
       return {
         code: 'WHATSAPP_NOT_CONNECTED',
-        message: specificMessage || 'WhatsApp is not connected. Please configure WhatsApp settings first.',
-        status,
-        rawMessage,
         endpoint,
+        message: specificMessage || 'WhatsApp is not connected. Please configure WhatsApp settings first.',
+        rawMessage,
+        status,
       };
     }
 
@@ -100,10 +98,10 @@ export const mapApiError = (error: unknown, context?: ErrorContext): AppError =>
       const resolved = !isGenericServerMessage(specificMessage) ? specificMessage : fallback;
       return {
         code: byStatus[status]?.code || 'SERVER',
-        message: withActionPrefix(resolved, context),
-        status,
-        rawMessage,
         endpoint,
+        message: withActionPrefix(resolved, context),
+        rawMessage,
+        status,
       };
     }
 
@@ -112,33 +110,30 @@ export const mapApiError = (error: unknown, context?: ErrorContext): AppError =>
       const resolvedMessage = !isGenericServerMessage(specificMessage) ? specificMessage : mapped.message;
       return {
         code: mapped.code,
-        message: withActionPrefix(resolvedMessage, context),
-        status,
-        rawMessage,
         endpoint,
+        message: withActionPrefix(resolvedMessage, context),
+        rawMessage,
+        status,
       };
     }
 
     return {
       code: 'UNKNOWN',
-      message: withActionPrefix(
-        !isGenericServerMessage(specificMessage) ? specificMessage : DEFAULT_MESSAGE,
-        context,
-      ),
-      status,
-      rawMessage,
       endpoint,
+      message: withActionPrefix(!isGenericServerMessage(specificMessage) ? specificMessage : DEFAULT_MESSAGE, context),
+      rawMessage,
+      status,
     };
   }
 
   if (error instanceof Error) {
     return {
       code: 'UNKNOWN',
+      endpoint: context?.endpoint,
       message: withActionPrefix(error.message || DEFAULT_MESSAGE, context),
       rawMessage: error.message,
-      endpoint: context?.endpoint,
     };
   }
 
-  return { code: 'UNKNOWN', message: withActionPrefix(DEFAULT_MESSAGE, context), endpoint: context?.endpoint };
+  return { code: 'UNKNOWN', endpoint: context?.endpoint, message: withActionPrefix(DEFAULT_MESSAGE, context) };
 };

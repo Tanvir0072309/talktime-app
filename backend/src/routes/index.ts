@@ -6,20 +6,21 @@ import audit from './auditRoute';
 import auth from './authRoute';
 import campaign from './campaignRoute';
 import crmIntelligence from './crmIntelligenceRoute';
+import customerJourneys from './customerJourneyRoute';
 import customers from './customerRoute';
 import dashboard from './dashboardRoute';
 import discountRequests from './discountRequestRoute';
 import exportJobs from './exportJobRoute';
 import followUp from './followUpRoute';
+import inventoryWorkflow from './inventoryWorkflowRoute';
 import lead from './leadRoute';
 import media from './mediaRoute';
 import newPhone from './newPhoneRoute';
 import notification from './notificationRoute';
-import ops from './opsRoute';
 import offerNotification from './offerNotificationRoute';
 import oldPhone from './oldPhoneRoute';
+import ops from './opsRoute';
 import otherInventory from './otherInventoryRoute';
-import inventoryWorkflow from './inventoryWorkflowRoute';
 import quotes from './quoteRoute';
 import saleAnalytic from './saleAnalyticRoute';
 import sales from './saleRoute';
@@ -27,8 +28,6 @@ import store from './storeRoute';
 import syncs from './syncRoute';
 import template from './templateRoute';
 import user from './userRoute';
-import customerJourneys from './customerJourneyRoute';
-
 
 const app = Router();
 

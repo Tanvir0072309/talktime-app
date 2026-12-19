@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'nativewind';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { Activity } from '@/types/crm/activity.types';
 
 import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
-import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
 import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
+import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import activitiesService from '@/services/crm/activities.service';
-import { ActivityTimeline } from '@/components/crm/ActivityTimeline';
 import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { ActivityTimeline } from '@/components/crm/ActivityTimeline';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 export default function ActivitiesScreen() {
   const { accessToken } = useAuth();
@@ -35,9 +38,12 @@ export default function ActivitiesScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    load();
-  }, [accessToken]);
+    return scheduleAfterRender(() => {
+      loadEvent();
+    });
+  }, [accessToken, loadEvent]);
 
   const filteredActivities = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -51,7 +57,13 @@ export default function ActivitiesScreen() {
         return true;
       }
 
-      const haystack = [item.activityType, item.entity, item.description, item.customer?.name, item.customer?.phoneNumber]
+      const haystack = [
+        item.activityType,
+        item.entity,
+        item.description,
+        item.customer?.name,
+        item.customer?.phoneNumber,
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -65,26 +77,26 @@ export default function ActivitiesScreen() {
       <CrmIndexHeader
         addAction={{
           button: {
-            title: 'Add',
-            icon: 'plus',
             disabled: true,
+            icon: 'plus',
             onPress: () => {},
+            title: 'Add',
           },
         }}
         importAction={{
           button: {
-            title: 'Import',
-            icon: 'upload',
             disabled: true,
+            icon: 'upload',
             onPress: () => {},
+            title: 'Import',
           },
         }}
         exportAction={{
           button: {
-            title: 'Export',
-            icon: 'download',
             disabled: true,
+            icon: 'download',
             onPress: () => {},
+            title: 'Export',
           },
         }}
         search={search}
@@ -99,7 +111,9 @@ export default function ActivitiesScreen() {
                 onPress={() => setEntityFilter(option)}
                 className={`mr-2 rounded-lg px-4 py-3 ${entityFilter === option ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'}`}
               >
-                <Text className={`text-xs font-semibold ${entityFilter === option ? 'text-white' : 'text-gray-800 dark:text-gray-200'}`}>
+                <Text
+                  className={`text-xs font-semibold ${entityFilter === option ? 'text-white' : 'text-gray-800 dark:text-gray-200'}`}
+                >
                   {option}
                 </Text>
               </Pressable>

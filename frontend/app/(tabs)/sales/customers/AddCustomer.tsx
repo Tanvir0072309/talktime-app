@@ -1,13 +1,14 @@
+import { router } from 'expo-router';
 import { useState, useRef } from 'react';
-import { ScrollView, View, Text, TextInput, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
+import { ScrollView, View, Text, TextInput, Pressable } from 'react-native';
+
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { CustomerFormData, CustomerRole } from '@/types/customer.types';
-import { router } from 'expo-router';
 
 interface AddCustomerProps {
   isDark: boolean;
@@ -16,22 +17,22 @@ interface AddCustomerProps {
   onCustomerAdded: (customerId: string) => void;
 }
 
-const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAdded, visible }) => {
+const AddCustomer: React.FC<AddCustomerProps> = ({ onClose, onCustomerAdded }) => {
   const [formData, setFormData] = useState<CustomerFormData>({
+    aadharCardImageUris: [],
+    aadharCardNumber: '',
     address: '',
     city: '',
     country: '',
     district: '',
     email: '',
     name: '',
+    panCardImageUris: [],
+    panCardNumber: '',
     phoneNumber: '',
     pinCode: '',
     role: CustomerRole.CUSTOMER,
     state: '',
-    aadharCardNumber: '',
-    panCardNumber: '',
-    aadharCardImageUris: [],
-    panCardImageUris: [],
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerFormData, string>>>({});
@@ -103,20 +104,20 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
       }
 
       setFormData({
+        aadharCardImageUris: [],
+        aadharCardNumber: '',
         address: '',
         city: '',
         country: '',
         district: '',
         email: '',
         name: '',
+        panCardImageUris: [],
+        panCardNumber: '',
         phoneNumber: '',
         pinCode: '',
         role: CustomerRole.CUSTOMER,
         state: '',
-        aadharCardNumber: '',
-        panCardNumber: '',
-        aadharCardImageUris: [],
-        panCardImageUris: [],
       });
       setErrors({});
       if (typeof onClose === 'function') {
@@ -135,32 +136,9 @@ const AddCustomer: React.FC<AddCustomerProps> = ({ isDark, onClose, onCustomerAd
     }
   };
 
-  const handleClose = () => {
-    router.back();
-    setFormData({
-      address: '',
-      city: '',
-      country: '',
-      district: '',
-      email: '',
-      name: '',
-      phoneNumber: '',
-      pinCode: '',
-      role: CustomerRole.CUSTOMER,
-      state: '',
-      aadharCardNumber: '',
-      panCardNumber: '',
-      aadharCardImageUris: [],
-      panCardImageUris: [],
-    });
-    setErrors({});
-    if (typeof onClose === 'function') onClose();
-  };
-
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <ScrollView contentContainerStyle={{ padding: 6, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
-        
         <Text className="text-base font-medium text-gray-600 dark:text-gray-300 text-center mb-6">
           Enter the details of the customer
         </Text>

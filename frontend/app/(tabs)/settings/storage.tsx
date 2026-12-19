@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAppStorageUsage, clearCache } from '@/lib/storageManager';
+
 import { notifySuccess } from '@/lib/toast';
-import { CommonHeader } from '@/components/common/CommonHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { getAppStorageUsage, clearCache } from '@/lib/storageManager';
 export default function StorageScreen() {
   const [usage, setUsage] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
 
   const loadUsage = async () => {
     setLoading(true);
@@ -16,12 +17,14 @@ export default function StorageScreen() {
   };
 
   useEffect(() => {
-    loadUsage();
+    return scheduleAfterRender(() => {
+      loadUsage();
+    });
   }, []);
 
   const handleClearCache = async () => {
     await clearCache();
-    notifySuccess('Cache cleared' );
+    notifySuccess('Cache cleared');
     loadUsage();
   };
 

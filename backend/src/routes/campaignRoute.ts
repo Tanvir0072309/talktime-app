@@ -26,11 +26,8 @@ import {
   updateCampaignSchema,
   exportCampaignsSchema,
 } from '../schemas/campaignSchema';
-import {
-  customerFilterSchema,
-  addFilterToCampaignSchema,
-} from '../schemas/customerFilterSchema';
 import { campaignRecommendationPreviewSchema } from '../schemas/crmIntelligenceSchema';
+import { customerFilterSchema, addFilterToCampaignSchema } from '../schemas/customerFilterSchema';
 
 const router = Router();
 
@@ -43,11 +40,7 @@ router.get('/', validateRequest({ query: getCampaignsQuerySchema }), getCampaign
 router.post('/export', validateRequest({ body: exportCampaignsSchema }), exportCampaigns);
 
 // Preview filter results
-router.post(
-  '/preview-filter',
-  validateRequest({ body: customerFilterSchema }),
-  previewFilter
-);
+router.post('/preview-filter', validateRequest({ body: customerFilterSchema }), previewFilter);
 router.post(
   '/recommendations/preview',
   validateRequest({ body: campaignRecommendationPreviewSchema }),

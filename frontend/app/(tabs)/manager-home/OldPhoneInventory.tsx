@@ -1,11 +1,12 @@
-import { ScrollView, View, Text, Pressable } from 'react-native';
-import { useColorScheme } from 'nativewind';
-import { CommonHeader } from '@/components/common/CommonHeader';
-import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useColorScheme } from 'nativewind';
+import { FontAwesome } from '@expo/vector-icons';
+import { ScrollView, View, Text, Pressable } from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { CommonHeader } from '@/components/common/CommonHeader';
 import OldPhonesByBrand from '@/components/dashboard/OldPhonesByBrand';
 import OldPhoneLiveStatus from '@/components/dashboard/OldPhoneLiveStatus';
-import { Button } from '@/components/ui/Button';
 
 const OldPhoneInventory = () => {
   const { colorScheme } = useColorScheme();

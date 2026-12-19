@@ -1,17 +1,12 @@
-import { createCrudService } from '@/services/core/request';
 import type { RequestConfig, RequestOptions } from '@/services/core/types';
-
 import type { DiscountRequestFormData } from '@/types/discountRequest.types';
+
+import { createCrudService } from '@/services/core/request';
 
 const crud = createCrudService('Discount request failed');
 
 const discountRequestService = {
   ...crud,
-  list: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>('/discountRequests', { params }, {
-      ...(options || {}),
-      context: { action: 'Load discount requests failed', endpoint: '/discountRequests' },
-    }),
   add: <TResponse = any>(payload: Partial<DiscountRequestFormData>, config?: RequestConfig, options?: RequestOptions) =>
     crud.post<TResponse>('/discountRequests/add', payload, config, {
       ...(options || {}),
@@ -23,10 +18,23 @@ const discountRequestService = {
       context: { action: 'Create discount request failed', endpoint: '/discount-requests/add' },
     }),
   getById: <TResponse = any>(id: string | number, params?: Record<string, unknown>, options?: RequestOptions) =>
-    crud.get<TResponse>(`/discountRequests/${id}`, { params }, {
-      ...(options || {}),
-      context: { action: 'Load discount request failed', endpoint: `/discountRequests/${id}` },
-    }),
+    crud.get<TResponse>(
+      `/discountRequests/${id}`,
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load discount request failed', endpoint: `/discountRequests/${id}` },
+      },
+    ),
+  list: <TResponse = any>(params?: Record<string, unknown>, options?: RequestOptions) =>
+    crud.get<TResponse>(
+      '/discountRequests',
+      { params },
+      {
+        ...(options || {}),
+        context: { action: 'Load discount requests failed', endpoint: '/discountRequests' },
+      },
+    ),
   review: <TResponse = any>(id: string | number, payload: unknown, options?: RequestOptions) =>
     crud.patch<TResponse>(`/discountRequests/review/${id}`, payload, undefined, {
       ...(options || {}),

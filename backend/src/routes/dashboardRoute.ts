@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import type { Request, Response, NextFunction } from 'express';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 
 import { getAdminDashboard } from '../controllers/dashboardController';
 import { authenticate, authorize } from '../middlewares/auth';
@@ -22,7 +21,7 @@ router.get(
   dashboardRateLimiter,
   analyticsIncludeLimiter,
   authorize(['ADMIN', 'STORE_MANAGER', 'EMPLOYEE']),
-  getAdminDashboard,
+  getAdminDashboard
 );
 
 export default router;

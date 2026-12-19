@@ -29,7 +29,10 @@ export function PhoneDetailsSection({
           value={formData.model}
           onChangeText={text => handleInputChange('model', text)}
           required
-          ref={inputRefs.model}
+          ref={node => {
+            const field = inputRefs.model;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.baseRam?.current?.focus()}
         />
         {errors.model && <Text className="text-red-500 text-xs mt-1">{errors.model}</Text>}
@@ -38,7 +41,10 @@ export function PhoneDetailsSection({
           value={formData.baseRam.replace('GB', '')}
           onChangeText={text => handleInputChange('baseRam', text ? `${text}GB` : '')}
           required
-          ref={inputRefs.baseRam}
+          ref={node => {
+            const field = inputRefs.baseRam;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.baseStorage?.current?.focus()}
           keyboardType="numeric"
         />
@@ -48,7 +54,10 @@ export function PhoneDetailsSection({
           value={formData.baseStorage.replace('GB', '')}
           onChangeText={text => handleInputChange('baseStorage', text ? `${text}GB` : '')}
           required
-          ref={inputRefs.baseStorage}
+          ref={node => {
+            const field = inputRefs.baseStorage;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.baseColor?.current?.focus()}
           keyboardType="numeric"
         />
@@ -58,7 +67,10 @@ export function PhoneDetailsSection({
           value={formData.baseColor}
           onChangeText={text => handleInputChange('baseColor', text)}
           required
-          ref={inputRefs.baseColor}
+          ref={node => {
+            const field = inputRefs.baseColor;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.basePrice?.current?.focus()}
         />
         {errors.baseColor && <Text className="text-red-500 text-xs mt-1">{errors.baseColor}</Text>}
@@ -68,7 +80,10 @@ export function PhoneDetailsSection({
           onChangeText={text => handleInputChange('basePrice', text)}
           keyboardType="numeric"
           required
-          ref={inputRefs.basePrice}
+          ref={node => {
+            const field = inputRefs.basePrice;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.baseVariantStock?.current?.focus()}
         />
         {errors.basePrice && <Text className="text-red-500 text-xs mt-1">{errors.basePrice}</Text>}
@@ -78,7 +93,10 @@ export function PhoneDetailsSection({
           onChangeText={text => handleInputChange('baseVariantStock', text)}
           keyboardType="numeric"
           required
-          ref={inputRefs.baseVariantStock}
+          ref={node => {
+            const field = inputRefs.baseVariantStock;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.basePhoto?.current?.focus()}
         />
         {errors.baseVariantStock && <Text className="text-red-500 text-xs mt-1">{errors.baseVariantStock}</Text>}
@@ -86,14 +104,20 @@ export function PhoneDetailsSection({
           placeholder="Base Photo URL"
           value={formData.basePhoto}
           onChangeText={text => handleInputChange('basePhoto', text)}
-          ref={inputRefs.basePhoto}
+          ref={node => {
+            const field = inputRefs.basePhoto;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => inputRefs.phoneLink?.current?.focus()}
         />
         <InputField
           placeholder="Phone Link"
           value={formData.phoneLink}
           onChangeText={text => handleInputChange('phoneLink', text)}
-          ref={inputRefs.phoneLink}
+          ref={node => {
+            const field = inputRefs.phoneLink;
+            if (field) field.current = node;
+          }}
           onSubmitEditing={() => (isEditMode ? inputRefs.discountId?.current?.focus() : undefined)}
         />
         <View className="mb-4">
@@ -111,7 +135,10 @@ export function PhoneDetailsSection({
               value={formData.discountId}
               onChangeText={text => handleInputChange('discountId', text)}
               keyboardType="numeric"
-              ref={inputRefs.discountId}
+              ref={node => {
+                const field = inputRefs.discountId;
+                if (field) field.current = node;
+              }}
               onSubmitEditing={() => inputRefs.baseVariantId?.current?.focus()}
             />
             <View className="mb-4">
@@ -137,7 +164,10 @@ export function PhoneDetailsSection({
               value={formData.baseVariantId}
               onChangeText={text => handleInputChange('baseVariantId', text)}
               keyboardType="numeric"
-              ref={inputRefs.baseVariantId}
+              ref={node => {
+                const field = inputRefs.baseVariantId;
+                if (field) field.current = node;
+              }}
             />
           </>
         )}

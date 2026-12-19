@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Redirect, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { Campaign } from '@/types/crm/campaign.types';
 
+import { notifyError } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
-import { AdminExportModal } from '@/components/common/AdminExportModal';
 import { CampaignCard } from '@/components/crm/CampaignCard';
 import { CrmEmptyState } from '@/components/crm/CrmEmptyState';
-import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
-import { useCrmRouteBase } from '@/components/crm/screens/useCrmRouteBase';
-import { ListSkeleton } from '@/components/feedback/ListSkeleton';
-import { notifyError } from '@/lib/toast';
 import campaignsService from '@/services/crm/campaigns.service';
+import { CrmIndexHeader } from '@/components/crm/CrmIndexHeader';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { ListSkeleton } from '@/components/feedback/ListSkeleton';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
+import { useCrmRouteBase } from '@/components/crm/screens/useCrmRouteBase';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 export default function CampaignIndexScreen() {
   const router = useRouter();
@@ -42,33 +45,47 @@ export default function CampaignIndexScreen() {
     }
   };
 
+  const loadEvent = useEventCallback((...args: Parameters<typeof load>) => load(...args));
   useEffect(() => {
-    if (allowed) void load();
-  }, [accessToken, role]);
-
-  if (!allowed) return <Redirect href={baseHref as any} />;
+    return scheduleAfterRender(() => {
+      if (allowed) void loadEvent();
+    });
+  }, [accessToken, role, allowed, loadEvent]);
 
   const filteredCampaigns = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     return campaigns.filter(item => {
       if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
       if (!normalizedSearch) return true;
-      const haystack = [item.title, item.message, item.status, item.createdBy?.name].filter(Boolean).join(' ').toLowerCase();
+      const haystack = [item.title, item.message, item.status, item.createdBy?.name]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
       return haystack.includes(normalizedSearch);
     });
   }, [campaigns, search, statusFilter]);
+  if (!allowed) return <Redirect href={baseHref as any} />;
 
   return (
     <View className="flex-1 bg-gray-50 dark:bg-gray-950">
       <CrmIndexHeader
-        addAction={{ button: { title: 'Add', icon: 'plus', onPress: () => router.push(`${baseHref}/campaigns/AddCampaign` as any) } }}
-        importAction={{ button: { title: 'Import', icon: 'upload', disabled: true, onPress: () => {} } }}
+        addAction={{
+          button: {
+            icon: 'plus',
+            onPress: () => router.push(`${baseHref}/campaigns/AddCampaign` as any),
+            title: 'Add',
+          },
+        }}
+        importAction={{ button: { disabled: true, icon: 'upload', onPress: () => {}, title: 'Import' } }}
         exportAction={{
           render: (
             <AdminExportModal
               buttonLabel="Export"
               endpoint="/campaigns/export"
-              filters={{ ...(search.trim() ? { search: search.trim() } : {}), ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}) }}
+              filters={{
+                ...(search.trim() ? { search: search.trim() } : {}),
+                ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+              }}
               fullWidth
               title="Export Campaigns"
             />
@@ -87,7 +104,9 @@ export default function CampaignIndexScreen() {
                   onPress={() => setStatusFilter(status)}
                   className={`mr-2 px-3 py-4 rounded-lg ${statusFilter === status ? 'bg-violet-600' : 'bg-gray-200 dark:bg-gray-800'}`}
                 >
-                  <Text className={`${statusFilter === status ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}>
+                  <Text
+                    className={`${statusFilter === status ? 'text-white' : 'text-gray-800 dark:text-gray-200'} text-xs font-semibold`}
+                  >
                     {status}
                   </Text>
                 </Pressable>
@@ -97,7 +116,9 @@ export default function CampaignIndexScreen() {
         }
       />
       {loading ? (
-        <View className="px-4"><ListSkeleton rows={5} /></View>
+        <View className="px-4">
+          <ListSkeleton rows={5} />
+        </View>
       ) : (
         <ScrollView className="px-4" contentContainerStyle={{ paddingBottom: 120 }}>
           {filteredCampaigns.length === 0 ? (
@@ -110,7 +131,11 @@ export default function CampaignIndexScreen() {
             />
           ) : (
             filteredCampaigns.map(item => (
-              <CampaignCard key={item.id} item={item} onPress={() => router.push(`${baseHref}/campaigns/CampaignProfile?id=${item.id}` as any)} />
+              <CampaignCard
+                key={item.id}
+                item={item}
+                onPress={() => router.push(`${baseHref}/campaigns/CampaignProfile?id=${item.id}` as any)}
+              />
             ))
           )}
         </ScrollView>

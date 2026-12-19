@@ -1,22 +1,26 @@
 import { useRouter } from 'expo-router';
+import { View, Text } from 'react-native';
 import { useState, useEffect } from 'react';
 import { useColorScheme } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
-import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { notifyError } from '@/lib/toast';
-import api from '@/services/users.service';
-import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { User } from '@/types/user.types';
+import api from '@/services/users.service';
 import { Store } from '@/types/store.types';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { ItemList } from '@/components/common/ItemList';
 import { SearchBar } from '@/components/common/SearchBar';
 import { FilterModal } from '@/components/common/FilterModal';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import { ActiveFilters } from '@/components/common/ActiveFilters';
-import { IndexActionBar, getAnalysisRoute } from '@/components/common/IndexActionBar';
+import { IndexActionBar } from '@/components/common/IndexActionBar';
 import { PaginationControls } from '@/components/common/PaginationControls';
+
+import { useEventCallback } from '../../../hooks/useEventCallback';
 
 interface FilterState {
   role: string;
@@ -95,22 +99,25 @@ export default function UserIndex() {
       setTotalPages(res.data.pagination.totalPages);
       if (res.data.stores) setStores(res.data.stores);
     } catch (err) {
-      notifyError(err, { title: 'Error', fallbackMessage: "Failed to load users" });
+      notifyError(err, { fallbackMessage: 'Failed to load users', title: 'Error' });
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchUsersEvent = useEventCallback((...args: Parameters<typeof fetchUsers>) => fetchUsers(...args));
   useEffect(() => {
-    if (isStoreManager) {
-      router.replace(storeId ? `/(tabs)/stores/StoreUsers?id=${storeId}` : '/(tabs)/stores');
-      return;
-    }
+    return scheduleAfterRender(() => {
+      if (isStoreManager) {
+        router.replace(storeId ? `/(tabs)/stores/StoreUsers?id=${storeId}` : '/(tabs)/stores');
+        return;
+      }
 
-    if (accessToken) {
-      fetchUsers();
-    }
-  }, [accessToken, page, filters, isStoreManager, storeId]);
+      if (accessToken) {
+        fetchUsersEvent();
+      }
+    });
+  }, [accessToken, page, filters, isStoreManager, storeId, fetchUsersEvent, router]);
 
   if (isStoreManager) {
     return <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" />;
@@ -183,14 +190,14 @@ export default function UserIndex() {
           <View className="px-1 pb-4 bg-gradient-to-b from-primary/20 to-transparent">
             <IndexActionBar
               addAction={{
-                title: 'Add',
-                icon: 'user-plus',
                 disabled: role === 'EMPLOYEE',
+                icon: 'user-plus',
                 onPress: () => {
                   if (role !== 'EMPLOYEE') {
                     router.push('/(tabs)/users/AddUser');
                   }
                 },
+                title: 'Add',
               }}
               exportAction={{
                 buttonLabel: 'Export',
@@ -216,7 +223,7 @@ export default function UserIndex() {
               size="small"
               onPress={() => setFilterModalVisible(true)}
               accessibilityLabel="Open filter options"
-              style={{ marginVertical: 4, marginHorizontal: 2 }}
+              style={{ marginHorizontal: 2, marginVertical: 4 }}
             />
             <ActiveFilters
               filters={filters}

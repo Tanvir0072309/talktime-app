@@ -1,11 +1,4 @@
-export type LeadStatus =
-  | 'NEW_LEAD'
-  | 'CONTACTED'
-  | 'INTERESTED'
-  | 'QUALIFIED'
-  | 'PROPOSAL_SENT'
-  | 'WON'
-  | 'LOST';
+export type LeadStatus = 'NEW_LEAD' | 'CONTACTED' | 'INTERESTED' | 'QUALIFIED' | 'PROPOSAL_SENT' | 'WON' | 'LOST';
 
 export type LeadSource =
   | 'WEBSITE_FORM'
@@ -100,12 +93,7 @@ export type Lead = {
   }[];
 };
 
-export type LeadRecommendationAction =
-  | 'CALL_NOW'
-  | 'SEND_OFFER'
-  | 'SCHEDULE_VISIT'
-  | 'PRICE_DROP_ALERT'
-  | 'NURTURE';
+export type LeadRecommendationAction = 'CALL_NOW' | 'SEND_OFFER' | 'SCHEDULE_VISIT' | 'PRICE_DROP_ALERT' | 'NURTURE';
 
 export type LeadRecommendationPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 export type LeadRecommendationStatus = 'OPEN' | 'ACTED' | 'DISMISSED' | 'EXPIRED';

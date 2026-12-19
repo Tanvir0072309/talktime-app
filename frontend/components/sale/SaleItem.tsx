@@ -8,7 +8,7 @@ interface SaleItemProps {
   isDark: boolean;
 }
 
-export const SaleItem = ({ isDark, item }: SaleItemProps) => {
+export const SaleItem = ({ item }: SaleItemProps) => {
   const getInventoryName = () => {
     if (item.inventoryType === 'OLD_PHONE' && item.inventory?.newPhone) {
       return `${item.inventory.newPhone.brand} ${item.inventory.newPhone.model}`;
@@ -37,8 +37,8 @@ export const SaleItem = ({ isDark, item }: SaleItemProps) => {
             item.status === 'COMPLETED'
               ? 'bg-green-100 dark:bg-green-900'
               : item.status === 'PENDING'
-              ? 'bg-yellow-100 dark:bg-yellow-900'
-              : 'bg-red-100 dark:bg-red-900'
+                ? 'bg-yellow-100 dark:bg-yellow-900'
+                : 'bg-red-100 dark:bg-red-900'
           }`}
         >
           <Text
@@ -46,8 +46,8 @@ export const SaleItem = ({ isDark, item }: SaleItemProps) => {
               item.status === 'COMPLETED'
                 ? 'text-green-800 dark:text-green-200'
                 : item.status === 'PENDING'
-                ? 'text-yellow-800 dark:text-yellow-200'
-                : 'text-red-800 dark:text-red-200'
+                  ? 'text-yellow-800 dark:text-yellow-200'
+                  : 'text-red-800 dark:text-red-200'
             }`}
           >
             {item.status}

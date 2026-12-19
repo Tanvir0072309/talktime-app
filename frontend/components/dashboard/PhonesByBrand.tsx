@@ -1,37 +1,29 @@
 // components/dashboard/PhonesByBrand.tsx
 import { useEffect, useState } from 'react';
-import { notifyError } from '@/lib/toast';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  Dimensions,
-  Pressable,
-  Modal,
-  ScrollView,
-  Platform,
-  TouchableOpacity,
-} from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { BarChart } from 'react-native-chart-kit';
-import { BrandSelector } from '@/components/common/BrandSelector'; // Adjust import as needed
-import { useAuth } from '@/context/AuthContext';
+import { View, Text, Dimensions, Pressable, Modal, ScrollView, Platform } from 'react-native';
+
+import { notifyError } from '@/lib/toast';
 import api from '@/services/newPhone.service';
-import { StoreSelector } from '../common/StoreSelector';
+import { useAuth } from '@/context/AuthContext';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
+import { BrandSelector } from '@/components/common/BrandSelector'; // Adjust import as needed
+
 import { Button } from '../ui/Button';
+import { StoreSelector } from '../common/StoreSelector';
 import { AdminExportModal } from '../common/AdminExportModal';
 
 interface PhoneVariant {
   id: number;
   ram: string;
-  storage: string;
   color: string;
   price: number;
   stock: number;
-  stockThreshold: number;
+  storage: string;
   isBase: boolean;
   isActive: boolean;
+  stockThreshold: number;
   discountId: number | null;
 }
 
@@ -40,15 +32,16 @@ interface Phone {
   brand: string;
   model: string;
   baseRam: string;
-  baseStorage: string;
   baseColor: string;
   basePrice: number;
   basePhoto: string;
-  totalStock: number;
-  availability: boolean;
   phoneLink: string;
   createdAt: string;
   updatedAt: string;
+  totalStock: number;
+  baseStorage: string;
+  availability: boolean;
+  variants: PhoneVariant[];
   store: { id: number; name: string };
   addedBy: { id: number; name: string };
   discount: {
@@ -59,15 +52,14 @@ interface Phone {
     companyDiscount: number;
     shopDiscount: number;
   } | null;
-  variants: PhoneVariant[];
 }
 
 interface PhonesByBrandResponse {
+  page: number;
+  total: number;
+  limit: number;
   message: string;
   phones: Phone[];
-  total: number;
-  page: number;
-  limit: number;
   totalPages: number;
 }
 
@@ -93,7 +85,7 @@ const PhonesByBrand = () => {
           params: { availability: 'true', storeId: selectedStore },
         });
         setPhonesData(response.data);
-      } catch (error: any) {
+      } catch {
         notifyError(`Failed to load phones for brand '${selectedBrand}'`, { title: 'Error' });
         setPhonesData(null);
       } finally {
@@ -142,8 +134,6 @@ const PhonesByBrand = () => {
 
   if (loading) return <CardSkeleton />;
 
-
-
   if (!phonesData || phonesData.phones.length === 0) {
     return (
       <View className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm overflow-hidden mb-6 border border-gray-100 dark:border-gray-800">
@@ -174,36 +164,17 @@ const PhonesByBrand = () => {
   const data = phonesData.phones.map(p => p.totalStock);
   const totalStock = phonesData.phones.reduce((acc, p) => acc + p.totalStock, 0);
   const totalModels = phonesData.phones.length;
-  const exportRows = phonesData.phones.map((phone) => ({
+  const exportRows = phonesData.phones.map(phone => ({
+    availability: phone.availability ? 'Available' : 'Unavailable',
+    basePrice: phone.basePrice,
     brand: phone.brand,
     model: phone.model,
-    storeName: phone.store.name,
-    totalStock: phone.totalStock,
-    basePrice: phone.basePrice,
-    availability: phone.availability ? 'Available' : 'Unavailable',
-    variantCount: phone.variants.length,
     selectedBrand: selectedBrand || '',
     selectedStoreId: selectedStore || '',
+    storeName: phone.store.name,
+    totalStock: phone.totalStock,
+    variantCount: phone.variants.length,
   }));
-
-  const chartConfig = {
-    backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
-    backgroundGradientTo: isDark ? '#111827' : '#ffffff',
-    color: (opacity = 1) => (isDark ? `rgba(59, 130, 246, ${opacity})` : `rgba(37, 99, 235, ${opacity})`),
-    strokeWidth: 2,
-    barPercentage: 0.7,
-    decimalPlaces: 0,
-    propsForBackgroundLines: {
-      strokeDasharray: '',
-      stroke: isDark ? '#374151' : '#E5E7EB',
-      strokeWidth: 1,
-    },
-    propsForLabels: {
-      fontSize: 11,
-      fontWeight: '600',
-      fill: isDark ? '#D1D5DB' : '#4B5563',
-    },
-  };
 
   return (
     <View className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm overflow-hidden mb-6 border border-gray-100 dark:border-gray-800">
@@ -338,8 +309,8 @@ const PhonesByBrand = () => {
               <BarChart
                 yAxisLabel=""
                 data={{
-                  labels: labels.map(label => (label.length > 10 ? label.slice(0, 10) + '…' : label)),
                   datasets: [{ data }],
+                  labels: labels.map(label => (label.length > 10 ? label.slice(0, 10) + '…' : label)),
                 }}
                 width={Math.max(screenWidth, labels.length * 80)} // expands dynamically for readability
                 height={260}
@@ -350,26 +321,26 @@ const PhonesByBrand = () => {
                 chartConfig={{
                   backgroundGradientFrom: isDark ? '#111827' : '#ffffff',
                   backgroundGradientTo: isDark ? '#111827' : '#ffffff',
-                  decimalPlaces: 0,
                   barPercentage: 0.6,
                   color: (opacity = 1) => (isDark ? `rgba(59,130,246,${opacity})` : `rgba(37,99,235,${opacity})`),
+                  decimalPlaces: 0,
                   labelColor: (opacity = 1) => (isDark ? `rgba(209,213,219,${opacity})` : `rgba(55,65,81,${opacity})`),
-                  style: { borderRadius: 16 },
                   propsForBackgroundLines: {
-                    strokeDasharray: '',
                     stroke: isDark ? '#374151' : '#E5E7EB',
+                    strokeDasharray: '',
                     strokeWidth: 1,
                   },
                   propsForLabels: {
                     fontSize: 10,
                     rotation: Platform.OS === 'ios' ? 0 : 45,
                   },
+                  style: { borderRadius: 16 },
                 }}
                 style={{
-                  marginVertical: 12,
                   borderRadius: 16,
-                  paddingRight: 16,
                   marginLeft: 8,
+                  marginVertical: 12,
+                  paddingRight: 16,
                 }}
                 verticalLabelRotation={45}
                 segments={5}

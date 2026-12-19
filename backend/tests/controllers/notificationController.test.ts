@@ -28,7 +28,10 @@ describe('NotificationController', () => {
       await notificationController.getNotifications(req as any, res as any);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ notifications: expect.any(Array) })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ notifications: expect.any(Array) }),
+        })
       );
     });
 
@@ -50,7 +53,10 @@ describe('NotificationController', () => {
       await notificationController.getUnreadCount(req as any, res as any);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ unreadCount: 5 })
+        expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({ unreadCount: 5 }),
+        })
       );
     });
 
@@ -73,9 +79,7 @@ describe('NotificationController', () => {
 
       await notificationController.markNotificationRead(req as any, res as any);
 
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
-      );
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -95,9 +99,7 @@ describe('NotificationController', () => {
 
       await notificationController.markAllRead(req as any, res as any);
 
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
-      );
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
     });
 
     it('should return 401 if user not authenticated', async () => {

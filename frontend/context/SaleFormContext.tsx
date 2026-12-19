@@ -52,13 +52,13 @@ export const SaleFormProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             discount: undefined,
             id: String(base.id),
             name: base.name || 'Unknown',
+            phoneVariantId: base.phoneVariantId ?? null,
             purchaseStatus: base.purchaseStatus ?? null,
             quantity: 1,
             stock: base.stock ?? null,
             storeId: base.storeId ?? null,
             storeName: base.storeName ?? null,
             type: base.type as InventoryType,
-            phoneVariantId: base.phoneVariantId ?? null,
             unitFinalPurchasePrice: Number(base.unitFinalPurchasePrice || 0),
             unitSalePrice: base.unitSalePrice,
           });
@@ -94,10 +94,7 @@ export const SaleFormProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const { purchaseSubtotal, saleSubtotal } = useMemo(() => {
     const purchase = lineItems.reduce((acc, li) => acc + li.unitFinalPurchasePrice * li.quantity, 0);
     const sale = lineItems.reduce((acc, li) => {
-      let price =
-        li.type === 'NEW_PHONE'
-          ? li.unitSalePrice ?? li.unitFinalPurchasePrice
-          : li.unitSalePrice || 0;
+      let price = li.type === 'NEW_PHONE' ? (li.unitSalePrice ?? li.unitFinalPurchasePrice) : li.unitSalePrice || 0;
       if (li.discount && ['APPROVED', 'MODIFIED'].includes(li.discount.status || '')) {
         const discVal = li.discount.companyDiscount || li.discount.shopDiscount || 0;
         if (li.discount.discountType === 'PERCENTAGE') {

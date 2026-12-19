@@ -1,23 +1,22 @@
 import { useColorScheme } from 'nativewind';
-import { FontAwesome } from '@expo/vector-icons';
 import { useState, useEffect, useRef } from 'react';
 import { Picker } from '@react-native-picker/picker';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ScrollView, Pressable, View, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { notifyError, notifySuccess } from '@/lib/toast';
-import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
+import { ScrollView, Pressable, View, Text, TextInput } from 'react-native';
 
 import api from '@/services/sales.service';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { InputField } from '@/components/ui/InputField';
+import { notifyError, notifySuccess } from '@/lib/toast';
 import { VariantSelector } from '@/components/sale/VariantSelector';
+import { DetailSkeleton } from '@/components/feedback/DetailSkeleton';
 import { CustomerSelector } from '@/components/sale/CustomerSelector';
 import { DiscountSelector } from '@/components/sale/DiscountSelector';
 import { InventorySelector } from '@/components/sale/InventorySelector';
-import { Sale, Discount, InventoryType, PaymentMethod, SaleStatus } from '@/types/sale.types';
 import { DeleteConfirmationModal } from '@/components/common/DeleteConfirmationModal';
+import { Sale, Discount, InventoryType, PaymentMethod, SaleStatus } from '@/types/sale.types';
 
 interface CardDetails {
   cvv: string;
@@ -114,7 +113,7 @@ export default function EditSaleScreen() {
         setSelectedDiscount(saleData.discount || undefined);
         setStatus(saleData.status);
       } catch (error: any) {
-        notifyError(error, { title: 'Error', fallbackMessage: "Failed to load sale details" });
+        notifyError(error, { fallbackMessage: 'Failed to load sale details', title: 'Error' });
         if (error.response?.status === 401) {
           router.push('/auth/login');
         } else {
@@ -128,7 +127,7 @@ export default function EditSaleScreen() {
     if (accessToken && id) {
       fetchSale();
     }
-  }, [accessToken, id]);
+  }, [accessToken, id, router]);
 
   const handleInputChange = (key: keyof SaleFormData, value: string | CardDetails) => {
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -239,7 +238,7 @@ export default function EditSaleScreen() {
       notifySuccess('Sale Updated', response.data.message || 'Sale updated successfully');
       router.push(`/(tabs)/sales/SaleProfile?id=${id}`);
     } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to update sale" });
+      notifyError(error, { fallbackMessage: 'Failed to update sale', title: 'Error' });
     } finally {
       setLoading(false);
     }
@@ -253,7 +252,7 @@ export default function EditSaleScreen() {
       notifySuccess('Sale Deleted', 'Sale deleted successfully');
       router.push('/(tabs)/sales');
     } catch (error: any) {
-      notifyError(error, { title: 'Error', fallbackMessage: "Failed to delete sale" });
+      notifyError(error, { fallbackMessage: 'Failed to delete sale', title: 'Error' });
     }
   };
 
@@ -264,8 +263,6 @@ export default function EditSaleScreen() {
   };
 
   if (loading) return <DetailSkeleton />;
-
-
 
   if (!sale) {
     return null;
@@ -415,10 +412,9 @@ export default function EditSaleScreen() {
             inventoryId={formData.inventoryId}
             inventoryName={
               sale?.inventory
-                ? [sale.inventory.brand, sale.inventory.model, sale.inventory.color]
-                    .filter(Boolean)
-                    .join(' ')
-                    .trim() || sale.inventory.name || undefined
+                ? [sale.inventory.brand, sale.inventory.model, sale.inventory.color].filter(Boolean).join(' ').trim() ||
+                  sale.inventory.name ||
+                  undefined
                 : undefined
             }
             phoneVariantId={formData.phoneVariantId || undefined}

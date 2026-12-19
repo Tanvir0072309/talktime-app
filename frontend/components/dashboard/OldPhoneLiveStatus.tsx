@@ -1,26 +1,27 @@
 // components/dashboard/OldPhonesLiveStatus.tsx
-import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, ActivityIndicator, Dimensions, Pressable, ScrollView } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { PieChart } from 'react-native-chart-kit';
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, Text, Dimensions, Pressable, ScrollView } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { notifyError } from '@/lib/toast';
-import { CardSkeleton } from '@/components/feedback/CardSkeleton';
 
-import { AdminExportModal } from '@/components/common/AdminExportModal';
-import { StoreSelector } from '@/components/common/StoreSelector';
-import { useAuth } from '@/context/AuthContext';
+import { notifyError } from '@/lib/toast';
 import api from '@/services/oldPhone.service';
+import { useAuth } from '@/context/AuthContext';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
+import { CardSkeleton } from '@/components/feedback/CardSkeleton';
+import { StoreSelector } from '@/components/common/StoreSelector';
+import { AdminExportModal } from '@/components/common/AdminExportModal';
 
 const screenWidth = Dimensions.get('window').width;
 
 /* -------------------------- Types -------------------------- */
 interface LiveStatusResponse {
+  totalValue: number;
   totalOldPhones: number;
-  purchasedOldPhones: number;
   pendingOldPhones: number;
   approvedOldPhones: number;
-  totalValue: number;
+  purchasedOldPhones: number;
   brands: Record<string, number>;
 }
 
@@ -43,7 +44,7 @@ export const OldPhonesLiveStatus = () => {
   const fetchLiveStatus = useCallback(async () => {
     if (!accessToken) return;
     setLoading(true);
-    chartOpacity.value = withTiming(0.4, { duration: 200 });
+    chartOpacity.set(withTiming(0.4, { duration: 200 }));
 
     try {
       const params: any = {};
@@ -56,16 +57,18 @@ export const OldPhonesLiveStatus = () => {
 
       setData(res.data);
     } catch (err: any) {
-      notifyError(err, { title: 'Error', fallbackMessage: "Failed to load live status" });
+      notifyError(err, { fallbackMessage: 'Failed to load live status', title: 'Error' });
       setData(null);
     } finally {
-      chartOpacity.value = withTiming(1, { duration: 250 });
+      chartOpacity.set(withTiming(1, { duration: 250 }));
       setLoading(false);
     }
-  }, [accessToken, selectedStoreId]);
+  }, [accessToken, selectedStoreId, chartOpacity]);
 
   useEffect(() => {
-    fetchLiveStatus();
+    return scheduleAfterRender(() => {
+      fetchLiveStatus();
+    });
   }, [fetchLiveStatus]);
 
   /* -------------------------- Derived -------------------------- */
@@ -73,32 +76,32 @@ export const OldPhonesLiveStatus = () => {
     return null; // will be replaced by loading/empty below
   }
 
-  const { totalOldPhones, purchasedOldPhones, pendingOldPhones, approvedOldPhones, totalValue, brands } = data;
+  const { approvedOldPhones, brands, pendingOldPhones, purchasedOldPhones, totalOldPhones, totalValue } = data;
 
   const brandEntries = Object.entries(brands);
   const pieData = brandEntries.map(([brand, count], i) => ({
-    name: brand,
-    count,
     color: `hsl(${i * 45}, 70%, 55%)`,
+    count,
     legendFontColor: isDark ? '#D1D5DB' : '#4B5563',
     legendFontSize: 12,
+    name: brand,
   }));
 
   const totalBrands = brandEntries.length;
   const exportRows = [
     {
-      selectedStoreId: selectedStoreId || '',
-      totalOldPhones,
-      purchasedOldPhones,
-      pendingOldPhones,
       approvedOldPhones,
-      totalValue,
+      pendingOldPhones,
+      purchasedOldPhones,
+      selectedStoreId: selectedStoreId || '',
       totalBrands,
+      totalOldPhones,
+      totalValue,
     },
     ...brandEntries.map(([brand, count]) => ({
-      selectedStoreId: selectedStoreId || '',
       brand,
       count,
+      selectedStoreId: selectedStoreId || '',
       totalOldPhones,
       totalValue,
     })),
@@ -106,8 +109,6 @@ export const OldPhonesLiveStatus = () => {
 
   /* -------------------------- UI -------------------------- */
   if (loading) return <CardSkeleton />;
-
-
 
   if (!data || totalOldPhones === 0) {
     return (
@@ -161,34 +162,34 @@ export const OldPhonesLiveStatus = () => {
         <View className="flex-row flex-wrap gap-3">
           {[
             {
+              color: 'text-indigo-600 dark:text-indigo-400',
               label: 'Total Phones',
               value: totalOldPhones.toString(),
-              color: 'text-indigo-600 dark:text-indigo-400',
             },
             {
+              color: 'text-emerald-600 dark:text-emerald-400',
               label: 'Purchased',
               value: purchasedOldPhones.toString(),
-              color: 'text-emerald-600 dark:text-emerald-400',
             },
             {
+              color: 'text-amber-600 dark:text-amber-400',
               label: 'Pending',
               value: pendingOldPhones.toString(),
-              color: 'text-amber-600 dark:text-amber-400',
             },
             {
+              color: 'text-blue-600 dark:text-blue-400',
               label: 'Approved',
               value: approvedOldPhones.toString(),
-              color: 'text-blue-600 dark:text-blue-400',
             },
             {
+              color: 'text-violet-600 dark:text-violet-400',
               label: 'Total Value',
               value: currency(totalValue),
-              color: 'text-violet-600 dark:text-violet-400',
             },
             {
+              color: 'text-pink-600 dark:text-pink-400',
               label: 'Brands',
               value: totalBrands.toString(),
-              color: 'text-pink-600 dark:text-pink-400',
             },
           ].map((stat, i) => (
             <View

@@ -120,8 +120,8 @@ export const resendSignupOtp = async (req: Request, res: Response): Promise<void
     await sendRegistrationOtpEmail(email, user.name, otp);
 
     successResponse(res, null, 'New OTP sent to email');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -171,8 +171,8 @@ export const confirmRegistration = async (req: Request, res: Response): Promise<
     }
 
     successResponse(res, null, 'Account verified successfully, Please Login');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -222,7 +222,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       storeId: user.storeId,
       priority: 'LOW',
       ipAddress: req.ip,
-      details: { role: user.role }
+      details: { role: user.role },
     });
 
     successResponse(
@@ -238,8 +238,8 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       },
       'Login successful'
     );
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -270,8 +270,8 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
     await sendResetPasswordOtpEmail(email, user.name, otp);
 
     successResponse(res, null, 'OTP sent to email for password reset');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -303,8 +303,8 @@ export const resendForgotPasswordOtp = async (req: Request, res: Response): Prom
     await sendResetPasswordOtpEmail(email, user.name, otp);
 
     successResponse(res, null, 'New OTP sent to email');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -333,8 +333,8 @@ export const verifyForgotPasswordOtp = async (req: Request, res: Response): Prom
     }
 
     successResponse(res, null, 'OTP verified successfully, Please reset your password');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -375,8 +375,8 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
     await sendResetPasswordSuccessEmail(email, user.name);
 
     successResponse(res, null, 'Password reset successfully, Please Login with new Password');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -398,8 +398,7 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
         unauthorizedResponse(res, 'Invalid refresh token');
         return;
       }
-    // eslint-disable-next-line no-unused-vars
-    } catch(error) {
+    } catch {
       unauthorizedResponse(res, 'Invalid refresh token');
       return;
     }
@@ -407,8 +406,8 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
     const accessToken = generateAccessToken({ userId: user.id, role: user.role });
 
     successResponse(res, { accessToken }, 'Access token refreshed');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -436,8 +435,8 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
     });
 
     successResponse(res, null, 'Password changed successfully');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };
 
@@ -460,17 +459,17 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
     });
 
     await logActivity({
-        action: 'LOGOUT',
-        entity: 'User',
-        entityId: user.id,
-        userId: user.id,
-        storeId: user.storeId,
-        priority: 'LOW',
-        ipAddress: req.ip
+      action: 'LOGOUT',
+      entity: 'User',
+      entityId: user.id,
+      userId: user.id,
+      storeId: user.storeId,
+      priority: 'LOW',
+      ipAddress: req.ip,
     });
 
     successResponse(res, null, 'Logged out successfully');
-  } catch(error){
-    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error) ;
+  } catch (error) {
+    errorResponse(res, 'Internal server error', 500, 'INTERNAL_ERROR', error as Error);
   }
 };

@@ -3,14 +3,17 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { scheduleAfterRender } from '@/utils/scheduleAfterRender';
 import crmIntelligenceService from '@/services/crm/intelligence.service';
+
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 
 const DEFAULT_WEIGHTS = {
   dataCompletenessBonus: 5,
   dataMissingPenalty: -10,
   engagementPurchaseBonus: 12,
-  engagementRepeatBonus: 8,
   engagementRecentInteractionBonus: 10,
+  engagementRepeatBonus: 8,
   followUpMissedPenalty: -20,
   followUpOverduePenalty: -15,
   followUpRecentCompletedBonus: 15,
@@ -60,9 +63,12 @@ export default function CRMRuleConfigScreen() {
     }
   };
 
+  const loadConfigEvent = useEventCallback((...args: Parameters<typeof loadConfig>) => loadConfig(...args));
   useEffect(() => {
-    loadConfig();
-  }, [accessToken, numericStoreId]);
+    return scheduleAfterRender(() => {
+      loadConfigEvent();
+    });
+  }, [accessToken, numericStoreId, loadConfigEvent]);
 
   const save = async () => {
     if (!accessToken || !canEdit) return;
@@ -131,9 +137,7 @@ export default function CRMRuleConfigScreen() {
             </Text>
           </Pressable>
           <Pressable onPress={save} disabled={saving || !canEdit} className="flex-1 bg-violet-600 rounded-lg py-3">
-            <Text className="text-center text-white font-semibold text-sm">
-              {saving ? 'Saving...' : 'Save Config'}
-            </Text>
+            <Text className="text-center text-white font-semibold text-sm">{saving ? 'Saving...' : 'Save Config'}</Text>
           </Pressable>
         </View>
       </ScrollView>
